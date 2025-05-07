@@ -1,3 +1,5 @@
+import { EffectTerm, Grid } from "./game";
+
 export interface QueryCallbackData {
   resolve: (stg: any) => void;
   reject: (stg: any) => void;
@@ -22,13 +24,18 @@ export enum QuerySuccess {
 
 type QuerySuccessValue = QuerySuccess.SUCCESS | QuerySuccess.FAILURE;
 
-export interface RawQueryResponse {
+export interface QueryBindings {
+  Grid?: Grid;
+  Block?: number;
+  NumOfColumns?: number;
+  Effects?: EffectTerm[];
+}
+
+export interface RawQueryResponse extends QueryBindings {
   QueryId: number;
   Success: QuerySuccessValue;
   Error: string;
-  [key: string]: any; // other data from the query (e.g., variable bindings, etc.)
 }
-
 
 export interface PengineResponse {
   data: RawQueryResponse[];

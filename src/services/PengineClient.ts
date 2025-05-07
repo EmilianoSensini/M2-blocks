@@ -1,5 +1,5 @@
 import { Pengine } from "../types/pengine";
-import { PengineResponse, QueryCallbacks, QuerySuccess } from "../types/query";
+import { PengineResponse, QueryBindings, QueryCallbacks, QuerySuccess } from "../types/query";
 
 class PengineClient {
 
@@ -61,7 +61,7 @@ class PengineClient {
     throw error;
   }
 
-  query(query: string): Promise<any> {
+  query(query: string): Promise<QueryBindings> {
     return new Promise((resolve, reject) => {
       this.queryId++;
       this.queryCallbacks[this.queryId] = { resolve, reject };
@@ -69,7 +69,7 @@ class PengineClient {
     });
   }
 
-  next(): Promise<any> {
+  next(): Promise<QueryBindings> {
     return new Promise((resolve, reject) => {
       this.queryCallbacks[this.queryId] = { resolve, reject };
       this.pengine!.next();

@@ -29,9 +29,9 @@ function Game() {
       const queryS = 'init(Grid, NumOfColumns), randomBlock(Grid, Block)';
       const response = await pengine.query(queryS);
 
-      setGrid(response['Grid']);
-      setShootBlock(response['Block']);
-      setNumOfColumns(response['NumOfColumns']);
+      setGrid(response['Grid']!);
+      setShootBlock(response['Block']!);
+      setNumOfColumns(response['NumOfColumns']!);
     } catch (error) {
       console.error('Error initializing game:', error);
     }
@@ -71,8 +71,8 @@ function Game() {
       const response = await pengine!.query(queryS);
 
       if (response) {
-        await animateEffect(response['Effects']);
-        setShootBlock(response['Block']);
+        await animateEffect(response['Effects']!);
+        setShootBlock(response['Block']!);
       } else {
         setWaiting(false);
       }
