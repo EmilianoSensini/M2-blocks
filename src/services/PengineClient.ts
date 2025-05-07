@@ -1,21 +1,5 @@
 import { Pengine } from "../types/pengine";
-
-interface QueryCallbackData {
-  resolve: (stg: any) => void;
-  reject: (stg: any) => void;
-}
-
-interface QueryCallbacks {
-
-  /**
- * This interface represents a collection of `QueryCallbackData` objects, 
- * where each object is indexed by a dynamically assigned number (`key: number`).
- * The `[]` syntax allows for the creation of key-value pairs dynamically, meaning 
- * that the keys are not predefined and can be added as needed during runtime.
- */
-
-  [key: number]: QueryCallbackData;
-}
+import { PengineResponse, QueryCallbacks, QuerySuccess } from "../types/query";
 
 class PengineClient {
 
@@ -50,11 +34,13 @@ class PengineClient {
     });
   }
 
-  handleSuccess(response: any) {
+  handleSuccess(response: PengineResponse) {
     const { QueryId, Success, Error, ...queryAnswerData } = response.data[0];
-    const success = Success === 1;
+    const success = Success === QuerySuccess.SUCCESS;
+  
     if (this.queryCallbacks[QueryId]) {
       const { resolve, reject } = this.queryCallbacks[QueryId];
+  
       if (Error !== "_") {
         reject(Error);
       } else if (success) {
@@ -62,9 +48,10 @@ class PengineClient {
       } else {
         resolve(false);
       }
+  
       delete this.queryCallbacks[QueryId];
     }
-  }
+  }  
 
   handleFailure() {
     console.log("Failure");
