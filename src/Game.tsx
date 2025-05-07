@@ -6,24 +6,22 @@ import { delay } from './utils/util';
 import { EffectTerm, Grid } from './types/game';
 
 function Game() {
-  const [pengine, setPengine] = useState<any>(null);
+  const [pengine, setPengine] = useState<PengineClient | null>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
   const [numOfColumns, setNumOfColumns] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [shootBlock, setShootBlock] = useState<number | null>(null);
   const [waiting, setWaiting] = useState(false);
 
-  // Establece conexión con el servidor de Pengine
   const connectToPenginesServer = useCallback(async () => {
     try {
-      const client = await PengineClient.create();
-      setPengine(client);
+      const pengineClient = await PengineClient.create();
+      setPengine(pengineClient);
     } catch (error) {
-      console.error('Error connecting to Pengine server:', error);
+      console.error('Error connecting to Pengine server: ', error);
     }
   }, []);
 
-  // Inicializa el juego
   const initGame = useCallback(async () => {
     if (!pengine) return;
 
@@ -39,7 +37,6 @@ function Game() {
     }
   }, [pengine]);
 
-  // Animación de efectos (después de cada acción)
   const animateEffect = useCallback(async (effects: EffectTerm[]) => {
     if (effects.length === 0) {
       setWaiting(false);
@@ -71,7 +68,7 @@ function Game() {
 
     try {
       setWaiting(true);
-      const response = await pengine.query(queryS);
+      const response = await pengine!.query(queryS);
 
       if (response) {
         await animateEffect(response['Effects']);
