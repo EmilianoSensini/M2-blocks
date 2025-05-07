@@ -1,4 +1,4 @@
-import { PrologTerm } from '../services/PengineClient';
+import { PrologTerm } from "./prolog";
 
 export type Grid = (number | "-")[];
 

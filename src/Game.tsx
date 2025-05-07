@@ -3,7 +3,7 @@ import PengineClient from './services/PengineClient';
 import Board from './components/Board';
 import Block from './components/Block';
 import { delay } from './utils/util';
-import { EffectTerm, Grid } from './types/gameTypes';
+import { EffectTerm, Grid } from './types/game';
 
 function Game() {
   const [pengine, setPengine] = useState<any>(null);

@@ -1,31 +1,45 @@
+import { Pengine } from "../types/pengine";
+
+interface QueryCallbackData {
+  resolve: (stg: any) => void;
+  reject: (stg: any) => void;
+}
+
+interface QueryCallbacks {
+
+  /**
+ * This interface represents a collection of `QueryCallbackData` objects, 
+ * where each object is indexed by a dynamically assigned number (`key: number`).
+ * The `[]` syntax allows for the creation of key-value pairs dynamically, meaning 
+ * that the keys are not predefined and can be added as needed during runtime.
+ */
+
+  [key: number]: QueryCallbackData;
+}
+
 class PengineClient {
 
-  queryId: any = -1;
-  queryCallbacks: any = {};
+  private queryId: number = -1;
+  private queryCallbacks: QueryCallbacks = {};
+  private static instance: PengineClient | null = null;
+  private static instancePromise: Promise<PengineClient> | null = null;
+  private pengine: Pengine | null = null;
 
-  static instance: any;
-  static instancePromise: any;
-
-  static create() {
+  static create(): Promise<PengineClient> {
     if (!this.instancePromise) {
-      this.instancePromise = new Promise(resolve => {
+      this.instancePromise = new Promise((resolve) => {
         this.instance = new PengineClient(() => {
-          resolve(this.instance);
+          resolve(this.instance!);
         });
       });
     }
     return this.instancePromise;
   }
 
-  pengine;
-
-  /**
-  * oncreate is the callback for Pengine server creation
-  */
-  constructor(oncreate: any) {
+  private constructor(oncreate: () => void) {
     this.query = this.query.bind(this);
     this.handleSuccess = this.handleSuccess.bind(this);
-    this.pengine = new (window as any).Pengine({
+    this.pengine = new window.Pengine({
       server: "http://localhost:3030/pengine",
       application: "proylcc",
       oncreate,
@@ -35,10 +49,6 @@ class PengineClient {
       destroy: false
     });
   }
-
-  /**
-  * Callback for successful response received from Pengines server.
-  */
 
   handleSuccess(response: any) {
     const { QueryId, Success, Error, ...queryAnswerData } = response.data[0];
@@ -56,10 +66,6 @@ class PengineClient {
     }
   }
 
-  /**
-  * Called when the pengine fails to find a solution.
-  */
-
   handleFailure() {
     console.log("Failure");
   }
@@ -68,39 +74,24 @@ class PengineClient {
     throw error;
   }
 
-  /**
-   * Build a prolog query based on input query that:
-   *  - tracks an id for the query through a variable QueryId, so it also comes with the response and we can
-   *    call the corresponding callback, recorded in queryCallbacks under the id.
-   *  - always succeeds so we ensure QueryId is bound, but the success state of the original query is determined 
-   *    by the value bound to Success variable.
-   *  - catches any prolog error and rejects the promise with it. 
-   * @param {*} query      
-   */
-  query(query: any) {
+  query(query: string): Promise<any> {
     return new Promise((resolve, reject) => {
       this.queryId++;
       this.queryCallbacks[this.queryId] = { resolve, reject };
-      this.pengine.ask(`catch((QueryId=${this.queryId},((${query}, Success = 1) ; Success = 0)), error(Error, _), (QueryId=${this.queryId}, Success = 0))`);
+      this.pengine!.ask(`catch((QueryId=${this.queryId},((${query}, Success = 1) ; Success = 0)), error(Error, _), (QueryId=${this.queryId}, Success = 0))`);
     });
   }
 
-  next() {
+  next(): Promise<any> {
     return new Promise((resolve, reject) => {
       this.queryCallbacks[this.queryId] = { resolve, reject };
-      this.pengine.next();
+      this.pengine!.next();
     });
   }
 
-  static stringify(obj: any) {
-    return (window as any).Pengine.stringify(obj);
+  static stringify(obj: any): string {
+    return window.Pengine.stringify(obj);
   }
-
-}
-
-export interface PrologTerm {
-  functor: string;
-  args: any[];
 }
 
 export default PengineClient;
