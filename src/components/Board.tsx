@@ -1,5 +1,5 @@
 import Block, { Position } from "./Block";
-import { Grid } from "./Game";
+import { Grid } from "../types/gameTypes";
 
 interface BoardProps {
   grid: Grid;

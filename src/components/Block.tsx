@@ -1,4 +1,4 @@
-import { numberToColor } from "./util";
+import { numberToColor } from "../utils/util";
 
 export type Position = [number, number];
 interface BlockProps {
