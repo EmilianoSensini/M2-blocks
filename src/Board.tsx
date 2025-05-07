@@ -9,10 +9,11 @@ interface BoardProps {
 
 function Board({ grid, numOfColumns, onLaneClick }: BoardProps) {
   const numOfRows = grid.length / numOfColumns;
+
   return (
-    <div className="board">
+    <div className="my-2 relative">
       <div
-        className="blocks"
+        className="relative grid gap-1.5 rounded"
         style={{
           gridTemplateColumns: `repeat(${numOfColumns}, 70px)`,
           gridTemplateRows: `repeat(${numOfRows}, 70px)`,
@@ -20,20 +21,18 @@ function Board({ grid, numOfColumns, onLaneClick }: BoardProps) {
       >
         {Array.from({ length: numOfColumns }).map((_, i) => (
           <div
-            className="lane"
-            style={{ gridColumn: i + 1, gridRow: `1 / span ${numOfRows}` }}
-            onClick={() => onLaneClick(i + 1)}
             key={i}
+            className="rounded cursor-pointer bg-neutral-900 hover:bg-neutral-700"
+            style={{
+              gridColumn: i + 1,
+              gridRow: `1 / span ${numOfRows}`,
+            }}
+            onClick={() => onLaneClick(i + 1)}
           />
         ))}
         {grid.map((num, i) => {
-          if (num === "-") {
-            return null;
-          }
-          const pos: Position = [
-            Math.floor(i / numOfColumns),
-            i % numOfColumns,
-          ];
+          if (num === "-") return null;
+          const pos: Position = [Math.floor(i / numOfColumns), i % numOfColumns];
           return <Block value={num} position={pos} key={i} />;
         })}
       </div>

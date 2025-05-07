@@ -10,7 +10,7 @@ function Block({ value, position }: BlockProps) {
   const [row, column] = position;
   return (
     <div
-      className="block"
+      className="w-full h-full flex items-center justify-center text-white text-xl font-sans rounded-xl"
       style={{
         backgroundColor: numberToColor(value),
         gridRow: row + 1,

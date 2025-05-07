@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import PengineClient, { PrologTerm } from './PengineClient';
 import Board from './Board';
 import Block from './Block';
@@ -17,8 +17,6 @@ interface NewBlockTerm extends PrologTerm {
 }
 
 function Game() {
-
-  // State
   const [pengine, setPengine] = useState<any>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
   const [numOfColumns, setNumOfColumns] = useState<number | null>(null);
@@ -26,96 +24,70 @@ function Game() {
   const [shootBlock, setShootBlock] = useState<number | null>(null);
   const [waiting, setWaiting] = useState<boolean>(false);
 
-  useEffect(() => {
-    // This is executed just once, after the first render.
-    connectToPenginesServer();
-  }, []);
+  const connectToPenginesServer = async () => {
+    setPengine(await PengineClient.create());
+  };
 
-  useEffect(() => {
-    if (pengine) {
-      // This is executed after pengine was set.
-      initGame();
-    }
-  }, [pengine]);
-
-  async function connectToPenginesServer() {
-    setPengine(await PengineClient.create()); // Await until the server is initialized
-  }
-
-  async function initGame() {
+  const initGame = useCallback(async () => {
     const queryS = 'init(Grid, NumOfColumns), randomBlock(Grid, Block)';
     const response = await pengine!.query(queryS);
     setGrid(response['Grid']);
     setShootBlock(response['Block']);
     setNumOfColumns(response['NumOfColumns']);
-  }
+  }, [pengine]);
 
-  /**
-   * Called when the player clicks on a lane.
-   */
-  async function handleLaneClick(lane: number) {
-    // No effect if waiting.
-    if (waiting) {
-      return;
+  useEffect(() => {
+    connectToPenginesServer();
+  }, []);
+
+  useEffect(() => {
+    if (pengine) {
+      initGame();
     }
-    /*
-    Build Prolog query, which will be something like:
-    shoot(2, 2, [4,2,8,64,32,2,-,-,4,16,-,-,-,-,2,-,-,-,-,16,-,-,-,-,2,-,-,-,-,-,-,-,-,-,-], 5, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block).
-    */
+  }, [pengine, initGame]);
+
+  const handleLaneClick = async (lane: number) => {
+    if (waiting) return;
     const gridS = JSON.stringify(grid).replace(/"/g, '');
     const queryS = `shoot(${shootBlock}, ${lane}, ${gridS}, ${numOfColumns}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block)`;
     setWaiting(true);
-    const response = await pengine.query(queryS);    
-    if (response) {      
+    const response = await pengine.query(queryS);
+    if (response) {
       animateEffect(response['Effects']);
       setShootBlock(response['Block']);
     } else {
       setWaiting(false);
     }
-  }
-  
-  /**
-   * Displays each grid of the sequence as the current grid in 1sec intervals, and considers the other effect information.
-   * @param effects The list of effects to be animated.
-   */
-  async function animateEffect(effects: EffectTerm[]) {
-    const effect = effects[0];    
+  };
+
+  const animateEffect = async (effects: EffectTerm[]) => {
+    const effect = effects[0];
     const [effectGrid, effectInfo] = effect.args;
     setGrid(effectGrid);
-    effectInfo.forEach((effectInfoItem) => {
-      const { functor, args } = effectInfoItem;
-      switch (functor) {
-        case 'newBlock':
-          setScore(score => score + args[0]);
-          break;
-        default:
-          break;
+    effectInfo.forEach(({ functor, args }) => {
+      if (functor === 'newBlock') {
+        setScore(score => score + args[0]);
       }
     });
-    const restRGrids = effects.slice(1);
-    if (restRGrids.length === 0) {
+    const rest = effects.slice(1);
+    if (rest.length === 0) {
       setWaiting(false);
       return;
     }
     await delay(1000);
-    animateEffect(restRGrids);
-  }
+    animateEffect(rest);
+  };
 
-  if (grid === null) {
-    return null;
-  }
+  if (grid === null) return null;
+
   return (
-    <div className="game">
-      <div className="header">
-        <div className="score">{score}</div>
+    <div className="flex flex-col items-center bg-black min-h-screen">
+      <div className="w-full border-b border-gray-300 flex items-center justify-center">
+        <div className="m-2 text-white text-2xl">{score}</div>
       </div>
-      <Board
-        grid={grid}
-        numOfColumns={numOfColumns!}
-        onLaneClick={handleLaneClick}
-      />
-      <div className='footer'>
-        <div className='blockShoot'>
+      <Board grid={grid} numOfColumns={numOfColumns!} onLaneClick={handleLaneClick} />
+      <div className="self-stretch flex justify-center border-t border-gray-300 p-2">
+        <div className="w-[70px] h-[70px] flex border-2 border-white rounded-xl">
           <Block value={shootBlock!} position={[0, 0]} />
         </div>
       </div>
