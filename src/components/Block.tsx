@@ -1,4 +1,6 @@
-import { numberToColor } from "../utils/util";
+import { 
+  numberToColor 
+} from "../utils/util";
 
 export type Position = [number, number];
 interface BlockProps {
@@ -6,7 +8,7 @@ interface BlockProps {
   position: Position;
 }
 
-function Block({ value, position }: BlockProps) {
+const Block = ({ value, position }: BlockProps) => {
   const [row, column] = position;
   return (
     <div

@@ -1,5 +1,9 @@
-import Block, { Position } from "./Block";
-import { Grid } from "../types/game";
+import Block, { 
+  Position 
+} from "./Block";
+import { 
+  Grid 
+} from "../types/game";
 
 interface BoardProps {
   grid: Grid;
@@ -7,7 +11,7 @@ interface BoardProps {
   onLaneClick: (lane: number) => void;
 }
 
-function Board({ grid, numOfColumns, onLaneClick }: BoardProps) {
+const Board = ({ grid, numOfColumns, onLaneClick }: BoardProps) => {
   const numOfRows = grid.length / numOfColumns;
 
   return (

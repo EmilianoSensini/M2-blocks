@@ -1,5 +1,12 @@
-import { Pengine } from "../types/pengine";
-import { PengineResponse, QueryBindings, QueryCallbacks, QuerySuccess } from "../types/query";
+import { 
+  Pengine 
+} from "../types/pengine";
+import { 
+  PengineResponse, 
+  QueryBindings, 
+  QueryCallbacks, 
+  QuerySuccess 
+} from "../types/query";
 
 class PengineClient {
 
@@ -34,7 +41,7 @@ class PengineClient {
     });
   }
 
-  handleSuccess(response: PengineResponse) {
+  private handleSuccess(response: PengineResponse) {
     const { QueryId, Success, Error, ...queryAnswerData } = response.data[0];
     const success = Success === QuerySuccess.SUCCESS;
   
@@ -53,11 +60,11 @@ class PengineClient {
     }
   }  
 
-  handleFailure() {
+  private handleFailure() {
     console.log("Failure");
   }
 
-  handleError(error: any) {
+  private handleError(error: any) {
     throw error;
   }
 

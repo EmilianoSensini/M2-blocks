@@ -1,11 +1,20 @@
-import { useEffect, useState, useCallback } from 'react';
+import { 
+  useEffect, 
+  useState, 
+  useCallback 
+} from 'react';
 import PengineClient from './services/PengineClient';
 import Board from './components/Board';
 import Block from './components/Block';
-import { delay } from './utils/util';
-import { EffectTerm, Grid } from './types/game';
+import { 
+  delay 
+} from './utils/util';
+import { 
+  EffectTerm, 
+  Grid 
+} from './types/game';
 
-function Game() {
+const Game = () => {
   const [pengine, setPengine] = useState<PengineClient | null>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
   const [numOfColumns, setNumOfColumns] = useState<number | null>(null);
