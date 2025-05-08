@@ -1,4 +1,6 @@
-import { PrologTerm } from "./prolog";
+import { 
+  PrologTerm 
+} from "./prolog";
 
 export type Grid = (number | "-")[];
 

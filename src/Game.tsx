@@ -63,12 +63,10 @@ const Game = () => {
       }
     });
 
-    // Continuar la animación después de un pequeño retraso
     await delay(1000);
     await animateEffect(effects.slice(1));
   }, []);
 
-  // Maneja el clic en una fila de la cuadrícula
   const handleLaneClick = useCallback(async (lane: number) => {
     if (waiting) return;
 
@@ -89,36 +87,40 @@ const Game = () => {
       console.error('Error handling lane click:', error);
       setWaiting(false);
     }
-  }, [grid, numOfColumns, shootBlock, waiting, pengine, animateEffect]);  // Agregar animateEffect como dependencia
+  }, [grid, numOfColumns, shootBlock, waiting, pengine, animateEffect]);
 
-  // Conexión al servidor Pengine (se ejecuta una vez al montar el componente)
   useEffect(() => {
     connectToPenginesServer();
   }, [connectToPenginesServer]);
 
-  // Inicia el juego cuando Pengine está listo
   useEffect(() => {
     if (pengine) {
       initGame();
     }
   }, [pengine, initGame]);
 
-  // Si el tablero no está cargado, no renderizar nada
   if (grid === null) return null;
 
   return (
-    <div className="flex flex-col items-center bg-black min-h-screen">
-      <div className="w-full border-b border-gray-300 flex items-center justify-center">
+    <section className="flex flex-col items-center bg-black min-h-screen">
+      <nav className="w-full flex items-center justify-center border-b border-gray-300 h-[15vh]">
         <div className="m-2 text-white text-2xl">{score}</div>
-      </div>
-      <Board grid={grid} numOfColumns={numOfColumns!} onLaneClick={handleLaneClick} />
-      <div className="self-stretch flex justify-center border-t border-gray-300 p-2">
+      </nav>
+  
+      <main className="w-full h-[70vh]">
+        <div className="h-full w-full max-w-full sm:max-w-[80vw] md:max-w-[60vw] lg:max-w-[30vw] xl:max-w-[25vw] mx-auto">
+          <Board grid={grid} numOfColumns={numOfColumns!} onLaneClick={handleLaneClick} />
+        </div>
+      </main>
+  
+      <footer className="w-full flex justify-center items-center border-t border-gray-300 h-[15vh]">
         <div className="w-[70px] h-[70px] flex border-2 border-white rounded-xl">
           <Block value={shootBlock!} position={[0, 0]} />
         </div>
-      </div>
-    </div>
+      </footer>
+    </section>
   );
+  
 }
 
 export default Game;

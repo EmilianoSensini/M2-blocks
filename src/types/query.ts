@@ -1,4 +1,7 @@
-import { EffectTerm, Grid } from "./game";
+import { 
+  EffectTerm, 
+  Grid 
+} from "./game";
 
 export interface QueryCallbackData {
   resolve: (stg: any) => void;

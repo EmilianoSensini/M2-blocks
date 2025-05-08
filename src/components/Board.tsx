@@ -15,12 +15,12 @@ const Board = ({ grid, numOfColumns, onLaneClick }: BoardProps) => {
   const numOfRows = grid.length / numOfColumns;
 
   return (
-    <div className="my-2 relative">
+    <div className="h-full">
       <div
-        className="relative grid gap-1.5 rounded"
+        className="grid gap-1 rounded h-full p-2"
         style={{
-          gridTemplateColumns: `repeat(${numOfColumns}, 70px)`,
-          gridTemplateRows: `repeat(${numOfRows}, 70px)`,
+          gridTemplateColumns: `repeat(${numOfColumns}, 1fr)`,
+          gridTemplateRows: `repeat(${numOfRows}, 1fr)`,
         }}
       >
         {Array.from({ length: numOfColumns }).map((_, i) => (

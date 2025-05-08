@@ -1,4 +1,4 @@
-export function numberToColor(num: number) {
+export const numberToColor = (num: number) => {
   switch (num) {
     case 2: return "#0083bb";
     case 4: return "#fc7f40";
@@ -11,6 +11,6 @@ export function numberToColor(num: number) {
   }
 }
 
-export function delay(milliseconds: number) {
-    return new Promise(resolve => setTimeout(resolve, milliseconds));
+export const delay = (milliseconds: number) => {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
