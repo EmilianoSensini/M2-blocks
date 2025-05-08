@@ -107,8 +107,8 @@ const Game = () => {
         <div className="m-2 text-white text-2xl">{score}</div>
       </nav>
   
-      <main className="w-full h-[70vh]">
-        <div className="h-full w-full max-w-full sm:max-w-[80vw] md:max-w-[60vw] lg:max-w-[30vw] xl:max-w-[25vw] mx-auto">
+      <main className="w-full h-[53vh] md:h-[70vh]">
+        <div className="h-full w-full max-w-full sm-mas-h-[70vh] md:max-w-[60vw] lg:max-w-[30vw] xl:max-w-[25vw] mx-auto">
           <Board grid={grid} numOfColumns={numOfColumns!} onLaneClick={handleLaneClick} />
         </div>
       </main>
