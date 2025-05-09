@@ -4,21 +4,47 @@
 		shoot/5	
 	]).
 
+max_range(Max, 2, 4) :- Max =< 8.
+max_range(16, 2, 8).
+max_range(32, 2, 16).
+max_range(64, 2, 32).
+max_range(Max, 2, 64) :- member(Max, [128, 256, 512]).
+max_range(1024, 4, 128).
+max_range(2048, 8, 256).
+max_range(Max, 16, 512) :- member(Max, [4096, 8192]).
+max_range(16384, 32, 1024).
+
 /**
  * randomBlock(+Grid, -Block)
  */
 
-randomBlock([
-	4,2,8,64,32,
-	2,-,-,4,16,
-	-,-,-,-,2,
-	-,-,-,-,16,
-	-,-,-,-,2,
-	-,-,-,-,-,
-	-,-,-,-,-
-], 2).
+/**
+ * max_number(+NumbersList, -ListMaxNumber)
+ * 
+ * Predicado que devuelve el mayor elemento presente en una lista
+ */
 
-randomBlock(_Grid, 4).
+max_number([H | T], ListMaxNumber) :- max_number_rec(T, H, ListMaxNumber).
+
+max_number_rec([], Max, Max).
+max_number_rec([H | T], Current, Max) :-
+    H > Current,
+    max_number_rec(T, H, Max).
+max_number_rec([H | T], Current, Max) :-
+    H =< Current,
+    max_number_rec(T, Current, Max).
+
+% Caso 1: no hay números en el grid => se retorna 2
+randomBlock(Grid, 2) :-
+    include(number, Grid, GridNumbers),
+    GridNumbers == [], !.
+
+% Caso 2: hay números en el grid => se retorna random entre min y max
+randomBlock(Grid, Block) :-
+    include(number, Grid, GridNumbers),
+    max_number(GridNumbers, Max),
+    max_range(Max, MinRand, MaxRand),
+    random_between(MinRand, MaxRand, Block).
 
 /**
  * shoot(+Block, +Column, +Grid, +NumOfColumns, -Effects) 
