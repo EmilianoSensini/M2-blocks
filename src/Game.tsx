@@ -21,7 +21,7 @@ const Game = () => {
   const [score, setScore] = useState(0);
   const [shootBlock, setShootBlock] = useState<number | null>(null);
   const [waiting, setWaiting] = useState(false);
-
+  
   const connectToPenginesServer = useCallback(async () => {
     try {
       const pengineClient = await PengineClient.create();
