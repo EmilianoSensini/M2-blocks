@@ -4,15 +4,33 @@
 		shoot/5	
 	]).
 
-max_range(Max, 2, 4) :- Max =< 8.
-max_range(16, 2, 8).
-max_range(32, 2, 16).
-max_range(64, 2, 32).
-max_range(Max, 2, 64) :- member(Max, [128, 256, 512]).
-max_range(1024, 4, 128).
-max_range(2048, 8, 256).
-max_range(Max, 16, 512) :- member(Max, [4096, 8192]).
-max_range(16384, 32, 1024).
+get_max_range(MaxGridNumber, MaxRange) :- 
+	MaxGridNumber > 512,
+	MaxGridNumber < 4096,
+	MaxRange is MaxGridNumber // 8.
+
+get_max_range(MaxGridNumber, MaxRange) :- 
+	MaxGridNumber > 8192,
+	MaxRange is MaxGridNumber // 16.
+
+get_min_range(MaxRange, MinRange) :-
+	MaxRange > 64,
+	MinRange is MaxRange // 32.
+
+random_block_range(MaxGridNumber, 2, 4) :- member(MaxGridNumber, [2,4,8]), !.
+
+random_block_range(MaxGridNumber, 2, MaxRange) :- 
+	MaxGridNumber =< 64,
+	MaxRange is MaxGridNumber // 2, !.
+
+random_block_range(MaxGridNumber, 2, 64) :- member(MaxGridNumber, [128, 256, 512]), !.
+
+random_block_range(MaxGridNumber, 16, 512) :- member(MaxGridNumber, [4096, 8192]), !.
+
+random_block_range(MaxGridNumber, MinRange, MaxRange) :-
+	get_max_range(MaxGridNumber, MaxRange),
+	get_min_range(MaxRange, MinRange).
+
 
 /**
  * randomBlock(+Grid, -Block)
@@ -42,9 +60,9 @@ randomBlock(Grid, 2) :-
 % Caso 2: hay números en el grid => se retorna random entre min y max
 randomBlock(Grid, Block) :-
     include(number, Grid, GridNumbers),
-    max_number(GridNumbers, Max),
-    max_range(Max, MinRand, MaxRand),
-    random_between(MinRand, MaxRand, Block).
+    max_number(GridNumbers, MaxGridNumber),
+    random_block_range(MaxGridNumber, MinRange, MaxRange),
+    random_between(MinRange, MaxRange, Block).
 
 /**
  * shoot(+Block, +Column, +Grid, +NumOfColumns, -Effects) 
