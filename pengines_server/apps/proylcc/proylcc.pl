@@ -257,3 +257,20 @@ shoot(2, 5,
 		], [newBlock(4)])
 	]
 ).
+
+%Chequear porque no esta funcionando
+
+extract_column(Grid, ColIndex, Column) :-
+    extract_column(Grid, ColIndex, 0, Column).
+
+extract_column(Grid,ColIndex, 6, [Value]):- %Llegar a ultima elemento de la columna
+	Pos is 6 * 5 + ColIndex,
+	nth0(Pos, Grid, Value).
+
+extract_column(Grid, ColIndex, RowIndex, [Value|Rest]) :-
+    Pos is RowIndex * 5 + ColIndex,
+    nth0(Pos, Grid, Value), %TODO: Checkear que no realemnte devuleva le valor en la posición
+    NextRow is RowIndex + 1,
+    extract_column(Grid, ColIndex, NextRow, Rest).
+
+
