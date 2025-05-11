@@ -55,7 +55,10 @@ randomBlock(Grid, Block) :-
     include(number, Grid, GridNumbers),
     max_number(GridNumbers, MaxGridNumber),
     random_block_range(MaxGridNumber, MinRange, MaxRange),
-    random_between(MinRange, MaxRange, Block).
+    random_between(MinRange, MaxRange, PreFinalRandom),
+    % Asegura que el número sea par
+    Block is PreFinalRandom - mod(PreFinalRandom, 2).
+
 
 /**
  * shoot(+Block, +Column, +Grid, +NumOfColumns, -Effects) 
@@ -63,10 +66,35 @@ randomBlock(Grid, Block) :-
  * en la grilla Grid, con número de columnas NumOfColumns. El número 0 representa que la celda está vacía. 
  */
 
+get_available_pos(_, Column, _, AvailablePos) :-
+	Column > 35,
+	AvailablePos is -1, !.
+
+get_available_pos(Grid, Column, _, AvailablePos) :-
+	nth0(Column, Grid, CurrentBlock),
+	CurrentBlock == '-',
+	AvailablePos is Column, !.
+
+get_available_pos(Grid, Column, NumOfColumns, AvailablePos) :-
+	NextPosInColumn is Column + NumOfColumns,
+	NextPosInColumn =< 35,
+	get_available_pos(Grid, NextPosInColumn, NumOfColumns, AvailablePos).
+
+insert_block_in_grid(Grid, Position, NewElement, NewGrid) :-
+  length(Left, Position),
+  append(Left, [_|Right], Grid),
+  append(Left, [NewElement|Right], NewGrid).
+
+add_block_to_column(Grid, Column, NumOfColumns, Block, NewGrid) :-
+	get_available_pos(Grid, Column, NumOfColumns, AvailablePos),
+	AvailablePos >= 0,
+	insert_block_in_grid(Grid, AvailablePos, Block, NewGrid).
+
 shoot(Block, Column, Grid, NumOfColumns, Effects) :-
-	
+	add_block_to_column(Grid, Column, NumOfColumns, Block, NewGrid),
+	Effects = [effect(NewGrid, [newBlock(Block)])].
 
-
+/* 
 shoot(2, 1, 
 	[
 		4,2,8,64,32,
@@ -297,7 +325,7 @@ shoot(2, 5,
 			-,-,-,-,-
 		], [newBlock(4)])
 	]
-).
+). */
 
 %Chequear porque no esta funcionando
 

@@ -6,10 +6,8 @@ export type Grid = (number | "-")[];
 
 export interface EffectTerm extends PrologTerm {
   functor: "effect";
-  args: [Grid, EffectInfoTerm[]];
+  args: [Grid, NewBlockTerm[]];
 }
-
-export type EffectInfoTerm = NewBlockTerm | PrologTerm;
 
 export interface NewBlockTerm extends PrologTerm {
   functor: "newBlock";

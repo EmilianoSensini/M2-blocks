@@ -71,11 +71,14 @@ const Game = () => {
     if (waiting) return;
 
     const gridS = JSON.stringify(grid).replace(/"/g, '');
-    const queryS = `shoot(${shootBlock}, ${lane}, ${gridS}, ${numOfColumns}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block)`;
+    // Hago lane-1 porque lo uso con nth0 - no se por que no anda lane y nth1
+    const queryS = `shoot(${shootBlock}, ${lane-1}, ${gridS}, ${numOfColumns}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block)`;
 
     try {
       setWaiting(true);
       const response = await pengine!.query(queryS);
+
+      console.log(response);
 
       if (response) {
         await animateEffect(response['Effects']!);
