@@ -4,47 +4,58 @@
 		shoot/5	
 	]).
 
-randomBlockRange(MaxGridNumber, 2, 4) :- member(MaxGridNumber, [2,4,8]), !.
-
-randomBlockRange(16, 2, 8) :- !.
-randomBlockRange(32, 2, 16) :- !.
-randomBlockRange(64, 2, 32) :- !.
-
-randomBlockRange(MaxGridNumber, 2, 64) :- member(MaxGridNumber, [128, 256, 512]), !.
-
-randomBlockRange(1024, 4, 128) :- !.
-randomBlockRange(2048, 8, 256) :- !.
-
-randomBlockRange(MaxGridNumber, 16, 512) :- member(MaxGridNumber, [4096, 8192]), !.
-
-getMaxRange(MaxGridNumber, MaxRange) :- MaxRange is MaxGridNumber // 16.
-getMinRange(MaxRange, MinRange) :- MinRange is MaxRange // 32.
-
-randomBlockRange(MaxGridNumber, MinRange, MaxRange) :-
-	getMaxRange(MaxGridNumber, MaxRange),
-	getMinRange(MaxRange, MinRange).
-
-
 /**
- * randomBlock(+Grid, -Block)
- */
-
-/**
- * maxNumber(+NumbersList, -ListMaxNumber)
+ * maxNumber(+NumbersList, -MaxNumber)
  * 
  * Predicado que devuelve el mayor elemento presente en una lista
  */
 
-maxNumber([H | T], ListMaxNumber) :- maxNumberRec(T, H, ListMaxNumber).
+/*
 
-maxNumberRec([], Max, Max).
-maxNumberRec([H | T], Current, Max) :-
+TODO: HAY ADVERTENCIAS
+NO LLEGUE A REVISARLAS
+*/
+
+maxNumber([H | T], MaxNumber) :- findMaxNumber(T, H, MaxNumber).
+%findMaxNumber(+List, +Current, -Max).
+findMaxNumber([], Max, Max).
+findMaxNumber([H | T], Current, Max) :-
     H > Current,
-    maxNumberRec(T, H, Max).
-maxNumberRec([H | T], Current, Max) :-
+    findMaxNumber(T, H, Max).
+findMaxNumber([H | T], Current, Max) :-
     H =< Current,
-    maxNumberRec(T, Current, Max).
+    findMaxNumber(T, Current, Max).
+/**
+ * randomBlock(+MaxGridNumber, -MinRange, -MaxRange)
+ */
+randomBlockRangeLimits(MaxGridNumber, 2, 4) :- member(MaxGridNumber, [2,4,8]), !.
 
+randomBlockRangeLimits(16, 2, 8) :- !.
+randomBlockRangeLimits(32, 2, 16) :- !.
+randomBlockRangeLimits(64, 2, 32) :- !.
+
+randomBlockRangeLimits(MaxGridNumber, 2, 64) :- member(MaxGridNumber, [128, 256, 512]), !.
+
+randomBlockRangeLimits(1024, 4, 128) :- !.
+randomBlockRangeLimits(2048, 8, 256) :- !.
+
+randomBlockRangeLimits(MaxGridNumber, 16, 512) :- member(MaxGridNumber, [4096, 8192]), !.
+
+getMaxLimitRange(MaxGridNumber, MaxRange) :- MaxRange is MaxGridNumber // 16.
+getMinLimitRange(MaxRange, MinRange) :- MinRange is MaxRange // 32.
+
+randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange) :-
+	getMaxLimitRange(MaxGridNumber, MaxRange),
+	getMinLimitRange(MaxRange, MinRange).
+
+genareteRandomBlocksList(Start, End, []) :- Start > End, !.
+genareteRandomBlocksList(Start, End, [Start | Rest]) :-
+	Next is Start * 2,
+	genareteRandomBlocksList(Next, End, Rest).
+
+/**
+ * randomBlock(+Grid, -Block)
+ */
 % Caso 1: no hay números en el grid => se retorna 2
 randomBlock(Grid, 2) :-
     include(number, Grid, GridNumbers),
@@ -54,10 +65,9 @@ randomBlock(Grid, 2) :-
 randomBlock(Grid, Block) :-
     include(number, Grid, GridNumbers),
     maxNumber(GridNumbers, MaxGridNumber),
-    randomBlockRange(MaxGridNumber, MinRange, MaxRange),
-    randomBetween(MinRange, MaxRange, PreFinalRandom),
-    % Asegura que el número sea par
-    Block is PreFinalRandom - mod(PreFinalRandom, 2).
+    randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange),
+    genareteRandomBlocksList(MinRange, MaxRange, PosibleBlocksList),
+    random_member(Block,PosibleBlocksList).
 
 
 /**
