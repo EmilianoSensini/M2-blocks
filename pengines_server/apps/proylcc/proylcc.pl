@@ -4,25 +4,25 @@
 		shoot/5	
 	]).
 
-get_max_range(MaxGridNumber, MaxRange) :- MaxRange is MaxGridNumber // 16.
-get_min_range(MaxRange, MinRange) :- MinRange is MaxRange // 32.
+randomBlockRange(MaxGridNumber, 2, 4) :- member(MaxGridNumber, [2,4,8]), !.
 
-random_block_range(MaxGridNumber, 2, 4) :- member(MaxGridNumber, [2,4,8]), !.
+randomBlockRange(16, 2, 8) :- !.
+randomBlockRange(32, 2, 16) :- !.
+randomBlockRange(64, 2, 32) :- !.
 
-random_block_range(16, 2, 8) :- !.
-random_block_range(32, 2, 16) :- !.
-random_block_range(64, 2, 32) :- !.
+randomBlockRange(MaxGridNumber, 2, 64) :- member(MaxGridNumber, [128, 256, 512]), !.
 
-random_block_range(MaxGridNumber, 2, 64) :- member(MaxGridNumber, [128, 256, 512]), !.
+randomBlockRange(1024, 4, 128) :- !.
+randomBlockRange(2048, 8, 256) :- !.
 
-random_block_range(1024, 4, 128) :- !.
-random_block_range(2048, 8, 256) :- !.
+randomBlockRange(MaxGridNumber, 16, 512) :- member(MaxGridNumber, [4096, 8192]), !.
 
-random_block_range(MaxGridNumber, 16, 512) :- member(MaxGridNumber, [4096, 8192]), !.
+getMaxRange(MaxGridNumber, MaxRange) :- MaxRange is MaxGridNumber // 16.
+getMinRange(MaxRange, MinRange) :- MinRange is MaxRange // 32.
 
-random_block_range(MaxGridNumber, MinRange, MaxRange) :-
-	get_max_range(MaxGridNumber, MaxRange),
-	get_min_range(MaxRange, MinRange).
+randomBlockRange(MaxGridNumber, MinRange, MaxRange) :-
+	getMaxRange(MaxGridNumber, MaxRange),
+	getMinRange(MaxRange, MinRange).
 
 
 /**
@@ -30,20 +30,20 @@ random_block_range(MaxGridNumber, MinRange, MaxRange) :-
  */
 
 /**
- * max_number(+NumbersList, -ListMaxNumber)
+ * maxNumber(+NumbersList, -ListMaxNumber)
  * 
  * Predicado que devuelve el mayor elemento presente en una lista
  */
 
-max_number([H | T], ListMaxNumber) :- max_number_rec(T, H, ListMaxNumber).
+maxNumber([H | T], ListMaxNumber) :- maxNumberRec(T, H, ListMaxNumber).
 
-max_number_rec([], Max, Max).
-max_number_rec([H | T], Current, Max) :-
+maxNumberRec([], Max, Max).
+maxNumberRec([H | T], Current, Max) :-
     H > Current,
-    max_number_rec(T, H, Max).
-max_number_rec([H | T], Current, Max) :-
+    maxNumberRec(T, H, Max).
+maxNumberRec([H | T], Current, Max) :-
     H =< Current,
-    max_number_rec(T, Current, Max).
+    maxNumberRec(T, Current, Max).
 
 % Caso 1: no hay números en el grid => se retorna 2
 randomBlock(Grid, 2) :-
@@ -53,9 +53,9 @@ randomBlock(Grid, 2) :-
 % Caso 2: hay números en el grid => se retorna random entre min y max
 randomBlock(Grid, Block) :-
     include(number, Grid, GridNumbers),
-    max_number(GridNumbers, MaxGridNumber),
-    random_block_range(MaxGridNumber, MinRange, MaxRange),
-    random_between(MinRange, MaxRange, PreFinalRandom),
+    maxNumber(GridNumbers, MaxGridNumber),
+    randomBlockRange(MaxGridNumber, MinRange, MaxRange),
+    randomBetween(MinRange, MaxRange, PreFinalRandom),
     % Asegura que el número sea par
     Block is PreFinalRandom - mod(PreFinalRandom, 2).
 
@@ -66,32 +66,32 @@ randomBlock(Grid, Block) :-
  * en la grilla Grid, con número de columnas NumOfColumns. El número 0 representa que la celda está vacía. 
  */
 
-get_available_pos(_, Column, _, AvailablePos) :-
+getAvailablePos(_, Column, _, AvailablePos) :-
 	Column > 35,
 	AvailablePos is -1, !.
 
-get_available_pos(Grid, Column, _, AvailablePos) :-
+getAvailablePos(Grid, Column, _, AvailablePos) :-
 	nth0(Column, Grid, CurrentBlock),
 	CurrentBlock == '-',
 	AvailablePos is Column, !.
 
-get_available_pos(Grid, Column, NumOfColumns, AvailablePos) :-
+getAvailablePos(Grid, Column, NumOfColumns, AvailablePos) :-
 	NextPosInColumn is Column + NumOfColumns,
 	NextPosInColumn =< 35,
-	get_available_pos(Grid, NextPosInColumn, NumOfColumns, AvailablePos).
+	getAvailablePos(Grid, NextPosInColumn, NumOfColumns, AvailablePos).
 
-insert_block_in_grid(Grid, Position, NewElement, NewGrid) :-
+insertBlockInGrid(Grid, Position, NewElement, NewGrid) :-
   length(Left, Position),
   append(Left, [_|Right], Grid),
   append(Left, [NewElement|Right], NewGrid).
 
-add_block_to_column(Grid, Column, NumOfColumns, Block, NewGrid) :-
-	get_available_pos(Grid, Column, NumOfColumns, AvailablePos),
+addBlockToColumn(Grid, Column, NumOfColumns, Block, NewGrid) :-
+	getAvailablePos(Grid, Column, NumOfColumns, AvailablePos),
 	AvailablePos >= 0,
-	insert_block_in_grid(Grid, AvailablePos, Block, NewGrid).
+	insertBlockInGrid(Grid, AvailablePos, Block, NewGrid).
 
 shoot(Block, Column, Grid, NumOfColumns, Effects) :-
-	add_block_to_column(Grid, Column, NumOfColumns, Block, NewGrid),
+	addBlockToColumn(Grid, Column, NumOfColumns, Block, NewGrid),
 	Effects = [effect(NewGrid, [newBlock(Block)])].
 
 /* 
@@ -329,17 +329,17 @@ shoot(2, 5,
 
 %Chequear porque no esta funcionando
 
-extract_column(Grid, ColIndex, Column) :-
-    extract_column(Grid, ColIndex, 0, Column).
+extractColumn(Grid, ColIndex, Column) :-
+    extractColumn(Grid, ColIndex, 0, Column).
 
-extract_column(Grid,ColIndex, 6, [Value]):- %Llegar a ultima elemento de la columna
+extractColumn(Grid,ColIndex, 6, [Value]):- %Llegar a ultima elemento de la columna
 	Pos is 6 * 5 + ColIndex,
 	nth0(Pos, Grid, Value).
 
-extract_column(Grid, ColIndex, RowIndex, [Value|Rest]) :-
+extractColumn(Grid, ColIndex, RowIndex, [Value|Rest]) :-
     Pos is RowIndex * 5 + ColIndex,
     nth0(Pos, Grid, Value), %TODO: Checkear que no realemnte devuleva le valor en la posición
     NextRow is RowIndex + 1,
-    extract_column(Grid, ColIndex, NextRow, Rest).
+    extractColumn(Grid, ColIndex, NextRow, Rest).
 
 
