@@ -4,26 +4,19 @@
 		shoot/5	
 	]).
 
-get_max_range(MaxGridNumber, MaxRange) :- 
-	MaxGridNumber > 512,
-	MaxGridNumber < 4096,
-	MaxRange is MaxGridNumber // 8.
-
-get_max_range(MaxGridNumber, MaxRange) :- 
-	MaxGridNumber > 8192,
-	MaxRange is MaxGridNumber // 16.
-
-get_min_range(MaxRange, MinRange) :-
-	MaxRange > 64,
-	MinRange is MaxRange // 32.
+get_max_range(MaxGridNumber, MaxRange) :- MaxRange is MaxGridNumber // 16.
+get_min_range(MaxRange, MinRange) :- MinRange is MaxRange // 32.
 
 random_block_range(MaxGridNumber, 2, 4) :- member(MaxGridNumber, [2,4,8]), !.
 
-random_block_range(MaxGridNumber, 2, MaxRange) :- 
-	MaxGridNumber =< 64,
-	MaxRange is MaxGridNumber // 2, !.
+random_block_range(16, 2, 8) :- !.
+random_block_range(32, 2, 16) :- !.
+random_block_range(64, 2, 32) :- !.
 
 random_block_range(MaxGridNumber, 2, 64) :- member(MaxGridNumber, [128, 256, 512]), !.
+
+random_block_range(1024, 4, 128) :- !.
+random_block_range(2048, 8, 256) :- !.
 
 random_block_range(MaxGridNumber, 16, 512) :- member(MaxGridNumber, [4096, 8192]), !.
 
@@ -69,6 +62,10 @@ randomBlock(Grid, Block) :-
  * RGrids es la lista de grillas representando el efecto, en etapas, de combinar las celdas del camino Path
  * en la grilla Grid, con número de columnas NumOfColumns. El número 0 representa que la celda está vacía. 
  */
+
+shoot(Block, Column, Grid, NumOfColumns, Effects) :-
+	
+
 
 shoot(2, 1, 
 	[
