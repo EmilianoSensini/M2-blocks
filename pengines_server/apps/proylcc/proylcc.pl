@@ -41,13 +41,12 @@ randomBlockRangeLimits(2048, 8, 256) :- !.
 
 randomBlockRangeLimits(MaxGridNumber, 16, 512) :- member(MaxGridNumber, [4096, 8192]), !.
 
-getMaxLimitRange(MaxGridNumber, MaxRange) :- MaxRange is MaxGridNumber // 16.
-getMinLimitRange(MaxRange, MinRange) :- MinRange is MaxRange // 32.
-
 randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange) :-
 	getMaxLimitRange(MaxGridNumber, MaxRange),
 	getMinLimitRange(MaxRange, MinRange).
 
+getMaxLimitRange(MaxGridNumber, MaxRange) :- MaxRange is MaxGridNumber // 16.
+getMinLimitRange(MaxRange, MinRange) :- MinRange is MaxRange // 32.
 genareteRandomBlocksList(Start, End, []) :- Start > End, !.
 genareteRandomBlocksList(Start, End, [Start | Rest]) :-
 	Next is Start * 2,
