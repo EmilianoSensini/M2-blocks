@@ -10,11 +10,7 @@
  * Predicado que devuelve el mayor elemento presente en una lista
  */
 
-/*
 
-TODO: HAY ADVERTENCIAS
-NO LLEGUE A REVISARLAS
-*/
 
 maxNumber([H | T], MaxNumber) :- findMaxNumber(T, H, MaxNumber).
 %findMaxNumber(+List, +Current, -Max).
@@ -41,12 +37,13 @@ randomBlockRangeLimits(2048, 8, 256) :- !.
 
 randomBlockRangeLimits(MaxGridNumber, 16, 512) :- member(MaxGridNumber, [4096, 8192]), !.
 
-randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange) :-
-	getMaxLimitRange(MaxGridNumber, MaxRange),
-	getMinLimitRange(MaxRange, MinRange).
+randomBlockRangeLimits(MaxGridNumber, MinLimitRange, MaxLimitRange) :-
+	getMaxLimitRange(MaxGridNumber, MaxLimitRange),
+	getMinLimitRange(MaxLimitRange, MinLimitRange).
 
-getMaxLimitRange(MaxGridNumber, MaxRange) :- MaxRange is MaxGridNumber // 16.
-getMinLimitRange(MaxRange, MinRange) :- MinRange is MaxRange // 32.
+getMaxLimitRange(MaxGridNumber, MaxLimitRange) :- MaxLimitRange is MaxGridNumber // 16.
+getMinLimitRange(MaxLimitRange, MinLimitRange) :- MinLimitRange is MaxLimitRange // 32.
+
 genareteRandomBlocksList(Start, End, []) :- Start > End, !.
 genareteRandomBlocksList(Start, End, [Start | Rest]) :-
 	Next is Start * 2,
@@ -75,19 +72,24 @@ randomBlock(Grid, Block) :-
  * en la grilla Grid, con número de columnas NumOfColumns. El número 0 representa que la celda está vacía. 
  */
 
-getAvailablePos(_, Column, _, AvailablePos) :-
-	Column > 35,
-	AvailablePos is -1, !.
+% getAvailablePos(+Grid, +CurrentPos, +NumOfColumns, -AvailablePos)
 
-getAvailablePos(Grid, Column, _, AvailablePos) :-
-	nth0(Column, Grid, CurrentBlock),
+% Caso 1: se pasa una posicion que es valida y esta vacia
+getAvailablePos(Grid, CurrentPos, _, AvailablePos) :-
+	nth0(CurrentPos, Grid, CurrentBlock),
 	CurrentBlock == '-',
-	AvailablePos is Column, !.
+	AvailablePos is CurrentPos, !.
 
-getAvailablePos(Grid, Column, NumOfColumns, AvailablePos) :-
-	NextPosInColumn is Column + NumOfColumns,
+% Caso 2: se pasa una posicion que esta ocupada por otro bloque
+getAvailablePos(Grid, CurrentPos, NumOfColumns, AvailablePos) :-
+	NextPosInColumn is CurrentPos + NumOfColumns,
 	NextPosInColumn =< 35,
 	getAvailablePos(Grid, NextPosInColumn, NumOfColumns, AvailablePos).
+
+% Caso 3: se pasa una posicion que es invalida(se sale de la grilla)
+getAvailablePos(_, CurrentPos, _, AvailablePos) :-
+	CurrentPos > 35,
+	AvailablePos is -1, !.
 
 insertBlockInGrid(Grid, Position, NewElement, NewGrid) :-
   length(Left, Position),
@@ -335,20 +337,5 @@ shoot(2, 5,
 		], [newBlock(4)])
 	]
 ). */
-
-%Chequear porque no esta funcionando
-
-extractColumn(Grid, ColIndex, Column) :-
-    extractColumn(Grid, ColIndex, 0, Column).
-
-extractColumn(Grid,ColIndex, 6, [Value]):- %Llegar a ultima elemento de la columna
-	Pos is 6 * 5 + ColIndex,
-	nth0(Pos, Grid, Value).
-
-extractColumn(Grid, ColIndex, RowIndex, [Value|Rest]) :-
-    Pos is RowIndex * 5 + ColIndex,
-    nth0(Pos, Grid, Value), %TODO: Checkear que no realemnte devuleva le valor en la posición
-    NextRow is RowIndex + 1,
-    extractColumn(Grid, ColIndex, NextRow, Rest).
 
 
