@@ -83,7 +83,7 @@ getAvailablePos(Grid, CurrentPos, _, AvailablePos) :-
 % Caso 2: se pasa una posicion que esta ocupada por otro bloque
 getAvailablePos(Grid, CurrentPos, NumOfColumns, AvailablePos) :-
 	NextPosInColumn is CurrentPos + NumOfColumns,
-	NextPosInColumn =< 35,
+	NextPosInColumn =< 34,
 	getAvailablePos(Grid, NextPosInColumn, NumOfColumns, AvailablePos).
 
 % Caso 3: se pasa una posicion que es invalida(se sale de la grilla)
@@ -91,21 +91,87 @@ getAvailablePos(_, CurrentPos, _, AvailablePos) :-
 	CurrentPos > 35,
 	AvailablePos is -1, !.
 
-insertBlockInGrid(Grid, Position, NewElement, NewGrid) :-
-  length(Left, Position),
-  append(Left, [_|Right], Grid),
-  append(Left, [NewElement|Right], NewGrid).
-
 addBlockToColumn(Grid, Column, NumOfColumns, Block, NewGrid) :-
 	getAvailablePos(Grid, Column, NumOfColumns, AvailablePos),
 	AvailablePos >= 0,
 	insertBlockInGrid(Grid, AvailablePos, Block, NewGrid).
 
+insertBlockInGrid(Grid, Position, NewElement, NewGrid) :-
+  length(Left, Position),
+  append(Left, [_|Right], Grid),
+  append(Left, [NewElement|Right], NewGrid).
+
+
 shoot(Block, Column, Grid, NumOfColumns, Effects) :-
 	addBlockToColumn(Grid, Column, NumOfColumns, Block, NewGrid),
-	Effects = [effect(NewGrid, [newBlock(Block)])].
+	newEffects(NewGrid,RestEffects),
+	Effects = [effect(NewGrid, [newBlock(Block)])|RestEffects].
+	%Effects([effect([Grid],[NewBlock]])
 
+newEffects(Grid,Effects):-
+	(unifyVertically(Grid,0,5,NewGrid),
+	include(number, Grid, GridNumbers),
+	include(number, NewGrid, NewGridNumbers),
+	maxNumber(GridNumbers, ActualMax),
+	maxNumber(NewGridNumbers, NewMax),
+	maximo(ActualMax, NewMax, Max),
+	NewBlock = [newBlock(Max)],
+	Effects = [effect(NewGrid, [NewBlock])]);
+	(Effects=[effect(Grid, [])]).
+/*
+effect([[Effects]|[NewBlock]]) :-
+	applyEffectVertically(Grid, Effects, 0),
+	maxNumber(Grid, ActualMax),
+	maxNumber(Effects, NewMax),
+	maximo(ActualMax, NewMax, Max),
+	NewBlock is [newBlock(Max)].*/
+
+maximo(X, Y, Max) :-
+    X >= Y, 
+    Max is X.
+
+maximo(X, Y, Max) :-
+    X < Y, 
+    Max is Y.
+
+applyEffectVertically(Grid, CurrentPos, NewGrid) :- 
+	CurrentPos=<29,
+	repeatUntilNoUnificationInPos(Grid, CurrentPos, PreliminarGrid),
+	NextPos is CurrentPos + 1,
+	applyEffectVertically(PreliminarGrid, NextPos, NewGrid).
+
+repeatUntilNoUnificationInPos(Grid, Pos, NewGrid) :-
+    NewPos is Pos + 5,
+	unifyVertically(Grid, Pos, NewPos, TempGrid), !,
+    repeatUntilNoUnificationInPos(TempGrid, Pos, NewGrid).
+
+repeatUntilNoUnificationInPos(Grid, _, Grid).  % No se puede unificar más
+
+unifyVertically(Grid, Pos1, Pos2, NewGrid) :-
+	nth0(Pos1, Grid, Block1),
+	nth0(Pos2, Grid, Block2),
+	Block1 \= '-',
+	Block1 == Block2,
+	NewValue is Block1*2,
+	insertBlockInGrid(Grid, Pos1, NewValue, PreliminarGrid),
+	removeblockInGrid(PreliminarGrid, Pos2, NewGrid).
+
+removeblockInGrid(Grid, Position, NewGrid) :-
+  Position =<29,
+  NewPosition is Position + 5,
+  nth0(NewPosition, Grid, Block),
+  insertBlockInGrid(Grid, Position, Block, PreliminarGrid),
+  removeblockInGrid(PreliminarGrid, NewPosition, NewGrid).
+
+removeblockInGrid(Grid, Position, NewGrid) :-
+  Position>29,
+  length(Left, Position),
+  append(Left, [_|Right], Grid),
+  append(Left, ['-'|Right], NewGrid).
+	
+	
 /* 
+
 shoot(2, 1, 
 	[
 		4,2,8,64,32,
@@ -337,5 +403,3 @@ shoot(2, 5,
 		], [newBlock(4)])
 	]
 ). */
-
-
