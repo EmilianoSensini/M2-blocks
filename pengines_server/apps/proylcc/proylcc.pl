@@ -91,7 +91,7 @@ getAvailablePos(_, CurrentPos, _, AvailablePos) :-
 	CurrentPos > 35,
 	AvailablePos is -1, !.
 
-addBlockToColumn(Grid, Column, NumOfColumns, Block, NewGrid) :-
+addBlockToColumn(Grid, Column, NumOfColumns, Block, AvailablePos, NewGrid) :-
 	getAvailablePos(Grid, Column, NumOfColumns, AvailablePos),
 	AvailablePos >= 0,
 	insertBlockInGrid(Grid, AvailablePos, Block, NewGrid).
@@ -103,21 +103,51 @@ insertBlockInGrid(Grid, Position, NewElement, NewGrid) :-
 
 
 shoot(Block, Column, Grid, NumOfColumns, Effects) :-
-	addBlockToColumn(Grid, Column, NumOfColumns, Block, NewGrid),
-	newEffects(NewGrid,RestEffects),
-	Effects = [effect(NewGrid, [newBlock(Block)])|RestEffects].
+	addBlockToColumn(Grid, Column, NumOfColumns, Block, InsertPos, NewGrid),
+	checkCollision(Grid, InsertPos, CollisionGrid),
+	Effects = [effect(NewGrid, [newBlock(Block)])| [effect(CollisionGrid, [])]].
 	%Effects([effect([Grid],[NewBlock]])
 
-newEffects(Grid,Effects):-
-	(unifyVertically(Grid,0,5,NewGrid),
-	include(number, Grid, GridNumbers),
-	include(number, NewGrid, NewGridNumbers),
-	maxNumber(GridNumbers, ActualMax),
-	maxNumber(NewGridNumbers, NewMax),
-	maximo(ActualMax, NewMax, Max),
-	NewBlock = [newBlock(Max)],
-	Effects = [effect(NewGrid, [NewBlock])]);
-	(Effects=[effect(Grid, [])]).
+%Caso 1: esta en el medio
+
+checkCollision(Grid, BlockPos, NewGrid):-
+	BlockPos>=5,
+	BlockPos mod 5 =\= 0,%Chequeo que no esta en la columna izquierda
+	(BlockPos + 1) mod 5 =\= 0,%Chequeo que no esta en la columna derecha
+	LeftBlockPos is BlockPos-1,
+	RightBlockPos is BlockPos+1,
+	TopBlockPos is BlockPos-5,
+	nth0(BlockPos, Grid, Block),
+	nth0(LeftBlockPos, Grid, LeftBlock),
+	nth0(RightBlockPos, Grid, RightBlock),
+	nth0(TopBlockPos, Grid, TopBlock),
+	Multiplier is 1,
+	(Block == LeftBlock ->
+		(removeBlockInGrid(Grid,LeftBlockPos,Grid1),
+		Multiplier1 is Multiplier*2)
+		;
+		(Grid1 = Grid,
+		Multiplier1 is Multiplier)
+	),
+	(Block == RightBlock ->
+		(removeBlockInGrid(Grid1,RightBlockPos,Grid2),
+		Multiplier2 is Multiplier1*2)
+		;
+		(Grid2 = Grid1,
+		Multiplier2 is Multiplier1)
+	),
+	(Block == TopBlock ->
+		(removeBlockInGrid(Grid2,TopBlockPos,Grid3),
+		Multiplier3 is Multiplier2*2)
+		;
+		(Grid3 = Grid2,
+		Multiplier3 is Multiplier2)
+	),
+	NewBlockValue is Block*Multiplier3,
+	insertBlockInGrid(Grid3, BlockPos, NewBlockValue, NewGrid).
+	
+	
+
 /*
 effect([[Effects]|[NewBlock]]) :-
 	applyEffectVertically(Grid, Effects, 0),
@@ -154,17 +184,16 @@ unifyVertically(Grid, Pos1, Pos2, NewGrid) :-
 	Block1 == Block2,
 	NewValue is Block1*2,
 	insertBlockInGrid(Grid, Pos1, NewValue, PreliminarGrid),
-	removeblockInGrid(PreliminarGrid, Pos2, NewGrid).
-
-removeblockInGrid(Grid, Position, NewGrid) :-
+	removeBlockInGrid(PreliminarGrid, Pos2, NewGrid).
+/*
+removeBlockInGrid(Grid, Position, NewGrid) :-
   Position =<29,
   NewPosition is Position + 5,
   nth0(NewPosition, Grid, Block),
   insertBlockInGrid(Grid, Position, Block, PreliminarGrid),
-  removeblockInGrid(PreliminarGrid, NewPosition, NewGrid).
-
-removeblockInGrid(Grid, Position, NewGrid) :-
-  Position>29,
+  removeBlockInGrid(PreliminarGrid, NewPosition, NewGrid).
+*/
+removeBlockInGrid(Grid, Position, NewGrid) :-
   length(Left, Position),
   append(Left, [_|Right], Grid),
   append(Left, ['-'|Right], NewGrid).
