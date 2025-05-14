@@ -10,10 +10,10 @@
  * Predicado que devuelve el mayor elemento presente en una lista
  */
 
-
-
 maxNumber([H | T], MaxNumber) :- findMaxNumber(T, H, MaxNumber).
+
 %findMaxNumber(+List, +Current, -Max).
+
 findMaxNumber([], Max, Max).
 findMaxNumber([H | T], Current, Max) :-
     H > Current,
@@ -21,9 +21,11 @@ findMaxNumber([H | T], Current, Max) :-
 findMaxNumber([H | T], Current, Max) :-
     H =< Current,
     findMaxNumber(T, Current, Max).
+
 /**
  * randomBlock(+MaxGridNumber, -MinRange, -MaxRange)
  */
+
 randomBlockRangeLimits(MaxGridNumber, 2, 4) :- member(MaxGridNumber, [2,4,8]), !.
 
 randomBlockRangeLimits(16, 2, 8) :- !.
@@ -44,14 +46,15 @@ randomBlockRangeLimits(MaxGridNumber, MinLimitRange, MaxLimitRange) :-
 getMaxLimitRange(MaxGridNumber, MaxLimitRange) :- MaxLimitRange is MaxGridNumber // 16.
 getMinLimitRange(MaxLimitRange, MinLimitRange) :- MinLimitRange is MaxLimitRange // 32.
 
-genareteRandomBlocksList(Start, End, []) :- Start > End, !.
-genareteRandomBlocksList(Start, End, [Start | Rest]) :-
+generateRandomBlocksList(Start, End, []) :- Start > End, !.
+generateRandomBlocksList(Start, End, [Start | Rest]) :-
 	Next is Start * 2,
-	genareteRandomBlocksList(Next, End, Rest).
+	generateRandomBlocksList(Next, End, Rest).
 
 /**
  * randomBlock(+Grid, -Block)
  */
+
 % Caso 1: no hay números en el grid => se retorna 2
 randomBlock(Grid, 2) :-
     include(number, Grid, GridNumbers),
@@ -62,7 +65,7 @@ randomBlock(Grid, Block) :-
     include(number, Grid, GridNumbers),
     maxNumber(GridNumbers, MaxGridNumber),
     randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange),
-    genareteRandomBlocksList(MinRange, MaxRange, PosibleBlocksList),
+    generateRandomBlocksList(MinRange, MaxRange, PosibleBlocksList),
     random_member(Block,PosibleBlocksList).
 
 
