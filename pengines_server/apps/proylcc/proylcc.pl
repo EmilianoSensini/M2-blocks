@@ -1,19 +1,30 @@
 :- module(proylcc, 
-	[  
-		randomBlock/2,
-		shoot/5	
-	]).
+  [  
+    randomBlock/2,
+    shoot/5
+  ]
+).
 
 /**
- * maxNumber(+NumbersList, -MaxNumber)
+ * Module: proylcc
  * 
- * Predicado que devuelve el mayor elemento presente en una lista
+ * This module models the interaction with a tile-based grid for a number-combining puzzle game. 
+ * It includes predicates for generating random blocks based on the current grid state, and simulating 
+ * the effect of shooting a block into a column of the grid.
  */
 
+% ------------------------------------------------------------------------------
+% maxNumber(+NumbersList:list(number), -MaxNumber:number)
+% 
+% Returns the maximum number in a non-empty list.
+% ------------------------------------------------------------------------------
 maxNumber([H | T], MaxNumber) :- findMaxNumber(T, H, MaxNumber).
 
-%findMaxNumber(+List, +Current, -Max).
-
+% ------------------------------------------------------------------------------
+% findMaxNumber(+List:list(number), +Current:number, -Max:number)
+%
+% Helper predicate for maxNumber/2. Traverses the list maintaining the current maximum.
+% ------------------------------------------------------------------------------
 findMaxNumber([], Max, Max).
 findMaxNumber([H | T], Current, Max) :-
     H > Current,
@@ -22,416 +33,205 @@ findMaxNumber([H | T], Current, Max) :-
     H =< Current,
     findMaxNumber(T, Current, Max).
 
-/**
- * randomBlock(+MaxGridNumber, -MinRange, -MaxRange)
- */
-
-randomBlockRangeLimits(MaxGridNumber, 2, 4) :- member(MaxGridNumber, [2,4,8]), !.
-
+% ------------------------------------------------------------------------------
+% randomBlockRangeLimits(+MaxGridNumber:number, -MinRange:number, -MaxRange:number)
+%
+% Given the maximum number in the grid, returns the valid range of random blocks to generate.
+% ------------------------------------------------------------------------------
+randomBlockRangeLimits(MaxGridNumber, 2, 4) :- member(MaxGridNumber, [2, 4, 8]), !.
 randomBlockRangeLimits(16, 2, 8) :- !.
 randomBlockRangeLimits(32, 2, 16) :- !.
 randomBlockRangeLimits(64, 2, 32) :- !.
-
 randomBlockRangeLimits(MaxGridNumber, 2, 64) :- member(MaxGridNumber, [128, 256, 512]), !.
-
 randomBlockRangeLimits(1024, 4, 128) :- !.
 randomBlockRangeLimits(2048, 8, 256) :- !.
-
 randomBlockRangeLimits(MaxGridNumber, 16, 512) :- member(MaxGridNumber, [4096, 8192]), !.
-
 randomBlockRangeLimits(MaxGridNumber, MinLimitRange, MaxLimitRange) :-
-	getMaxLimitRange(MaxGridNumber, MaxLimitRange),
-	getMinLimitRange(MaxLimitRange, MinLimitRange).
+  getMaxLimitRange(MaxGridNumber, MaxLimitRange),
+  getMinLimitRange(MaxLimitRange, MinLimitRange).
 
+% ------------------------------------------------------------------------------
+% getMaxLimitRange(+MaxGridNumber:number, -MaxLimitRange:number)
+% ------------------------------------------------------------------------------
 getMaxLimitRange(MaxGridNumber, MaxLimitRange) :- MaxLimitRange is MaxGridNumber // 16.
+
+% ------------------------------------------------------------------------------
+% getMinLimitRange(+MaxLimitRange:number, -MinLimitRange:number)
+% ------------------------------------------------------------------------------
 getMinLimitRange(MaxLimitRange, MinLimitRange) :- MinLimitRange is MaxLimitRange // 32.
 
+% ------------------------------------------------------------------------------
+% generateRandomBlocksList(+Start:number, +End:number, -List:list(number))
+%
+% Generates a list of powers of two between Start and End.
+% ------------------------------------------------------------------------------
 generateRandomBlocksList(Start, End, []) :- Start > End, !.
 generateRandomBlocksList(Start, End, [Start | Rest]) :-
-	Next is Start * 2,
-	generateRandomBlocksList(Next, End, Rest).
+  Next is Start * 2,
+  generateRandomBlocksList(Next, End, Rest).
 
-/**
- * randomBlock(+Grid, -Block)
- */
-
-% Caso 1: no hay números en el grid => se retorna 2
+% ------------------------------------------------------------------------------
+% randomBlock(+Grid:list(any), -Block:number)
+%
+% Generates a new block to be inserted into the grid, based on the maximum
+% value currently present. If the grid is empty, returns 2.
+% ------------------------------------------------------------------------------
 randomBlock(Grid, 2) :-
-    include(number, Grid, GridNumbers),
-    GridNumbers == [], !.
+  include(number, Grid, GridNumbers),
+  GridNumbers == [], !.
 
-% Caso 2: hay números en el grid => se retorna random entre min y max
 randomBlock(Grid, Block) :-
-    include(number, Grid, GridNumbers),
-    maxNumber(GridNumbers, MaxGridNumber),
-    randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange),
-    generateRandomBlocksList(MinRange, MaxRange, PosibleBlocksList),
-    random_member(Block,PosibleBlocksList).
+  include(number, Grid, GridNumbers),
+  maxNumber(GridNumbers, MaxGridNumber),
+  randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange),
+  generateRandomBlocksList(MinRange, MaxRange, PossibleBlocks),
+  random_member(Block, PossibleBlocks).
 
+% ------------------------------------------------------------------------------
+% shoot(+Block:number, +Column:integer, +Grid:list(any), +NumOfColumns:integer, -Effects:list)
+%
+% Simulates inserting a block into the grid. Effects is a list describing the
+% result after insertion and any merges. If a match is made, blocks are removed
+% and a new one is added above.
+% ------------------------------------------------------------------------------
+shoot(Block, Column, Grid, NumOfColumns, Effects) :-
+  addBlockToColumn(Grid, Column, NumOfColumns, Block, InsertPos, NewGrid),
+  dfsSameBlock(InsertPos, NewGrid, NumOfColumns, Block, ConnectedPositions),
+  length(ConnectedPositions, Length),
+  Length =< 1,
+  effectPayload(Block, Grid, Payload),
+  Effects = [effect(NewGrid, Payload)], !.
 
-/**
- * shoot(+Block, +Column, +Grid, +NumOfColumns, -Effects) 
- * RGrids es la lista de grillas representando el efecto, en etapas, de combinar las celdas del camino Path
- * en la grilla Grid, con número de columnas NumOfColumns. El número 0 representa que la celda está vacía. 
- */
+shoot(Block, Column, Grid, NumOfColumns, Effects) :-
+  addBlockToColumn(Grid, Column, NumOfColumns, Block, InsertPos, NewGrid),
+  dfsSameBlock(InsertPos, NewGrid, NumOfColumns, Block, ConnectedPositions),
+  length(ConnectedPositions, Length),
+  Length > 1,
+  calculatePoints(ConnectedPositions, Block, Points),
+  clearConnectedPositions(NewGrid, ConnectedPositions, FinalGrid),
+  moveUp(FinalGrid, NumOfColumns, InsertPos, FinalPos),
+  insertBlockInGrid(FinalGrid, FinalPos, Points, VeryFinalGrid),
+  effectPayload(Block, Grid, Payload),
+  Effects = [effect(VeryFinalGrid, Payload)], !.
 
-% getAvailablePos(+Grid, +CurrentPos, +NumOfColumns, -AvailablePos)
+% ------------------------------------------------------------------------------
+% effectPayload(+Block, +OriginalGrid, -Payload)
 
-% Caso 1: se pasa una posicion que es valida y esta vacia
-getAvailablePos(Grid, CurrentPos, _, AvailablePos) :-
-	nth0(CurrentPos, Grid, CurrentBlock),
-	CurrentBlock == '-',
-	AvailablePos is CurrentPos, !.
+% Returns [newBlock(Block)] if Block was not already in the grid; otherwise [].
+% ------------------------------------------------------------------------------
+effectPayload(Block, Grid, []) :-
+  member(Block, Grid), !.
+effectPayload(Block, _, [newBlock(Block)]).
 
-% Caso 2: se pasa una posicion que esta ocupada por otro bloque
-getAvailablePos(Grid, CurrentPos, NumOfColumns, AvailablePos) :-
-	NextPosInColumn is CurrentPos + NumOfColumns,
-	NextPosInColumn =< 34,
-	getAvailablePos(Grid, NextPosInColumn, NumOfColumns, AvailablePos).
-
-% Caso 3: se pasa una posicion que es invalida(se sale de la grilla)
-getAvailablePos(_, CurrentPos, _, AvailablePos) :-
-	CurrentPos > 35,
-	AvailablePos is -1, !.
-
+% ------------------------------------------------------------------------------
+% addBlockToColumn(+Grid, +Column, +NumOfColumns, +Block, -AvailablePos, -NewGrid)
+% ------------------------------------------------------------------------------
 addBlockToColumn(Grid, Column, NumOfColumns, Block, AvailablePos, NewGrid) :-
-	getAvailablePos(Grid, Column, NumOfColumns, AvailablePos),
-	AvailablePos >= 0,
-	insertBlockInGrid(Grid, AvailablePos, Block, NewGrid).
+  getAvailablePos(Grid, Column, NumOfColumns, AvailablePos),
+  AvailablePos >= 0,
+  insertBlockInGrid(Grid, AvailablePos, Block, NewGrid).
 
+% ------------------------------------------------------------------------------
+% getAvailablePos(+Grid:list, +CurrentPos:integer, +NumOfColumns:integer, -AvailablePos:integer)
+%
+% Returns the next available empty position in the column.
+% ------------------------------------------------------------------------------
+getAvailablePos(Grid, CurrentPos, _, AvailablePos) :-
+  nth0(CurrentPos, Grid, CurrentBlock),
+  CurrentBlock == '-',
+  AvailablePos is CurrentPos, !.
+
+getAvailablePos(Grid, CurrentPos, NumOfColumns, AvailablePos) :-
+  NextPos is CurrentPos + NumOfColumns,
+  NextPos =< 34,
+  getAvailablePos(Grid, NextPos, NumOfColumns, AvailablePos).
+
+getAvailablePos(_, CurrentPos, _, -1) :-
+  CurrentPos > 35, !.
+
+% ------------------------------------------------------------------------------
+% insertBlockInGrid(+Grid:list, +Position:integer, +NewElement:any, -NewGrid:list)
+%
+% Inserts NewElement at Position in Grid.
+% ------------------------------------------------------------------------------
 insertBlockInGrid(Grid, Position, NewElement, NewGrid) :-
   length(Left, Position),
   append(Left, [_|Right], Grid),
   append(Left, [NewElement|Right], NewGrid).
 
+% ------------------------------------------------------------------------------
+% moveUp(+Grid, +NumOfColumns, +PrevPos, -FinalPos)
+%
+% Finds the next available upper cell in the same column.
+% ------------------------------------------------------------------------------
+moveUp(Grid, NumOfColumns, PrevPos, FinalPos) :-
+  Up is PrevPos - NumOfColumns,
+  Up >= 0,
+  nth0(Up, Grid, V),
+  V == '-',
+  moveUp(Grid, NumOfColumns, Up, FinalPos), !.
 
-shoot(Block, Column, Grid, NumOfColumns, Effects) :-
-	addBlockToColumn(Grid, Column, NumOfColumns, Block, InsertPos, NewGrid),
-	checkCollision(Grid, InsertPos, CollisionGrid),
-	Effects = [effect(NewGrid, [newBlock(Block)])| [effect(CollisionGrid, [])]].
-	%Effects([effect([Grid],[NewBlock]])
+moveUp(_, _, LastFree, LastFree).
 
-%Caso 1: esta en el medio
+% ------------------------------------------------------------------------------
+% calculatePoints(+Connected:list(integer), +Block:number, -Points:number)
+% ------------------------------------------------------------------------------
+calculatePoints([_], Block, Block).
+calculatePoints(Connected, Block, Points) :-
+  length(Connected, N),
+  Exp is N - 1,
+  Points is Block * (2 ** Exp).
 
-checkCollision(Grid, BlockPos, NewGrid):-
-	BlockPos>=5,
-	BlockPos mod 5 =\= 0,%Chequeo que no esta en la columna izquierda
-	(BlockPos + 1) mod 5 =\= 0,%Chequeo que no esta en la columna derecha
-	LeftBlockPos is BlockPos-1,
-	RightBlockPos is BlockPos+1,
-	TopBlockPos is BlockPos-5,
-	nth0(BlockPos, Grid, Block),
-	nth0(LeftBlockPos, Grid, LeftBlock),
-	nth0(RightBlockPos, Grid, RightBlock),
-	nth0(TopBlockPos, Grid, TopBlock),
-	Multiplier is 1,
-	(Block == LeftBlock ->
-		(removeBlockInGrid(Grid,LeftBlockPos,Grid1),
-		Multiplier1 is Multiplier*2)
-		;
-		(Grid1 = Grid,
-		Multiplier1 is Multiplier)
-	),
-	(Block == RightBlock ->
-		(removeBlockInGrid(Grid1,RightBlockPos,Grid2),
-		Multiplier2 is Multiplier1*2)
-		;
-		(Grid2 = Grid1,
-		Multiplier2 is Multiplier1)
-	),
-	(Block == TopBlock ->
-		(removeBlockInGrid(Grid2,TopBlockPos,Grid3),
-		Multiplier3 is Multiplier2*2)
-		;
-		(Grid3 = Grid2,
-		Multiplier3 is Multiplier2)
-	),
-	NewBlockValue is Block*Multiplier3,
-	insertBlockInGrid(Grid3, BlockPos, NewBlockValue, NewGrid).
-	
-	
+% ------------------------------------------------------------------------------
+% clearConnectedPositions(+Grid:list, +Positions:list(integer), -NewGrid:list)
+% ------------------------------------------------------------------------------
+clearConnectedPositions(Grid, [], Grid).
+clearConnectedPositions(Grid, [Head|Tail], FinalGrid) :-
+  insertBlockInGrid(Grid, Head, '-', TempGrid),
+  clearConnectedPositions(TempGrid, Tail, FinalGrid).
 
-/*
-effect([[Effects]|[NewBlock]]) :-
-	applyEffectVertically(Grid, Effects, 0),
-	maxNumber(Grid, ActualMax),
-	maxNumber(Effects, NewMax),
-	maximo(ActualMax, NewMax, Max),
-	NewBlock is [newBlock(Max)].*/
+% ------------------------------------------------------------------------------
+% adjacentPosition(+Position:int, +NumOfColumns:int, -Adjacent:int)
+% ------------------------------------------------------------------------------
+adjacentPosition(Position, NumOfColumns, Up) :-
+  Up is Position - NumOfColumns,
+  Up >= 0.
+adjacentPosition(Position, NumOfColumns, Down) :-
+  Down is Position + NumOfColumns,
+  Down < 35.
+adjacentPosition(Position, NumOfColumns, Left) :-
+  Position mod NumOfColumns =\= 0,
+  Left is Position - 1.
+adjacentPosition(Position, NumOfColumns, Right) :-
+  (Position + 1) mod NumOfColumns =\= 0,
+  Right is Position + 1.
 
-maximo(X, Y, Max) :-
-    X >= Y, 
-    Max is X.
+% ------------------------------------------------------------------------------
+% dfsSameBlock(+StartPos, +Grid, +NumCols, +Block, -Connected)
+% ------------------------------------------------------------------------------
+dfsSameBlock(StartPos, Grid, NumCols, Block, Connected) :-
+  dfsRecursive([StartPos], Grid, NumCols, Block, [], Connected).
 
-maximo(X, Y, Max) :-
-    X < Y, 
-    Max is Y.
+% ------------------------------------------------------------------------------
+% dfsRecursive(+Stack, +Grid, +NumCols, +Block, +Visited, -Connected)
+% ------------------------------------------------------------------------------
+dfsRecursive([], _, _, _, Visited, Visited).
+dfsRecursive([Pos|Rest], Grid, NumCols, Block, Visited, Connected) :-
+  member(Pos, Visited),
+  dfsRecursive(Rest, Grid, NumCols, Block, Visited, Connected).
+dfsRecursive([Pos|Rest], Grid, NumCols, Block, Visited, Connected) :-
+  \+ member(Pos, Visited),
+  findAdjacentSameBlock(Pos, Grid, NumCols, Block, Neighbors),
+  append(Neighbors, Rest, NewStack),
+  dfsRecursive(NewStack, Grid, NumCols, Block, [Pos|Visited], Connected).
 
-applyEffectVertically(Grid, CurrentPos, NewGrid) :- 
-	CurrentPos=<29,
-	repeatUntilNoUnificationInPos(Grid, CurrentPos, PreliminarGrid),
-	NextPos is CurrentPos + 1,
-	applyEffectVertically(PreliminarGrid, NextPos, NewGrid).
-
-repeatUntilNoUnificationInPos(Grid, Pos, NewGrid) :-
-    NewPos is Pos + 5,
-	unifyVertically(Grid, Pos, NewPos, TempGrid), !,
-    repeatUntilNoUnificationInPos(TempGrid, Pos, NewGrid).
-
-repeatUntilNoUnificationInPos(Grid, _, Grid).  % No se puede unificar más
-
-unifyVertically(Grid, Pos1, Pos2, NewGrid) :-
-	nth0(Pos1, Grid, Block1),
-	nth0(Pos2, Grid, Block2),
-	Block1 \= '-',
-	Block1 == Block2,
-	NewValue is Block1*2,
-	insertBlockInGrid(Grid, Pos1, NewValue, PreliminarGrid),
-	removeBlockInGrid(PreliminarGrid, Pos2, NewGrid).
-/*
-removeBlockInGrid(Grid, Position, NewGrid) :-
-  Position =<29,
-  NewPosition is Position + 5,
-  nth0(NewPosition, Grid, Block),
-  insertBlockInGrid(Grid, Position, Block, PreliminarGrid),
-  removeBlockInGrid(PreliminarGrid, NewPosition, NewGrid).
-*/
-removeBlockInGrid(Grid, Position, NewGrid) :-
-  length(Left, Position),
-  append(Left, [_|Right], Grid),
-  append(Left, ['-'|Right], NewGrid).
-	
-	
-/* 
-
-shoot(2, 1, 
-	[
-		4,2,8,64,32,
-		2,-,-,4,16,
-		-,-,-,-,2,
-		-,-,-,-,16,
-		-,-,-,-,2,
-		-,-,-,-,-,
-		-,-,-,-,-
-	], 5,
-	[
-		effect([
-			4,2,8,64,32,
-			2,-,-,4,16,
-			2,-,-,-,2,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], []),
-		effect([
-			4,2,8,64,32,
-			4,-,-,4,16,
-			-,-,-,-,2,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [newBlock(4)]),
-		effect([
-			8,2,8,64,32,
-			-,-,-,4,16,
-			-,-,-,-,2,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [newBlock(8)])
-	]
-).
-
-shoot(2, 2, 
-	[
-		4,2,8,64,32,
-		2,-,-,4,16,
-		-,-,-,-,2,
-		-,-,-,-,16,
-		-,-,-,-,2,
-		-,-,-,-,-,
-		-,-,-,-,-
-	], 5,
-	[
-		effect([
-			4,2,8,64,32,
-			2,2,-,4,16,
-			-,-,-,-,2,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], []),
-		effect([
-			4,-,8,64,32,
-			-,8,-,4,16,
-			-,-,-,-,2,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [newBlock(8)]),
-		effect([
-			4,8,8,64,32,
-			-,-,-,4,16,
-			-,-,-,-,2,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], []),
-		effect([
-			4,16,-,64,32,
-			-,-,-,4,16,
-			-,-,-,-,2,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [newBlock(16)])
-	]
-).
-
-shoot(2, 3, 
-	[
-		4,2,8,64,32,
-		2,-,-,4,16,
-		-,-,-,-,2,
-		-,-,-,-,16,
-		-,-,-,-,2,
-		-,-,-,-,-,
-		-,-,-,-,-
-	], 5,
-	[
-		effect([
-			4,2,8,64,32,
-			2,-,2,4,16,
-			-,-,-,-,2,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [])
-	]
-).
-
-shoot(2, 4, 
-	[
-		4,2,8,64,32,
-		2,-,-,4,16,
-		-,-,-,-,2,
-		-,-,-,-,16,
-		-,-,-,-,2,
-		-,-,-,-,-,
-		-,-,-,-,-
-	], 5,
-	[
-		effect([
-			4,2,8,64,32,
-			2,-,-,4,16,
-			-,-,-,2,2,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], []),
-		effect([
-			4,2,8,64,32,
-			2,-,-,4,16,
-			-,-,-,4,-,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [newBlock(4)]),
-		effect([
-			4,2,8,64,32,
-			2,-,-,4,16,
-			-,-,-,4,16,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], []),
-		effect([
-			4,2,8,64,32,
-			2,-,-,8,32,
-			-,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [newBlock(8), newBlock(32)]),
-		effect([
-			4,2,8,64,64,
-			2,-,-,8,2,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [newBlock(64)]),		
-		effect([
-			4,2,8,-,128,
-			2,-,-,8,2,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], []),			
-		effect([
-			4,2,8,8,128,
-			2,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [newBlock(128)]),			
-		effect([
-			4,2,-,16,128,
-			2,-,-,-,2,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [newBlock(16)])
-	]
-).
-
-shoot(2, 5, 
-	[
-		4,2,8,64,32,
-		2,-,-,4,16,
-		-,-,-,-,2,
-		-,-,-,-,16,
-		-,-,-,-,2,
-		-,-,-,-,-,
-		-,-,-,-,-
-	], 5,
-	[
-		effect([
-			4,2,8,64,32,
-			2,-,-,4,16,
-			-,-,-,-,2,
-			-,-,-,-,16,
-			-,-,-,-,2,
-			-,-,-,-,2,
-			-,-,-,-,-
-		], []),
-		effect([
-			4,2,8,64,32,
-			2,-,-,4,16,
-			-,-,-,-,2,
-			-,-,-,-,16,
-			-,-,-,-,4,
-			-,-,-,-,-,
-			-,-,-,-,-
-		], [newBlock(4)])
-	]
-). */
+% ------------------------------------------------------------------------------
+% findAdjacentSameBlock(+Pos:int, +Grid:list, +NumCols:int, +Block:number, -SameNeighbors:list)
+% ------------------------------------------------------------------------------
+findAdjacentSameBlock(Pos, Grid, NumCols, Block, SameNeighbors) :-
+  findall(AdjPos, (
+    adjacentPosition(Pos, NumCols, AdjPos),
+    nth0(AdjPos, Grid, Value),
+    number(Value),
+    Value == Block
+  ), SameNeighbors).
