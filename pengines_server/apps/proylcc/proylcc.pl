@@ -96,24 +96,74 @@ randomBlock(Grid, Block) :-
 % ------------------------------------------------------------------------------
 shoot(Block, Column, Grid, NumOfColumns, Effects) :-
   addBlockToColumn(Grid, Column, NumOfColumns, Block, InsertPos, NewGrid),
-  dfsSameBlock(InsertPos, NewGrid, NumOfColumns, Block, ConnectedPositions),
-  length(ConnectedPositions, Length),
-  Length =< 1,
-  effectPayload(Block, Grid, Payload),
-  Effects = [effect(NewGrid, Payload)], !.
+  ( checkCollision(InsertPos, Block, NewGrid, NumOfColumns, ColssionEffects) ->
+      ( 
+        Effects = [effect(NewGrid, [])|ColssionEffects]
+      )
+  ; % else
+      (
+        Effects = [effect(NewGrid, [])]
+      )
+  ).
+  
 
-shoot(Block, Column, Grid, NumOfColumns, Effects) :-
-  addBlockToColumn(Grid, Column, NumOfColumns, Block, InsertPos, NewGrid),
-  dfsSameBlock(InsertPos, NewGrid, NumOfColumns, Block, ConnectedPositions),
+checkCollision(InsertPos, Block, Grid, NumOfColumns, Effects):-
+  sameBlockConected(InsertPos, Grid, NumOfColumns, Block, ConnectedPositions),
   length(ConnectedPositions, Length),
   Length > 1,
-  calculatePoints(ConnectedPositions, Block, Points),
-  clearConnectedPositions(NewGrid, ConnectedPositions, FinalGrid),
-  moveUp(FinalGrid, NumOfColumns, InsertPos, FinalPos),
-  insertBlockInGrid(FinalGrid, FinalPos, Points, VeryFinalGrid),
-  effectPayload(Block, Grid, Payload),
-  Effects = [effect(VeryFinalGrid, Payload)], !.
+  calculatePoints(ConnectedPositions, Block, PreliminarPoints),
+  clearConnectedPositions(Grid, ConnectedPositions, NewGrid),
+  applyGravitySurrounding(NewGrid, NumOfColumns, ConnectedPositions, FinalPos, AfterGravityGrid),
+  insertBlockInGrid(AfterGravityGrid, FinalPos, PreliminarPoints, PreliminarFinalGrid),
+  effectPayload(Block, Grid, PayloadFirstEffect),
+  (checkCollision(FinalPos, PreliminarPoints, PreliminarFinalGrid, NumOfColumns, AfterCollisionEffects)->
+    (
+    append([effect(PreliminarFinalGrid, PayloadFirstEffect)], AfterCollisionEffects, Effects)
+    )
+  ;% else
+    (
+      Effects = [effect(PreliminarFinalGrid, PayloadFirstEffect)]
+    )
+  ).
 
+applyGravitySurrounding(Grid, NumOfColumns, [InsertPos|Neighbors], FinalPos, NewGrid):-
+  %obtengo solo los vecinos, sin incluir el mismo bloque
+  bringDownColumns(Grid, NumOfColumns, Neighbors, NewGrid),
+  getNewPosition(NewGrid, NumOfColumns,InsertPos, FinalPos).
+
+bringDownColumns(Grid, _, [], Grid).
+bringDownColumns(Grid, NumOfColumns, [First|Rest], NewGrid):-
+  bringDownColumnInPosition(Grid, NumOfColumns, First, NewGrid1),
+  bringDownColumns(NewGrid1, NumOfColumns, Rest, NewGrid).
+
+bringDownColumnInPosition(Grid, NumOfColumns, Pos, NewGrid) :-
+  Pos =< NumOfColumns*6-1,            % hasta la penúltima fila
+  LowPos is Pos + NumOfColumns,
+  nth0(LowPos, Grid, LowBlock),
+  insertBlockInGrid(Grid, Pos, LowBlock, Temp1),
+  insertBlockInGrid(Temp1, LowPos, '-', Temp2),
+  bringDownColumnInPosition(Temp2, NumOfColumns, LowPos, NewGrid).
+bringDownColumnInPosition(Grid, NumOfColumns, Pos, Grid) :-
+  Pos > NumOfColumns*6-1.             % base: ya en última fila, no cambia
+
+%Si estoy en la primera fila enotnces inserto en la que misma, no pudo haber pasado que se haya elminado el bloque de arriba.
+getNewPosition(_, NumOfColumns, Position, NewPosition):-
+  Position<NumOfColumns,
+  NewPosition = Position.
+getNewPosition(Grid, NumOfColumns, Position, NewPosition):-
+  Position>=NumOfColumns,
+  UpPosition is Position - NumOfColumns,
+  (nth0(UpPosition, Grid, '-'))->
+    (
+      %Se elmino el bloque de arriba entonces tengo que inserteralo arriba.
+      NewPosition = UpPosition
+    )
+  ;
+    (
+      %No se elimino el bloque de arriba entonces inserto en la misma posicion.
+      NewPosition = Position
+    ).
+ 
 % ------------------------------------------------------------------------------
 % effectPayload(+Block, +OriginalGrid, -Payload)
 
@@ -207,27 +257,8 @@ adjacentPosition(Position, NumOfColumns, Right) :-
   Right is Position + 1.
 
 % ------------------------------------------------------------------------------
-% dfsSameBlock(+StartPos, +Grid, +NumCols, +Block, -Connected)
-% ------------------------------------------------------------------------------
-dfsSameBlock(StartPos, Grid, NumCols, Block, Connected) :-
-  dfsRecursive([StartPos], Grid, NumCols, Block, [], Connected).
 
-% ------------------------------------------------------------------------------
-% dfsRecursive(+Stack, +Grid, +NumCols, +Block, +Visited, -Connected)
-% ------------------------------------------------------------------------------
-dfsRecursive([], _, _, _, Visited, Visited).
-dfsRecursive([Pos|Rest], Grid, NumCols, Block, Visited, Connected) :-
-  member(Pos, Visited),
-  dfsRecursive(Rest, Grid, NumCols, Block, Visited, Connected).
-dfsRecursive([Pos|Rest], Grid, NumCols, Block, Visited, Connected) :-
-  \+ member(Pos, Visited),
-  findAdjacentSameBlock(Pos, Grid, NumCols, Block, Neighbors),
-  append(Neighbors, Rest, NewStack),
-  dfsRecursive(NewStack, Grid, NumCols, Block, [Pos|Visited], Connected).
-
-% ------------------------------------------------------------------------------
-% findAdjacentSameBlock(+Pos:int, +Grid:list, +NumCols:int, +Block:number, -SameNeighbors:list)
-% ------------------------------------------------------------------------------
+%findAdjacentSameBlock(+Pos:int, +Grid:list, +NumCols:int, +Block:number, -Connected:list)
 findAdjacentSameBlock(Pos, Grid, NumCols, Block, SameNeighbors) :-
   findall(AdjPos, (
     adjacentPosition(Pos, NumCols, AdjPos),
@@ -235,3 +266,12 @@ findAdjacentSameBlock(Pos, Grid, NumCols, Block, SameNeighbors) :-
     number(Value),
     Value == Block
   ), SameNeighbors).
+
+sameBlockConected(Pos, Grid, NumCols, Block, Connected) :-
+  findall(AdjPos, (
+    adjacentPosition(Pos, NumCols, AdjPos),
+    nth0(AdjPos, Grid, Value),
+    number(Value),
+    Value == Block
+  ), Neighbors),
+  Connected = [Pos | Neighbors].
