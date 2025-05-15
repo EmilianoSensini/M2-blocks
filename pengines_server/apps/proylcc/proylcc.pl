@@ -230,14 +230,20 @@ clearConnectedPositions(Grid, [Head|Tail], FinalGrid) :-
 %
 % Finds the next available upper cell in the same column.
 % ------------------------------------------------------------------------------
-moveUp(Grid, NumOfColumns, PrevPos, FinalPos) :-
-  Up is PrevPos - NumOfColumns,
-  Up >= 0,
-  nth0(Up, Grid, V),
-  V == '-',
-  moveUp(Grid, NumOfColumns, Up, FinalPos), !.
+% Caso recursivo: hay espacio libre arriba → seguimos subiendo
+moveUp(Grid, NumCols, Pos, FinalPos) :-
+    Up is Pos - NumCols,
+    Up >= 0,
+    nth0(Up, Grid, '-'),
+    !,
+    moveUp(Grid, NumCols, Up, FinalPos).
 
-moveUp(_, _, LastFree, LastFree).
+% Caso base: sólo si ya NO se puede subir más (fuera de rango o bloqueado)
+moveUp(Grid, NumCols, Pos, Pos) :-
+    Up is Pos - NumCols,
+    (   Up < 0
+    ;   nth0(Up, Grid, V), V \= '-'
+    ).
 
 % ------------------------------------------------------------------------------
 % insertBlockInGrid(+Grid:list, +Position:integer, +NewElement:any, -NewGrid:list)
@@ -311,8 +317,15 @@ applyGravityToElement(Grid, NumOfColumns,FirstPos,BlockEffect):-
   nth0(FirstPos,Grid,Value),
   insertBlockInGrid(Grid,FirstPos,'-',GridWhitOldValue),
   insertBlockInGrid(GridWhitOldValue,FinalPos,Value,FinalGrid),
-  checkCollision(FinalGrid,NumOfColumns,FinalPos,Value,ColissionEffect),
-  append([effect(FinalGrid, [])],ColissionEffect,BlockEffect).
+  (checkCollision(FinalGrid,NumOfColumns,FinalPos,Value,ColissionEffect)->  
+    (   
+    	append([effect(FinalGrid, [])],ColissionEffect,BlockEffect)
+    )
+  ;   
+    (
+      BlockEffect = [effect(FinalGrid, [])]
+    )
+  ).
 
 % ------------------------------------------------------------------------------
 % getLastGridInEffectList(+Effects:list, -LastGrid:list)
