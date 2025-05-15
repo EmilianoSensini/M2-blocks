@@ -290,10 +290,11 @@ applyGravityToGridByIndex(Pos, Len, Grid, NumCols, Effects) :-
     applyGravityToGridByIndex(NextPos, Len, Grid, NumCols, Effects).
 
 % 3) Caso “con cambio”:
-applyGravityToGridByIndex(Pos, Len, Grid, NumCols, [BlockEffect|Rest]) :-
+applyGravityToGridByIndex(Pos, Len, Grid, NumCols, Effects) :-
     Pos < Len,
     applyGravityToElement(Grid, NumCols, Pos, BlockEffect),
-    BlockEffect \= [],                                 % aseguramos que hubo cambio
+    BlockEffect \= [],                % aseguramos que hubo cambio
+    append(BlockEffect,Rest,Effects),
     NextPos is Pos + 1,
     getLastGridInEffectList(BlockEffect, LastGrid),
     applyGravityToGridByIndex(NextPos, Len, LastGrid, NumCols, Rest).
