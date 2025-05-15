@@ -316,8 +316,8 @@ applyGravityToElement(Grid, NumOfColumns,FirstPos, []):-
 applyGravityToElement(Grid, NumOfColumns,FirstPos,BlockEffect):-
   moveUp(Grid,NumOfColumns,FirstPos, FinalPos),
   nth0(FirstPos,Grid,Value),
-  insertBlockInGrid(Grid,FirstPos,'-',GridWhitOldValue),
-  insertBlockInGrid(GridWhitOldValue,FinalPos,Value,FinalGrid),
+  insertBlockInGrid(Grid,FirstPos,'-',GridWithoutOldValue),
+  insertBlockInGrid(GridWithoutOldValue,FinalPos,Value,FinalGrid),
   (checkCollision(FinalGrid,NumOfColumns,FinalPos,Value,ColissionEffect)->  
     (   
     	append([effect(FinalGrid, [])],ColissionEffect,BlockEffect)
