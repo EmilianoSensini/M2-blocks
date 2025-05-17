@@ -310,7 +310,6 @@ applyGravityByIndex(Grid, NumColumns, Index, GridLength, Effects) :-
 applyGravityByIndex(Grid, NumColumns, Index, GridLength, Effects) :-
   Index < GridLength,
   applyGravityToBlock(Grid, NumColumns, Index, BlockEffects),
-  BlockEffects \== [],
   append(BlockEffects, RestEffects, Effects),
   NextIndex is Index + 1,
   extractLastGrid(BlockEffects, LastGrid),
