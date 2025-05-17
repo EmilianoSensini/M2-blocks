@@ -93,8 +93,8 @@ randomBlock(Grid, Block) :-
 % and a new one is added above.
 % ------------------------------------------------------------------------------
 shoot(Block, Column, Grid, NumOfColumns, Effects) :-
-  effectPayload(Block, Grid, Payload),
   addBlockToColumn(Grid, Column, NumOfColumns, Block, InsertPos, NewGrid),
+  effectPayload(Block, Grid, Payload),
   processEffects(NewGrid, NumOfColumns, InsertPos, Block, [effect(NewGrid, Payload)] , Effects).
 
 % ------------------------------------------------------------------------------
@@ -110,6 +110,8 @@ addBlockToColumn(Grid, Column, NumOfColumns, Block, AvailablePos, NewGrid) :-
 %
 % Returns the next available empty position in the column.
 % ------------------------------------------------------------------------------
+getAvailablePos(_, CurrentPos, _, -1) :- CurrentPos > 35, !.
+
 getAvailablePos(Grid, CurrentPos, _, AvailablePos) :-
   nth0(CurrentPos, Grid, CurrentBlock),
   CurrentBlock == '-',
@@ -119,9 +121,6 @@ getAvailablePos(Grid, CurrentPos, NumOfColumns, AvailablePos) :-
   NextPos is CurrentPos + NumOfColumns,
   NextPos =< 34,
   getAvailablePos(Grid, NextPos, NumOfColumns, AvailablePos).
-
-getAvailablePos(_, CurrentPos, _, -1) :-
-  CurrentPos > 35, !.
 
 % ------------------------------------------------------------------------------
 % processEffects(+Grid, +NumOfColumns, +InsertPos, +Block, -Effects)
@@ -159,19 +158,6 @@ sameBlockConected(Pos, Grid, NumCols, Block, Connected) :-
     Value == Block
   ), Neighbors),
   Connected = [Pos | Neighbors].
-
-% ------------------------------------------------------------------------------
-%findAdjacentSameBlock(+Pos:int, +Grid:list, +NumCols:int, +Block:number, -Connected:list)
-%
-% Finds all adjacent positions that contain the same block as the given position.
-% ------------------------------------------------------------------------------
-findAdjacentSameBlock(Pos, Grid, NumCols, Block, SameNeighbors) :-
-  findall(AdjPos, (
-    adjacentPosition(Pos, NumCols, AdjPos),
-    nth0(AdjPos, Grid, Value),
-    number(Value),
-    Value == Block
-  ), SameNeighbors).
 
 % ------------------------------------------------------------------------------
 % adjacentPosition(+Position:int, +NumOfColumns:int, -Adjacent:int)
@@ -219,18 +205,13 @@ clearConnectedPositions(Grid, [Head|Tail], FinalGrid) :-
 % ------------------------------------------------------------------------------
 % Caso recursivo: hay espacio libre arriba → seguimos subiendo
 moveUp(Grid, NumCols, Pos, FinalPos) :-
-    Up is Pos - NumCols,
-    Up >= 0,
-    nth0(Up, Grid, '-'),
-    !,
-    moveUp(Grid, NumCols, Up, FinalPos).
+  Up is Pos - NumCols,
+  Up >= 0,
+  nth0(Up, Grid, '-'), !,
+  moveUp(Grid, NumCols, Up, FinalPos).
 
 % Caso base: sólo si ya NO se puede subir más (fuera de rango o bloqueado)
-moveUp(Grid, NumCols, Pos, Pos) :-
-    Up is Pos - NumCols,
-    (   Up < 0
-    ;   nth0(Up, Grid, V), V \= '-'
-    ).
+moveUp(_, _, Pos, Pos).
 
 % ------------------------------------------------------------------------------
 % insertBlockInGrid(+Grid:list, +Position:integer, +NewElement:any, -NewGrid:list)
