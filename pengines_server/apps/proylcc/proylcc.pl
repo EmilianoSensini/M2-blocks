@@ -18,8 +18,7 @@
 %
 % Finds the maximum number in a non-empty list of numbers.
 % ------------------------------------------------------------------------------
-maxNumber([Head | Tail], MaxValue) :-
-  findMaxNumber(Tail, Head, MaxValue).
+maxNumber([Head | Tail], MaxValue) :- findMaxNumber(Tail, Head, MaxValue).
 
 % ------------------------------------------------------------------------------
 % findMaxNumber(+Remaining: list(number), +CurrentMax: number, -MaxValue: number)
@@ -30,12 +29,10 @@ maxNumber([Head | Tail], MaxValue) :-
 findMaxNumber([], MaxValue, MaxValue).
 
 findMaxNumber([Head | Tail], CurrentMax, MaxValue) :-
-  Head > CurrentMax,
+  Head > CurrentMax, !,
   findMaxNumber(Tail, Head, MaxValue).
 
-findMaxNumber([Head | Tail], CurrentMax, MaxValue) :-
-  Head =< CurrentMax,
-  findMaxNumber(Tail, CurrentMax, MaxValue).
+findMaxNumber([_ | Tail], CurrentMax, MaxValue) :- findMaxNumber(Tail, CurrentMax, MaxValue).
 
 % ------------------------------------------------------------------------------
 % randomBlockRangeLimits(+GridMax: number, -MinRange: number, -MaxRange: number)
@@ -52,6 +49,7 @@ randomBlockRangeLimits(GridMax, 2, 64) :- member(GridMax, [128, 256, 512]), !.
 randomBlockRangeLimits(1024, 4, 128) :- !.
 randomBlockRangeLimits(2048, 8, 256) :- !.
 randomBlockRangeLimits(GridMax, 16, 512) :- member(GridMax, [4096, 8192]), !.
+
 randomBlockRangeLimits(GridMax, MinRange, MaxRange) :-
   calculateMaxRangeLimit(GridMax, MaxRange),
   calculateMinRangeLimit(MaxRange, MinRange).
@@ -62,8 +60,7 @@ randomBlockRangeLimits(GridMax, MinRange, MaxRange) :-
 % Calculates the maximum range limit for random block generation by dividing the
 % grid's maximum number by 16.
 % ------------------------------------------------------------------------------
-calculateMaxRangeLimit(GridMax, MaxRange) :-
-  MaxRange is GridMax // 16.
+calculateMaxRangeLimit(GridMax, MaxRange) :- MaxRange is GridMax // 16.
 
 % ------------------------------------------------------------------------------
 % calculateMinRangeLimit(+MaxRange: number, -MinRange: number)
@@ -71,8 +68,7 @@ calculateMaxRangeLimit(GridMax, MaxRange) :-
 % Calculates the minimum range limit for random block generation by dividing the
 % maximum range by 32.
 % ------------------------------------------------------------------------------
-calculateMinRangeLimit(MaxRange, MinRange) :-
-  MinRange is MaxRange // 32.
+calculateMinRangeLimit(MaxRange, MinRange) :- MinRange is MaxRange // 32.
 
 % ------------------------------------------------------------------------------
 % generateBlockOptions(+Start: number, +End: number, -BlockOptions: list(number))
@@ -80,8 +76,7 @@ calculateMinRangeLimit(MaxRange, MinRange) :-
 % Generates a list of powers of two from Start to End (inclusive) for use as possible
 % random blocks.
 % ------------------------------------------------------------------------------
-generateBlockOptions(Start, End, []) :-
-  Start > End, !.
+generateBlockOptions(Start, End, []) :- Start > End, !.
 
 generateBlockOptions(Start, End, [Start | Rest]) :-
   Next is Start * 2,
@@ -94,8 +89,7 @@ generateBlockOptions(Start, End, [Start | Rest]) :-
 % grid has no numbers. Otherwise, selects a random block from a range determined by
 % the grid's maximum number.
 % ------------------------------------------------------------------------------
-randomBlock(Grid, 2) :-
-  include(number, Grid, []), !.
+randomBlock(Grid, 2) :- include(number, Grid, []), !.
 
 randomBlock(Grid, Block) :-
   include(number, Grid, GridNumbers),
@@ -139,8 +133,7 @@ insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGr
 % Finds the first available (empty) position in the specified column. Returns -1 if
 % no position is available (column is full or out of bounds).
 % ------------------------------------------------------------------------------
-getAvailablePosition(_, _, CurrentPosition, -1) :-
-  CurrentPosition > 35, !.
+getAvailablePosition(_, _, CurrentPosition, -1) :- CurrentPosition > 35, !.
 
 getAvailablePosition(Grid, _, CurrentPosition, InsertPosition) :-
   nth0(CurrentPosition, Grid, CurrentBlock),
@@ -274,9 +267,7 @@ insertBlockAtPosition(Grid, Position, NewElement, UpdatedGrid) :-
 % Constructs the payload for an effect. Returns [newBlock(Block)] if the block is
 % not already in the grid; otherwise, returns an empty list.
 % ------------------------------------------------------------------------------
-buildEffectPayload(Grid, Block, []) :-
-  member(Block, Grid), !.
-
+buildEffectPayload(Grid, Block, []) :- member(Block, Grid), !.
 buildEffectPayload(_, Block, [newBlock(Block)]).
 
 % ------------------------------------------------------------------------------
@@ -308,8 +299,7 @@ applyGravityEffects(Grid, NumColumns, Effects) :-
 % 3. If gravity causes a change, extracts the updated grid from the effects and
 %    continues processing the next index with the new grid.
 % ------------------------------------------------------------------------------
-applyGravityByIndex(_, _, Index, GridLength, []) :-
-  Index >= GridLength, !.
+applyGravityByIndex(_, _, Index, GridLength, []) :- Index >= GridLength, !.
 
 applyGravityByIndex(Grid, NumColumns, Index, GridLength, Effects) :-
   Index < GridLength,
@@ -340,11 +330,9 @@ applyGravityByIndex(Grid, NumColumns, Index, GridLength, Effects) :-
 % 3. If the block can move, relocates it to the highest available position, updates
 %    the grid, and processes any merge effects.
 % ------------------------------------------------------------------------------
-applyGravityToBlock(Grid, _, Position, []) :-
-  nth0(Position, Grid, '-'), !.
+applyGravityToBlock(Grid, _, Position, []) :- nth0(Position, Grid, '-'), !.
 
-applyGravityToBlock(Grid, NumColumns, Position, []) :-
-  moveBlockUp(Grid, NumColumns, Position, Position).
+applyGravityToBlock(Grid, NumColumns, Position, []) :- moveBlockUp(Grid, NumColumns, Position, Position).
 
 applyGravityToBlock(Grid, NumColumns, Position, BlockEffects) :-
   moveBlockUp(Grid, NumColumns, Position, FinalPosition),
