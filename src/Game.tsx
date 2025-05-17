@@ -72,7 +72,7 @@ const Game = () => {
 
     const gridS = JSON.stringify(grid).replace(/"/g, '');
     // Hago lane-1 porque lo uso con nth0 - no se por que no anda lane y nth1
-    const queryS = `shoot(${shootBlock}, ${lane-1}, ${gridS}, ${numOfColumns}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block)`;
+    const queryS = `shoot(${gridS}, ${numOfColumns}, ${lane-1}, ${shootBlock}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block)`;
 
     try {
       setWaiting(true);

@@ -8,295 +8,360 @@
 /**
  * Module: proylcc
  * 
- * This module models the interaction with a tile-based grid for a number-combining puzzle game. 
- * It includes predicates for generating random blocks based on the current grid state, and simulating 
- * the effect of shooting a block into a column of the grid.
+ * This module models interactions with a tile-based grid for a number-combining puzzle game.
+ * It provides predicates to generate random blocks based on the grid's state and to simulate
+ * shooting a block into a grid column, handling insertions and merges.
  */
 
 % ------------------------------------------------------------------------------
-% maxNumber(+NumbersList:list(number), -MaxNumber:number)
-% 
-% Returns the maximum number in a non-empty list.
+% maxNumber(+GridNumbers: list(number), -MaxValue: number)
+%
+% Finds the maximum number in a non-empty list of numbers.
 % ------------------------------------------------------------------------------
-maxNumber([H | T], MaxNumber) :- findMaxNumber(T, H, MaxNumber).
+maxNumber([Head | Tail], MaxValue) :-
+  findMaxNumber(Tail, Head, MaxValue).
 
 % ------------------------------------------------------------------------------
-% findMaxNumber(+List:list(number), +Current:number, -Max:number)
+% findMaxNumber(+Remaining: list(number), +CurrentMax: number, -MaxValue: number)
 %
-% Helper predicate for maxNumber/2. Traverses the list maintaining the current maximum.
+% Helper predicate for maxNumber/2. Iterates through the list, updating the maximum value
+% when a larger number is found.
 % ------------------------------------------------------------------------------
-findMaxNumber([], Max, Max).
-findMaxNumber([H | T], Current, Max) :-
-    H > Current,
-    findMaxNumber(T, H, Max).
-findMaxNumber([H | T], Current, Max) :-
-    H =< Current,
-    findMaxNumber(T, Current, Max).
+findMaxNumber([], MaxValue, MaxValue).
+
+findMaxNumber([Head | Tail], CurrentMax, MaxValue) :-
+  Head > CurrentMax,
+  findMaxNumber(Tail, Head, MaxValue).
+
+findMaxNumber([Head | Tail], CurrentMax, MaxValue) :-
+  Head =< CurrentMax,
+  findMaxNumber(Tail, CurrentMax, MaxValue).
 
 % ------------------------------------------------------------------------------
-% randomBlockRangeLimits(+MaxGridNumber:number, -MinRange:number, -MaxRange:number)
+% randomBlockRangeLimits(+GridMax: number, -MinRange: number, -MaxRange: number)
 %
-% Given the maximum number in the grid, returns the valid range of random blocks to generate.
+% Determines the valid range for generating random blocks based on the maximum number
+% in the grid. Returns predefined ranges for specific maximum values or calculates
+% dynamic ranges for others.
 % ------------------------------------------------------------------------------
-randomBlockRangeLimits(MaxGridNumber, 2, 4) :- member(MaxGridNumber, [2, 4, 8]), !.
+randomBlockRangeLimits(GridMax, 2, 4) :- member(GridMax, [2, 4, 8]), !.
 randomBlockRangeLimits(16, 2, 8) :- !.
 randomBlockRangeLimits(32, 2, 16) :- !.
 randomBlockRangeLimits(64, 2, 32) :- !.
-randomBlockRangeLimits(MaxGridNumber, 2, 64) :- member(MaxGridNumber, [128, 256, 512]), !.
+randomBlockRangeLimits(GridMax, 2, 64) :- member(GridMax, [128, 256, 512]), !.
 randomBlockRangeLimits(1024, 4, 128) :- !.
 randomBlockRangeLimits(2048, 8, 256) :- !.
-randomBlockRangeLimits(MaxGridNumber, 16, 512) :- member(MaxGridNumber, [4096, 8192]), !.
-randomBlockRangeLimits(MaxGridNumber, MinLimitRange, MaxLimitRange) :-
-  getMaxLimitRange(MaxGridNumber, MaxLimitRange),
-  getMinLimitRange(MaxLimitRange, MinLimitRange).
+randomBlockRangeLimits(GridMax, 16, 512) :- member(GridMax, [4096, 8192]), !.
+randomBlockRangeLimits(GridMax, MinRange, MaxRange) :-
+  calculateMaxRangeLimit(GridMax, MaxRange),
+  calculateMinRangeLimit(MaxRange, MinRange).
 
 % ------------------------------------------------------------------------------
-% getMaxLimitRange(+MaxGridNumber:number, -MaxLimitRange:number)
-% ------------------------------------------------------------------------------
-getMaxLimitRange(MaxGridNumber, MaxLimitRange) :- MaxLimitRange is MaxGridNumber // 16.
-
-% ------------------------------------------------------------------------------
-% getMinLimitRange(+MaxLimitRange:number, -MinLimitRange:number)
-% ------------------------------------------------------------------------------
-getMinLimitRange(MaxLimitRange, MinLimitRange) :- MinLimitRange is MaxLimitRange // 32.
-
-% ------------------------------------------------------------------------------
-% generateRandomBlocksList(+Start:number, +End:number, -List:list(number))
+% calculateMaxRangeLimit(+GridMax: number, -MaxRange: number)
 %
-% Generates a list of powers of two between Start and End.
+% Calculates the maximum range limit for random block generation by dividing the
+% grid's maximum number by 16.
 % ------------------------------------------------------------------------------
-generateRandomBlocksList(Start, End, []) :- Start > End, !.
-generateRandomBlocksList(Start, End, [Start | Rest]) :-
+calculateMaxRangeLimit(GridMax, MaxRange) :-
+  MaxRange is GridMax // 16.
+
+% ------------------------------------------------------------------------------
+% calculateMinRangeLimit(+MaxRange: number, -MinRange: number)
+%
+% Calculates the minimum range limit for random block generation by dividing the
+% maximum range by 32.
+% ------------------------------------------------------------------------------
+calculateMinRangeLimit(MaxRange, MinRange) :-
+  MinRange is MaxRange // 32.
+
+% ------------------------------------------------------------------------------
+% generateBlockOptions(+Start: number, +End: number, -BlockOptions: list(number))
+%
+% Generates a list of powers of two from Start to End (inclusive) for use as possible
+% random blocks.
+% ------------------------------------------------------------------------------
+generateBlockOptions(Start, End, []) :-
+  Start > End, !.
+
+generateBlockOptions(Start, End, [Start | Rest]) :-
   Next is Start * 2,
-  generateRandomBlocksList(Next, End, Rest).
+  generateBlockOptions(Next, End, Rest).
 
 % ------------------------------------------------------------------------------
-% randomBlock(+Grid:list(any), -Block:number)
+% randomBlock(+Grid: list(any), -Block: number)
 %
-% Generates a new block to be inserted into the grid, based on the maximum
-% value currently present. If the grid is empty, returns 2.
+% Generates a random block based on the maximum value in the grid. Returns 2 if the
+% grid has no numbers. Otherwise, selects a random block from a range determined by
+% the grid's maximum number.
 % ------------------------------------------------------------------------------
-randomBlock(Grid, 2) :- include(number, Grid, []), !.
+randomBlock(Grid, 2) :-
+  include(number, Grid, []), !.
 
 randomBlock(Grid, Block) :-
   include(number, Grid, GridNumbers),
-  maxNumber(GridNumbers, MaxGridNumber),
-  randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange),
-  generateRandomBlocksList(MinRange, MaxRange, PossibleBlocks),
-  random_member(Block, PossibleBlocks).
+  maxNumber(GridNumbers, GridMax),
+  randomBlockRangeLimits(GridMax, MinRange, MaxRange),
+  generateBlockOptions(MinRange, MaxRange, BlockOptions),
+  random_member(Block, BlockOptions).
 
 % ------------------------------------------------------------------------------
-% shoot(+Block:number, +Column:integer, +Grid:list(any), +NumOfColumns:integer, -Effects:list)
+% shoot(+Grid: list(any), +NumColumns: integer, +Column: integer, +Block: number, -Effects: list)
 %
-% Simulates inserting a block into the grid. Effects is a list describing the
-% result after insertion and any merges. If a match is made, blocks are removed
-% and a new one is added above.
-% ------------------------------------------------------------------------------
-shoot(Block, Column, Grid, NumOfColumns, Effects) :-
-  addBlockToColumn(Grid, Column, NumOfColumns, Block, InsertPos, NewGrid),
-  effectPayload(Block, Grid, Payload),
-  processEffects(NewGrid, NumOfColumns, InsertPos, Block, [effect(NewGrid, Payload)] , Effects).
-
-% ------------------------------------------------------------------------------
-% addBlockToColumn(+Grid, +Column, +NumOfColumns, +Block, -AvailablePos, -NewGrid)
-% ------------------------------------------------------------------------------
-addBlockToColumn(Grid, Column, NumOfColumns, Block, AvailablePos, NewGrid) :-
-  getAvailablePos(Grid, Column, NumOfColumns, AvailablePos),
-  AvailablePos >= 0,
-  insertBlockInGrid(Grid, AvailablePos, Block, NewGrid).
-
-% ------------------------------------------------------------------------------
-% getAvailablePos(+Grid:list, +CurrentPos:integer, +NumOfColumns:integer, -AvailablePos:integer)
+% Simulates inserting a block into a specified column of the grid. Returns a list of
+% effects describing the grid state after insertion and any subsequent merges or
+% gravity effects.
 %
-% Returns the next available empty position in the column.
+% Execution Flow:
+% 1. Inserts the block into the first available position in the column.
+% 2. Generates an initial effect with the updated grid and payload (indicating if the
+%    block is new to the grid).
+% 3. Processes any merges or gravity effects recursively, accumulating all effects.
 % ------------------------------------------------------------------------------
-getAvailablePos(_, CurrentPos, _, -1) :- CurrentPos > 35, !.
+shoot(Grid, NumColumns, Column, Block, Effects) :-
+  insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid),
+  buildEffectPayload(UpdatedGrid, Block, Payload),
+  processMergeEffects(UpdatedGrid, NumColumns, InsertPosition, Block, [effect(UpdatedGrid, Payload)], Effects).
 
-getAvailablePos(Grid, CurrentPos, _, AvailablePos) :-
-  nth0(CurrentPos, Grid, CurrentBlock),
+% ------------------------------------------------------------------------------
+% insertBlockIntoColumn(+Grid: list, +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -UpdatedGrid: list)
+%
+% Inserts a block into the first available position in the specified column. Returns
+% the position where the block was inserted and the updated grid.
+% ------------------------------------------------------------------------------
+insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid) :-
+  getAvailablePosition(Grid, NumColumns, Column, InsertPosition),
+  InsertPosition >= 0,
+  insertBlockAtPosition(Grid, InsertPosition, Block, UpdatedGrid).
+
+% ------------------------------------------------------------------------------
+% getAvailablePosition(+Grid: list, +NumColumns: integer, +CurrentPosition: integer, -InsertPosition: integer)
+%
+% Finds the first available (empty) position in the specified column. Returns -1 if
+% no position is available (column is full or out of bounds).
+% ------------------------------------------------------------------------------
+getAvailablePosition(_, _, CurrentPosition, -1) :-
+  CurrentPosition > 35, !.
+
+getAvailablePosition(Grid, _, CurrentPosition, InsertPosition) :-
+  nth0(CurrentPosition, Grid, CurrentBlock),
   CurrentBlock == '-',
-  AvailablePos is CurrentPos, !.
+  InsertPosition is CurrentPosition, !.
 
-getAvailablePos(Grid, CurrentPos, NumOfColumns, AvailablePos) :-
-  NextPos is CurrentPos + NumOfColumns,
-  NextPos =< 34,
-  getAvailablePos(Grid, NextPos, NumOfColumns, AvailablePos).
+getAvailablePosition(Grid, NumColumns, CurrentPosition, InsertPosition) :-
+  NextPosition is CurrentPosition + NumColumns,
+  NextPosition =< 34,
+  getAvailablePosition(Grid, NumColumns, NextPosition, InsertPosition).
 
 % ------------------------------------------------------------------------------
-% processEffects(+Grid, +NumOfColumns, +InsertPos, +Block, -Effects)
+% processMergeEffects(+Grid: list, +NumColumns: integer, +InsertPosition: integer, +Block: number, +AccumulatedEffects: list, -FinalEffects: list)
 %
-% Checks for collisions after inserting a block. If a collision is found, it clears
-% the connected blocks and applies gravity to the grid. The effects of the operation
-% are returned in Effects.
-%------------------------------------------------------------------------------
-processEffects(Grid, NumOfColumns, InsertPos, Block, AccEffects, FinalEffects):-
-  sameBlockConected(InsertPos, Grid, NumOfColumns, Block, ConnectedPositions),
-  length(ConnectedPositions, Length),
-  Length > 1, !,
-  calculatePoints(ConnectedPositions, Block, Points),
-  clearConnectedPositions(Grid, ConnectedPositions, ClearedGrid),
-  moveUp(ClearedGrid, NumOfColumns, InsertPos, FinalPos),
-  insertBlockInGrid(ClearedGrid, FinalPos, Points, GridAfterInsert),
-  effectPayload(Points, Grid, Payload),
-  append(AccEffects, [effect(GridAfterInsert, Payload)], NewAccEffectsAfterInsert),
-  applyGravityToGrid(GridAfterInsert, NumOfColumns, GravityEffects),
-  append(NewAccEffectsAfterInsert, GravityEffects, NextAccEffects),
-  processEffects(GridAfterInsert, NumOfColumns, FinalPos, Points, NextAccEffects, FinalEffects).
-
-processEffects(_, _, _, _, Effects, Effects).
-
-% ------------------------------------------------------------------------------
-% sameBlockConected(+Pos:int, +Grid:list, +NumCols:int, +Block:number, -Connected:list)
+% Processes effects after inserting a block. Checks for connected blocks of the same
+% value, merges them if found, applies gravity, and recursively processes further
+% effects until no more merges occur.
 %
-% Returns a list of positions connected to the given position that contain the same block.
+% Execution Flow:
+% 1. Identifies connected positions with the same block value.
+% 2. If multiple connected blocks exist, calculates points, clears them, inserts a
+%    new block with the merged value, applies gravity, and accumulates effects.
+% 3. Recursively processes the updated grid for further merges.
+% 4. If no merges occur, returns the accumulated effects.
 % ------------------------------------------------------------------------------
-sameBlockConected(Pos, Grid, NumCols, Block, Connected) :-
-  findall(AdjPos, (
-    adjacentPosition(Pos, NumCols, AdjPos),
-    nth0(AdjPos, Grid, Value),
+processMergeEffects(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects) :-
+  findConnectedBlocks(Grid, NumColumns, InsertPosition, Block, ConnectedPositions),
+  length(ConnectedPositions, Count),
+  Count > 1, !,
+  calculateMergePoints(ConnectedPositions, Block, Points),
+  clearPositions(Grid, ConnectedPositions, ClearedGrid),
+  moveBlockUp(ClearedGrid, NumColumns, InsertPosition, FinalPosition),
+  insertBlockAtPosition(ClearedGrid, FinalPosition, Points, GridAfterInsert),
+  buildEffectPayload(Grid, Points, Payload),
+  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
+  applyGravityEffects(GridAfterInsert, NumColumns, GravityEffects),
+  append(UpdatedEffects, GravityEffects, NextEffects),
+  processMergeEffects(GridAfterInsert, NumColumns, FinalPosition, Points, NextEffects, FinalEffects).
+
+processMergeEffects(_, _, _, _, Effects, Effects).
+
+% ------------------------------------------------------------------------------
+% findConnectedBlocks(+Grid: list, +NumColumns: integer, +Position: integer, +Block: number, -ConnectedPositions: list)
+%
+% Identifies all positions connected to the given position that contain the same
+% block value. Includes the initial position in the result.
+% ------------------------------------------------------------------------------
+findConnectedBlocks(Grid, NumColumns, Position, Block, ConnectedPositions) :-
+  findall(AdjacentPosition, (
+    getAdjacentPosition(Position, NumColumns, AdjacentPosition),
+    nth0(AdjacentPosition, Grid, Value),
     number(Value),
     Value == Block
   ), Neighbors),
-  Connected = [Pos | Neighbors].
+  ConnectedPositions = [Position | Neighbors].
 
 % ------------------------------------------------------------------------------
-% adjacentPosition(+Position:int, +NumOfColumns:int, -Adjacent:int)
+% getAdjacentPosition(+Position: integer, +NumColumns: integer, -AdjacentPosition: integer)
 %
-% Returns the adjacent positions (up, down, left, right) of a given position in the grid.
+% Returns an adjacent position (up, down, left, or right) to the given position,
+% ensuring it is within grid bounds and valid for the column structure.
 % ------------------------------------------------------------------------------
-adjacentPosition(Position, NumOfColumns, Up) :-
-  Up is Position - NumOfColumns,
+getAdjacentPosition(Position, NumColumns, Up) :-
+  Up is Position - NumColumns,
   Up >= 0.
-adjacentPosition(Position, NumOfColumns, Down) :-
-  Down is Position + NumOfColumns,
+
+getAdjacentPosition(Position, NumColumns, Down) :-
+  Down is Position + NumColumns,
   Down < 35.
-adjacentPosition(Position, NumOfColumns, Left) :-
-  Position mod NumOfColumns =\= 0,
+
+getAdjacentPosition(Position, NumColumns, Left) :-
+  Position mod NumColumns =\= 0,
   Left is Position - 1.
-adjacentPosition(Position, NumOfColumns, Right) :-
-  (Position + 1) mod NumOfColumns =\= 0,
+
+getAdjacentPosition(Position, NumColumns, Right) :-
+  (Position + 1) mod NumColumns =\= 0,
   Right is Position + 1.
 
 % ------------------------------------------------------------------------------
-% calculatePoints(+Connected:list(integer), +Block:number, -Points:number)
+% calculateMergePoints(+ConnectedPositions: list(integer), +Block: number, -Points: number)
 %
-% Calculates the points based on the number of connected blocks.
+% Calculates the points awarded for merging connected blocks. For N connected
+% blocks, points are calculated as Block * 2^(N-1).
 % ------------------------------------------------------------------------------
-calculatePoints([_], Block, Block).
-calculatePoints(Connected, Block, Points) :-
-  length(Connected, N),
-  Exp is N - 1,
-  Points is Block * (2 ** Exp).
+calculateMergePoints([_], Block, Block).
+
+calculateMergePoints(ConnectedPositions, Block, Points) :-
+  length(ConnectedPositions, Count),
+  Exponent is Count - 1,
+  Points is Block * (2 ** Exponent).
 
 % ------------------------------------------------------------------------------
-% clearConnectedPositions(+Grid:list, +Positions:list(integer), -NewGrid:list)
+% clearPositions(+Grid: list, +Positions: list(integer), -ClearedGrid: list)
 %
-% Clears the connected positions in the grid by replacing them with '-'.
+% Replaces the specified positions in the grid with '-' to clear them.
 % ------------------------------------------------------------------------------
-clearConnectedPositions(Grid, [], Grid).
-clearConnectedPositions(Grid, [Head|Tail], FinalGrid) :-
-  insertBlockInGrid(Grid, Head, '-', TempGrid),
-  clearConnectedPositions(TempGrid, Tail, FinalGrid).
+clearPositions(Grid, [], Grid).
+
+clearPositions(Grid, [Head | Tail], FinalGrid) :-
+  insertBlockAtPosition(Grid, Head, '-', TempGrid),
+  clearPositions(TempGrid, Tail, FinalGrid).
 
 % ------------------------------------------------------------------------------
-% moveUp(+Grid, +NumOfColumns, +PrevPos, -FinalPos)
+% moveBlockUp(+Grid: list, +NumColumns: integer, +CurrentPosition: integer, -FinalPosition: integer)
 %
-% Finds the next available upper cell in the same column.
+% Finds the highest available position in the same column by moving up from the
+% current position until no further upward movement is possible.
 % ------------------------------------------------------------------------------
-% Caso recursivo: hay espacio libre arriba → seguimos subiendo
-moveUp(Grid, NumCols, Pos, FinalPos) :-
-  Up is Pos - NumCols,
-  Up >= 0,
-  nth0(Up, Grid, '-'), !,
-  moveUp(Grid, NumCols, Up, FinalPos).
+moveBlockUp(Grid, NumColumns, CurrentPosition, FinalPosition) :-
+  UpPosition is CurrentPosition - NumColumns,
+  UpPosition >= 0,
+  nth0(UpPosition, Grid, '-'), !,
+  moveBlockUp(Grid, NumColumns, UpPosition, FinalPosition).
 
-% Caso base: sólo si ya NO se puede subir más (fuera de rango o bloqueado)
-moveUp(_, _, Pos, Pos).
+moveBlockUp(_, _, CurrentPosition, CurrentPosition).
 
 % ------------------------------------------------------------------------------
-% insertBlockInGrid(+Grid:list, +Position:integer, +NewElement:any, -NewGrid:list)
+% insertBlockAtPosition(+Grid: list, +Position: integer, +NewElement: any, -UpdatedGrid: list)
 %
-% Inserts NewElement at Position in Grid.
+% Inserts a new element at the specified position in the grid, replacing the existing
+% value.
 % ------------------------------------------------------------------------------
-insertBlockInGrid(Grid, Position, NewElement, NewGrid) :-
+insertBlockAtPosition(Grid, Position, NewElement, UpdatedGrid) :-
   length(Left, Position),
-  append(Left, [_|Right], Grid),
-  append(Left, [NewElement|Right], NewGrid).
+  append(Left, [_ | Right], Grid),
+  append(Left, [NewElement | Right], UpdatedGrid).
 
 % ------------------------------------------------------------------------------
-% effectPayload(+Block, +OriginalGrid, -Payload)
-
-% Returns [newBlock(Block)] if Block was not already in the grid; otherwise [].
-% ------------------------------------------------------------------------------
-effectPayload(Block, Grid, []) :- member(Block, Grid), !.
-effectPayload(Block, _, [newBlock(Block)]).
-
-%------------------------------------------------------------------------------
-% applyGravityToGrid(+Grid, +NumCols, -Effects)
-
-%Retruns the new grid after applying gravity to the blocks
-%-----------------------------------------------------------------------------
-applyGravityToGrid(Grid, NumCols, Effects) :-
-    length(Grid, Len),
-    applyGravityToGridByIndex(0, Len, Grid, NumCols, Effects).
-
-% ------------------------------------------------------------------------------
-% applyGravityToGridByIndex(+Pos:integer, +Len:integer, +Grid:list, +NumCols:integer, -Effects:list)
-
-%Used an index to apply the gravity to the entire grid
-% ------------------------------------------------------------------------------
-% 1) Fin de recorrido: ningún índice nuevo, ni efectos, y LastGrid es la última grilla
-applyGravityToGridByIndex(Pos, Len, _, _, []) :- Pos >= Len, !.
-
-% 2) Caso “sin cambio”:
-applyGravityToGridByIndex(Pos, Len, Grid, NumCols, Effects) :-
-    Pos < Len,
-    applyGravityToElement(Grid, NumCols, Pos, []),  % Efectos vacíos = sin cambio
-    NextPos is Pos + 1,
-    applyGravityToGridByIndex(NextPos, Len, Grid, NumCols, Effects).
-
-% 3) Caso “con cambio”:
-applyGravityToGridByIndex(Pos, Len, Grid, NumCols, Effects) :-
-    Pos < Len,
-    applyGravityToElement(Grid, NumCols, Pos, BlockEffect),
-    BlockEffect \= [],                % aseguramos que hubo cambio
-    append(BlockEffect,Rest,Effects),
-    NextPos is Pos + 1,
-    getLastGridInEffectList(BlockEffect, LastGrid),
-    applyGravityToGridByIndex(NextPos, Len, LastGrid, NumCols, Rest).
-
-% ------------------------------------------------------------------------------
-% applyGravityToElement(+Grid:list, +NumOfColumns:integer, +Pos:integer, -BlockEffect:list)
+% buildEffectPayload(+Grid: list, +Block: number, -Payload: list)
 %
-% Applies gravity to a specific element in the grid. If the element is empty, it does nothing.
-% If the element is not empty, it moves it up to the first available position in its column.
-% If the element is moved, it checks for collisions and returns the effects.
-% ------------------------------------------------------------------------------  
-applyGravityToElement(Grid,_,Pos,[]):- nth0(Pos, Grid, '-'), !.
+% Constructs the payload for an effect. Returns [newBlock(Block)] if the block is
+% not already in the grid; otherwise, returns an empty list.
+% ------------------------------------------------------------------------------
+buildEffectPayload(Grid, Block, []) :-
+  member(Block, Grid), !.
 
-applyGravityToElement(Grid, NumOfColumns,FirstPos, []):- moveUp(Grid,NumOfColumns,FirstPos, FirstPos).
-
-applyGravityToElement(Grid, NumOfColumns,FirstPos,BlockEffect):-
-  moveUp(Grid,NumOfColumns,FirstPos, FinalPos),
-  nth0(FirstPos,Grid,Value),
-  insertBlockInGrid(Grid,FirstPos,'-',GridWithoutOldValue),
-  insertBlockInGrid(GridWithoutOldValue,FinalPos,Value,FinalGrid),
-  processEffects(FinalGrid, NumOfColumns, FinalPos, Value, [effect(FinalGrid, [])], BlockEffect).
+buildEffectPayload(_, Block, [newBlock(Block)]).
 
 % ------------------------------------------------------------------------------
-% getLastGridInEffectList(+Effects:list, -LastGrid:list)
+% applyGravityEffects(+Grid: list, +NumColumns: integer, -Effects: list)
 %
-% Returns the last grid in the effects list. If the list is empty, it returns an empty list.
-%------------------------------------------------------------------------------
-getLastGridInEffectList([], []).
-getLastGridInEffectList([effect(Grid, _)|_], Grid).
-getLastGridInEffectList([effect(_, _)|Rest], LastGrid) :-
-  getLastGridInEffectList(Rest, LastGrid).
+% Applies gravity to the entire grid, moving blocks upward to fill empty spaces.
+% Returns a list of effects describing the grid state after gravity is applied.
+%
+% Execution Flow:
+% 1. Iterates through each grid position using an index.
+% 2. For each position, applies gravity to the element (if not empty).
+% 3. Accumulates effects from moving blocks and any subsequent merges.
+% 4. Continues until all positions are processed.
+% ------------------------------------------------------------------------------
+applyGravityEffects(Grid, NumColumns, Effects) :-
+  length(Grid, GridLength),
+  applyGravityByIndex(Grid, NumColumns, 0, GridLength, Effects).
 
 % ------------------------------------------------------------------------------
+% applyGravityByIndex(+Grid: list, +NumColumns: integer, +Index: integer, +GridLength: integer, -Effects: list)
+%
+% Iterates through the grid by index, applying gravity to each element and
+% accumulating effects. Handles cases where no changes occur or where blocks move.
+%
+% Execution Flow:
+% 1. If the index exceeds the grid length, returns an empty effect list.
+% 2. If applying gravity to the current element produces no effects, moves to the
+%    next index.
+% 3. If gravity causes a change, extracts the updated grid from the effects and
+%    continues processing the next index with the new grid.
+% ------------------------------------------------------------------------------
+applyGravityByIndex(_, _, Index, GridLength, []) :-
+  Index >= GridLength, !.
 
+applyGravityByIndex(Grid, NumColumns, Index, GridLength, Effects) :-
+  Index < GridLength,
+  applyGravityToBlock(Grid, NumColumns, Index, []), !,
+  NextIndex is Index + 1,
+  applyGravityByIndex(Grid, NumColumns, NextIndex, GridLength, Effects).
 
+applyGravityByIndex(Grid, NumColumns, Index, GridLength, Effects) :-
+  Index < GridLength,
+  applyGravityToBlock(Grid, NumColumns, Index, BlockEffects),
+  BlockEffects \== [],
+  append(BlockEffects, RestEffects, Effects),
+  NextIndex is Index + 1,
+  extractLastGrid(BlockEffects, LastGrid),
+  applyGravityByIndex(LastGrid, NumColumns, NextIndex, GridLength, RestEffects).
 
+% ------------------------------------------------------------------------------
+% applyGravityToBlock(+Grid: list, +NumColumns: integer, +Position: integer, -BlockEffects: list)
+%
+% Applies gravity to a specific block at the given position. If the position is
+% empty, returns no effects. If the block can move up, moves it to the highest
+% available position and processes any resulting merges.
+%
+% Execution Flow:
+% 1. If the position is empty ('-'), returns an empty effect list.
+% 2. If the block cannot move up (already at the top or blocked), returns an empty
+%    effect list.
+% 3. If the block can move, relocates it to the highest available position, updates
+%    the grid, and processes any merge effects.
+% ------------------------------------------------------------------------------
+applyGravityToBlock(Grid, _, Position, []) :-
+  nth0(Position, Grid, '-'), !.
 
+applyGravityToBlock(Grid, NumColumns, Position, []) :-
+  moveBlockUp(Grid, NumColumns, Position, Position).
 
+applyGravityToBlock(Grid, NumColumns, Position, BlockEffects) :-
+  moveBlockUp(Grid, NumColumns, Position, FinalPosition),
+  nth0(Position, Grid, Value),
+  insertBlockAtPosition(Grid, Position, '-', GridWithoutValue),
+  insertBlockAtPosition(GridWithoutValue, FinalPosition, Value, FinalGrid),
+  processMergeEffects(FinalGrid, NumColumns, FinalPosition, Value, [effect(FinalGrid, [])], BlockEffects).
 
+% ------------------------------------------------------------------------------
+% extractLastGrid(+Effects: list, -LastGrid: list)
+%
+% Extracts the grid from the last effect in the effect list. Returns an empty list
+% if the effect list is empty.
+% ------------------------------------------------------------------------------
+extractLastGrid([], []).
+
+extractLastGrid([effect(Grid, _) | _], Grid).
+
+extractLastGrid([effect(_, _) | Rest], LastGrid) :-
+  extractLastGrid(Rest, LastGrid).
