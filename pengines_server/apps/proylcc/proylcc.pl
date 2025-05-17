@@ -76,9 +76,7 @@ generateRandomBlocksList(Start, End, [Start | Rest]) :-
 % Generates a new block to be inserted into the grid, based on the maximum
 % value currently present. If the grid is empty, returns 2.
 % ------------------------------------------------------------------------------
-randomBlock(Grid, 2) :-
-  include(number, Grid, GridNumbers),
-  GridNumbers == [], !.
+randomBlock(Grid, 2) :- include(number, Grid, []), !.
 
 randomBlock(Grid, Block) :-
   include(number, Grid, GridNumbers),
@@ -95,16 +93,10 @@ randomBlock(Grid, Block) :-
 % and a new one is added above.
 % ------------------------------------------------------------------------------
 shoot(Block, Column, Grid, NumOfColumns, Effects) :-
+  effectPayload(Block, Grid, Payload),
   addBlockToColumn(Grid, Column, NumOfColumns, Block, InsertPos, NewGrid),
-  ( checkCollision(NewGrid, NumOfColumns,InsertPos, Block, CollisionEffects) ->
-      ( 
-        Effects = [effect(NewGrid, [])|CollisionEffects]
-      )
-  ; % else
-      (
-        Effects = [effect(NewGrid, [])]
-      )
-  ).
+  processEffects(NewGrid, NumOfColumns, InsertPos, Block, [effect(NewGrid, Payload)] , Effects).
+
 % ------------------------------------------------------------------------------
 % addBlockToColumn(+Grid, +Column, +NumOfColumns, +Block, -AvailablePos, -NewGrid)
 % ------------------------------------------------------------------------------
@@ -132,32 +124,27 @@ getAvailablePos(_, CurrentPos, _, -1) :-
   CurrentPos > 35, !.
 
 % ------------------------------------------------------------------------------
-% checkCollision(+Grid, +NumOfColumns, +InsertPos, +Block, -Effects)
+% processEffects(+Grid, +NumOfColumns, +InsertPos, +Block, -Effects)
 %
 % Checks for collisions after inserting a block. If a collision is found, it clears
 % the connected blocks and applies gravity to the grid. The effects of the operation
 % are returned in Effects.
 %------------------------------------------------------------------------------
-checkCollision(Grid, NumOfColumns, InsertPos, Block, Effects):-
+processEffects(Grid, NumOfColumns, InsertPos, Block, AccEffects, FinalEffects):-
   sameBlockConected(InsertPos, Grid, NumOfColumns, Block, ConnectedPositions),
   length(ConnectedPositions, Length),
-  Length > 1,
+  Length > 1, !,
   calculatePoints(ConnectedPositions, Block, Points),
   clearConnectedPositions(Grid, ConnectedPositions, ClearedGrid),
   moveUp(ClearedGrid, NumOfColumns, InsertPos, FinalPos),
   insertBlockInGrid(ClearedGrid, FinalPos, Points, GridAfterInsert),
   effectPayload(Points, Grid, Payload),
-  ( checkCollision(GridAfterInsert, NumOfColumns, FinalPos, Points, CollisionEffects) ->
-      ( 
-        PreliminarEffects = [effect(GridAfterInsert, Payload)|CollisionEffects]
-      )
-  ; % else
-      (
-        PreliminarEffects = [effect(GridAfterInsert, Payload)]
-      )
-  ),
+  append(AccEffects, [effect(GridAfterInsert, Payload)], NewAccEffectsAfterInsert),
   applyGravityToGrid(GridAfterInsert, NumOfColumns, GravityEffects),
-  append(PreliminarEffects, GravityEffects, Effects).
+  append(NewAccEffectsAfterInsert, GravityEffects, NextAccEffects),
+  processEffects(GridAfterInsert, NumOfColumns, FinalPos, Points, NextAccEffects, FinalEffects).
+
+processEffects(_, _, _, _, Effects, Effects).
 
 % ------------------------------------------------------------------------------
 % sameBlockConected(+Pos:int, +Grid:list, +NumCols:int, +Block:number, -Connected:list)
@@ -260,8 +247,7 @@ insertBlockInGrid(Grid, Position, NewElement, NewGrid) :-
 
 % Returns [newBlock(Block)] if Block was not already in the grid; otherwise [].
 % ------------------------------------------------------------------------------
-effectPayload(Block, Grid, []) :-
-  member(Block, Grid), !.
+effectPayload(Block, Grid, []) :- member(Block, Grid), !.
 effectPayload(Block, _, [newBlock(Block)]).
 
 %------------------------------------------------------------------------------
@@ -279,8 +265,7 @@ applyGravityToGrid(Grid, NumCols, Effects) :-
 %Used an index to apply the gravity to the entire grid
 % ------------------------------------------------------------------------------
 % 1) Fin de recorrido: ningún índice nuevo, ni efectos, y LastGrid es la última grilla
-applyGravityToGridByIndex(Pos, Len, _, _, []) :-
-    Pos >= Len, !.
+applyGravityToGridByIndex(Pos, Len, _, _, []) :- Pos >= Len, !.
 
 % 2) Caso “sin cambio”:
 applyGravityToGridByIndex(Pos, Len, Grid, NumCols, Effects) :-
@@ -306,27 +291,16 @@ applyGravityToGridByIndex(Pos, Len, Grid, NumCols, Effects) :-
 % If the element is not empty, it moves it up to the first available position in its column.
 % If the element is moved, it checks for collisions and returns the effects.
 % ------------------------------------------------------------------------------  
-applyGravityToElement(Grid,_,Pos,[]):-
-  nth0(Pos, Grid, '-'), !.
+applyGravityToElement(Grid,_,Pos,[]):- nth0(Pos, Grid, '-'), !.
 
-applyGravityToElement(Grid, NumOfColumns,FirstPos, []):-
-  moveUp(Grid,NumOfColumns,FirstPos, FirstPos).
-  
+applyGravityToElement(Grid, NumOfColumns,FirstPos, []):- moveUp(Grid,NumOfColumns,FirstPos, FirstPos).
 
 applyGravityToElement(Grid, NumOfColumns,FirstPos,BlockEffect):-
   moveUp(Grid,NumOfColumns,FirstPos, FinalPos),
   nth0(FirstPos,Grid,Value),
   insertBlockInGrid(Grid,FirstPos,'-',GridWithoutOldValue),
   insertBlockInGrid(GridWithoutOldValue,FinalPos,Value,FinalGrid),
-  (checkCollision(FinalGrid,NumOfColumns,FinalPos,Value,ColissionEffect)->  
-    (   
-    	append([effect(FinalGrid, [])],ColissionEffect,BlockEffect)
-    )
-  ;   
-    (
-      BlockEffect = [effect(FinalGrid, [])]
-    )
-  ).
+  processEffects(FinalGrid, NumOfColumns, FinalPos, Value, [effect(FinalGrid, [])], BlockEffect).
 
 % ------------------------------------------------------------------------------
 % getLastGridInEffectList(+Effects:list, -LastGrid:list)
