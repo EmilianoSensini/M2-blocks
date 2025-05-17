@@ -162,16 +162,16 @@ getAvailablePosition(Grid, NumColumns, CurrentPosition, InsertPosition) :-
 processMergeEffects(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects) :-
   findConnectedBlocks(Grid, NumColumns, InsertPosition, Block, ConnectedPositions),
   length(ConnectedPositions, Count),
-  Count > 1, !,
+  Count > 1,
   calculateMergePoints(ConnectedPositions, Block, Points),
   clearPositions(Grid, ConnectedPositions, ClearedGrid),
   moveBlockUp(ClearedGrid, NumColumns, InsertPosition, FinalPosition),
   insertBlockAtPosition(ClearedGrid, FinalPosition, Points, GridAfterInsert),
   buildEffectPayload(Grid, Points, Payload),
   append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  applyGravityEffects(GridAfterInsert, NumColumns, GravityEffects),
-  append(UpdatedEffects, GravityEffects, NextEffects),
-  processMergeEffects(GridAfterInsert, NumColumns, FinalPosition, Points, NextEffects, FinalEffects).
+  processMergeEffects(GridAfterInsert, NumColumns, FinalPosition, Points, UpdatedEffects, PreliminarEffects),
+  applyGravityEffects(GridAfterInsert, NumColumns, GravityEffects), !,
+  append(PreliminarEffects, GravityEffects, FinalEffects).
 
 processMergeEffects(_, _, _, _, Effects, Effects).
 
@@ -331,7 +331,7 @@ applyGravityByIndex(Grid, NumColumns, Index, GridLength, Effects) :-
 % ------------------------------------------------------------------------------
 applyGravityToBlock(Grid, _, Position, []) :- nth0(Position, Grid, '-'), !.
 
-applyGravityToBlock(Grid, NumColumns, Position, []) :- moveBlockUp(Grid, NumColumns, Position, Position).
+applyGravityToBlock(Grid, NumColumns, Position, []) :- moveBlockUp(Grid, NumColumns, Position, Position), !.
 
 applyGravityToBlock(Grid, NumColumns, Position, BlockEffects) :-
   moveBlockUp(Grid, NumColumns, Position, FinalPosition),
@@ -347,8 +347,5 @@ applyGravityToBlock(Grid, NumColumns, Position, BlockEffects) :-
 % if the effect list is empty.
 % ------------------------------------------------------------------------------
 extractLastGrid([], []).
-
 extractLastGrid([effect(Grid, _) | _], Grid).
-
-extractLastGrid([effect(_, _) | Rest], LastGrid) :-
-  extractLastGrid(Rest, LastGrid).
+extractLastGrid([effect(_, _) | Rest], LastGrid) :- extractLastGrid(Rest, LastGrid).
