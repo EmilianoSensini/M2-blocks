@@ -160,6 +160,15 @@ getAvailablePosition(Grid, NumColumns, CurrentPosition, InsertPosition) :-
 % 4. If no merges occur, returns the accumulated effects.
 % ------------------------------------------------------------------------------
 processMergeEffects(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects) :-
+  inmediateCollisions(Grid,NumColumns, InsertPosition, Block, AccumulatedEffects, PreliminarEffects),
+  extractLastGrid(PreliminarEffects,Last),
+  applyGravityEffects(Last, NumColumns, GravityEffects), !,
+  append(PreliminarEffects, GravityEffects, FinalEffects).
+
+% ------------------------------------------------------------------------------
+% inmediateCollisions(+Grid: list, +NumColumns: integer, +InsertPosition: integer, +Block: number, +AccumulatedEffects: list, -FinalEffects: list)
+%
+inmediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects) :-
   findConnectedBlocks(Grid, NumColumns, InsertPosition, Block, ConnectedPositions),
   length(ConnectedPositions, Count),
   Count > 1,
@@ -168,13 +177,11 @@ processMergeEffects(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects,
   moveBlockUp(ClearedGrid, NumColumns, InsertPosition, FinalPosition),
   insertBlockAtPosition(ClearedGrid, FinalPosition, Points, GridAfterInsert),
   buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  processMergeEffects(GridAfterInsert, NumColumns, FinalPosition, Points, UpdatedEffects, PreliminarEffects),
-  applyGravityEffects(GridAfterInsert, NumColumns, GravityEffects), !,
-  append(PreliminarEffects, GravityEffects, FinalEffects).
+  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),!,
+  inmediateCollisions(GridAfterInsert, NumColumns, FinalPosition, Points, UpdatedEffects, FinalEffects).
 
-processMergeEffects(_, _, _, _, Effects, Effects).
-
+inmediateCollisions(_,_,_,_,E,E).
+  
 % ------------------------------------------------------------------------------
 % findConnectedBlocks(+Grid: list, +NumColumns: integer, +Position: integer, +Block: number, -ConnectedPositions: list)
 %
@@ -346,6 +353,9 @@ applyGravityToBlock(Grid, NumColumns, Position, BlockEffects) :-
 % Extracts the grid from the last effect in the effect list. Returns an empty list
 % if the effect list is empty.
 % ------------------------------------------------------------------------------
-extractLastGrid([], []).
-extractLastGrid([effect(Grid, _) | _], Grid).
-extractLastGrid([effect(_, _) | Rest], LastGrid) :- extractLastGrid(Rest, LastGrid).
+% Caso base: solo queda un elemento en la lista, ese es el último efecto
+extractLastGrid([effect(Grid, _)], Grid).
+
+% Paso recursivo: seguimos recorriendo hasta llegar al último elemento
+extractLastGrid([_ | Rest], Grid) :-
+    extractLastGrid(Rest, Grid).
