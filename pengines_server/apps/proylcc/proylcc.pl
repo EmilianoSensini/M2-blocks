@@ -177,7 +177,7 @@ inmediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects,
   moveBlockUp(ClearedGrid, NumColumns, InsertPosition, FinalPosition),
   insertBlockAtPosition(ClearedGrid, FinalPosition, Points, GridAfterInsert),
   buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),!,
+  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
   inmediateCollisions(GridAfterInsert, NumColumns, FinalPosition, Points, UpdatedEffects, FinalEffects).
 
 inmediateCollisions(_,_,_,_,E,E).
