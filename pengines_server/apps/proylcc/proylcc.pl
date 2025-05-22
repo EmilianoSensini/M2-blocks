@@ -78,7 +78,7 @@ insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGr
 % ------------------------------------------------------------------------------
 processMergeEffects(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects) :-
   immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, PreliminarEffects, [], FinalBlocksToApplyGravity, GridAfterCollisions),
-  applyGravityEffects(GridAfterCollisions, NumColumns, FinalBlocksToApplyGravity, GravityEffects), !,
+  applyGravityEffects(GridAfterCollisions, NumColumns, FinalBlocksToApplyGravity, GravityEffects),
   append(PreliminarEffects, GravityEffects, FinalEffects).
 
 % ------------------------------------------------------------------------------
@@ -331,7 +331,9 @@ clearPositions(Grid, [Head | Tail], FinalGrid) :-
 % Generates effects for each grid state change during gravity application.
 % ------------------------------------------------------------------------------
 applyGravityEffects(GridAfterCollisions, NumColumns, BlocksToApplyGravity, GravityEffects) :-
-  applyGravityToTheGrid(GridAfterCollisions, NumColumns, BlocksToApplyGravity, GravityEffects).
+  applyGravityToTheGrid(GridAfterCollisions, NumColumns, BlocksToApplyGravity, [], PositionsMovedUp, GridGravityEffects),
+  %processNewMerges(GridAfterCollisions, NumColumns, PositionsMovedUp, [], Effects),
+  append(Effects, GridGravityEffects, GravityEffects).
 
 % ------------------------------------------------------------------------------
 % applyGravityToTheGrid(+Grid: list, +NumColumns: integer, +BlocksToApplyGravity: list, -GravityEffects: list)
@@ -339,11 +341,12 @@ applyGravityEffects(GridAfterCollisions, NumColumns, BlocksToApplyGravity, Gravi
 % Iterates through BlocksToApplyGravity, applying gravity to each column by moving blocks
 % up to fill empty spaces. Accumulates effects for each grid update.
 % ------------------------------------------------------------------------------
-applyGravityToTheGrid(Grid, NumColumns, [H | T], GravityEffects) :-
-  moveColumnUpToPosition(H, NumColumns, Grid, NewGrid),
-  applyGravityToTheGrid(NewGrid, NumColumns, T, GravityEffects), !.
+applyGravityToTheGrid(Grid, NumColumns, [H | T], AccumulatedPositionsMovedUp, FinalPositionsMovedUp, GravityEffects) :-
+  moveColumnUpToPosition(H, NumColumns, Grid, [], PositionsMovedUp, NewGrid),
+  append(PositionsMovedUp, AccumalatedBlocksToApplyGravity, PreliminarFinalPositionsMovedUp),
+  applyGravityToTheGrid(NewGrid, NumColumns, T, PreliminarFinalPositionsMovedUp, FinalPositionsMovedUp, GravityEffects), !.
 
-applyGravityToTheGrid(Grid, _, [], [effect(Grid, [])]).
+applyGravityToTheGrid(Grid, _, [], AccumulatedPositionsMovedUp, AccumulatedPositionsMovedUp, [effect(Grid, [])]).
 
 % ------------------------------------------------------------------------------
 % moveColumnUpToPosition(+Position: integer, +NumColumns: integer, +PrevGrid: list, -NewGrid: list)
@@ -352,16 +355,16 @@ applyGravityToTheGrid(Grid, _, [], [effect(Grid, [])]).
 % is possible. Updates the grid by moving each block to the highest empty position
 % above it, setting the original position to '-'.
 % ------------------------------------------------------------------------------
-moveColumnUpToPosition(Position, NumColumns, PrevGrid, NewGrid) :-
+moveColumnUpToPosition(Position, NumColumns, PrevGrid, Acc, PositionsMovedUp, NewGrid) :-
   PositionToMoveUp is Position + NumColumns,
   PositionToMoveUp =< 34,
   nth0(PositionToMoveUp, PrevGrid, Block),
   number(Block),
   insertBlockAtPosition(PrevGrid, Position, Block, UpdatedGrid),
   insertBlockAtPosition(UpdatedGrid, PositionToMoveUp, '-', FinalUpdatedGrid),
-  moveColumnUpToPosition(PositionToMoveUp, NumColumns, FinalUpdatedGrid, NewGrid).
+  moveColumnUpToPosition(PositionToMoveUp, NumColumns, FinalUpdatedGrid, [Position | Acc], PositionsMovedUp, NewGrid), !.
 
-moveColumnUpToPosition(_, _, PrevGrid, PrevGrid).
+moveColumnUpToPosition(_, _, PrevGrid, Acc, Acc, PrevGrid).
 
 % ------------------------------------------------------------------------------
 % moveBlockUp(+Grid: list, +NumColumns: integer, +CurrentPosition: integer, -FinalPosition: integer)
@@ -373,7 +376,7 @@ moveBlockUp(Grid, NumColumns, CurrentPosition, FinalPosition) :-
   UpPosition is CurrentPosition - NumColumns,
   UpPosition >= 0,
   nth0(UpPosition, Grid, '-'), !,
-  moveBlockUp(Grid, NumColumns, UpPosition, FinalPosition).
+  moveBlockUp(Grid, NumColumns, UpPosition, FinalPosition), !.
 
 moveBlockUp(_, _, CurrentPosition, CurrentPosition).
 
@@ -392,14 +395,14 @@ maxNumber([Head | Tail], MaxValue) :-
 % Helper predicate for maxNumber/2. Iterates through the list, updating the maximum
 % value when a larger number is found. Returns CurrentMax when the list is empty.
 % ------------------------------------------------------------------------------
-findMaxNumber([], MaxValue, MaxValue).
-
 findMaxNumber([Head | Tail], CurrentMax, MaxValue) :-
   Head > CurrentMax, !,
-  findMaxNumber(Tail, Head, MaxValue).
+  findMaxNumber(Tail, Head, MaxValue), !.
 
 findMaxNumber([_ | Tail], CurrentMax, MaxValue) :- 
-  findMaxNumber(Tail, CurrentMax, MaxValue).
+  findMaxNumber(Tail, CurrentMax, MaxValue), !.
+
+findMaxNumber([], MaxValue, MaxValue).
 
 % ------------------------------------------------------------------------------
 % randomBlockRangeLimits(+GridMax: number, -MinRange: number, -MaxRange: number)

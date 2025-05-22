@@ -76,6 +76,7 @@ const Game = () => {
 
     try {
       setWaiting(true);
+      console.log("Dispare")
       const response = await pengine!.query(queryS);
 
       console.log(response);
