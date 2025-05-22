@@ -347,7 +347,7 @@ applyGravityToTheGrid(Grid, NumColumns, [H | T], GravityEffects) :-
   moveColumnUpToPosition(H, NumColumns, Grid, NewGrid),
   applyGravityToTheGrid(NewGrid, NumColumns, T, GravityEffects), !.
 
-applyGravityToTheGrid(Grid, _, [], [Grid, []]).
+applyGravityToTheGrid(Grid, _, [], [effect(Grid, [])]).
 
 moveColumnUpToPosition(Position, NumColumns, PrevGrid, NewGrid) :-
   PositionToMoveUp is Position + NumColumns,
@@ -355,7 +355,7 @@ moveColumnUpToPosition(Position, NumColumns, PrevGrid, NewGrid) :-
   nth0(PositionToMoveUp, PrevGrid, Block),
   number(Block),
   insertBlockAtPosition(PrevGrid, Position, Block, UpdatedGrid),
-  insertBlockAtPosition(UpdatedGrid, PositionToMoveUp, '-', FinalUpdatedGrid),
+  insertBlockAtPosition(UpdatedGrid, PositionToMoveUp, -, FinalUpdatedGrid),
   moveColumnUpToPosition(PositionToMoveUp, NumColumns, FinalUpdatedGrid, NewGrid).
 
 moveColumnUpToPosition(_, _, PrevGrid, PrevGrid).
