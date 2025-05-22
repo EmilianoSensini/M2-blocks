@@ -261,7 +261,9 @@ immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects,
   append(AccumalatedBlocksToApplyGravity, [RightAdjacentPosition], UpdatedBlocksToApplyGravity),
   immediateCollisions(GridAfterInsert, NumColumns, InsertPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
 
-immediateCollisions(Grid, _, _, _, AccumulatedEffects, AccumulatedEffects, AccumalatedBlocksToApplyGravity, AccumalatedBlocksToApplyGravity, Grid).
+immediateCollisions(Grid, _, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, AccumalatedBlocksToApplyGravity, GridAfterInsert) :-
+  insertBlockAtPosition(Grid, InsertPosition, Block, GridAfterInsert),
+  append(AccumulatedEffects, [effect(GridAfterInsert, [])], FinalEffects).
 
 % ------------------------------------------------------------------------------
 % getAdjacentPosition(+Position: integer, +NumColumns: integer, -AdjacentPosition: integer)
@@ -351,7 +353,7 @@ applyGravityToTheGrid(Grid, _, [], [effect(Grid, [])]).
 
 moveColumnUpToPosition(Position, NumColumns, PrevGrid, NewGrid) :-
   PositionToMoveUp is Position + NumColumns,
-  PositionToMoveUp =< 34, !,
+  PositionToMoveUp =< 34,
   nth0(PositionToMoveUp, PrevGrid, Block),
   number(Block),
   insertBlockAtPosition(PrevGrid, Position, Block, UpdatedGrid),
