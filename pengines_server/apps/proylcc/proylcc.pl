@@ -341,12 +341,12 @@ applyGravityEffects(GridAfterCollisions, NumColumns, BlocksToApplyGravity, Gravi
 % Iterates through BlocksToApplyGravity, applying gravity to each column by moving blocks
 % up to fill empty spaces. Accumulates effects for each grid update.
 % ------------------------------------------------------------------------------
-applyGravityToTheGrid(Grid, NumColumns, [H | T], AccumulatedPositionsMovedUp, FinalPositionsMovedUp, GravityEffects) :-
+applyGravityToTheGrid(Grid, NumColumns, [H | T], AccumulatedPositionsMovedUp, FinalPositionsMovedUp, [effect(NewGrid, []) | GravityEffects]) :-
   moveColumnUpToPosition(H, NumColumns, Grid, [], PositionsMovedUp, NewGrid),
   append(PositionsMovedUp, AccumalatedBlocksToApplyGravity, PreliminarFinalPositionsMovedUp),
   applyGravityToTheGrid(NewGrid, NumColumns, T, PreliminarFinalPositionsMovedUp, FinalPositionsMovedUp, GravityEffects), !.
 
-applyGravityToTheGrid(Grid, _, [], AccumulatedPositionsMovedUp, AccumulatedPositionsMovedUp, [effect(Grid, [])]).
+applyGravityToTheGrid(_, _, [], AccumulatedPositionsMovedUp, AccumulatedPositionsMovedUp, []).
 
 % ------------------------------------------------------------------------------
 % moveColumnUpToPosition(+Position: integer, +NumColumns: integer, +PrevGrid: list, -NewGrid: list)
