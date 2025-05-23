@@ -79,7 +79,7 @@ insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGr
 processMergeEffects(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects) :-
   immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, PreliminarEffects, [], FinalBlocksToApplyGravity, GridAfterCollisions),
   applyGravityEffects(GridAfterCollisions, NumColumns, FinalBlocksToApplyGravity, GravityEffects),
-  append(PreliminarEffects, GravityEffects, FinalEffects).
+  append(PreliminarEffects, GravityEffects, FinalEffects), !.
 
 % ------------------------------------------------------------------------------
 % immediateCollisions(+Grid: list, +NumColumns: integer, +InsertPosition: integer, +Block: number, +AccumulatedEffects: list, -FinalEffects: list, +AccumalatedBlocksToApplyGravity: list, -FinalBlocksToApplyGravity: list, -GridAfterCollisions: list)
@@ -343,7 +343,7 @@ applyGravityEffects(GridAfterCollisions, NumColumns, BlocksToApplyGravity, Gravi
 % ------------------------------------------------------------------------------
 applyGravityToTheGrid(Grid, NumColumns, [H | T], AccumulatedPositionsMovedUp, FinalPositionsMovedUp, [effect(NewGrid, []) | GravityEffects]) :-
   moveColumnUpToPosition(H, NumColumns, Grid, [], PositionsMovedUp, NewGrid),
-  append(PositionsMovedUp, AccumalatedBlocksToApplyGravity, PreliminarFinalPositionsMovedUp),
+  append(PositionsMovedUp, AccumulatedPositionsMovedUp, PreliminarFinalPositionsMovedUp),
   applyGravityToTheGrid(NewGrid, NumColumns, T, PreliminarFinalPositionsMovedUp, FinalPositionsMovedUp, GravityEffects), !.
 
 applyGravityToTheGrid(_, _, [], AccumulatedPositionsMovedUp, AccumulatedPositionsMovedUp, []).

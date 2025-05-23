@@ -1,18 +1,9 @@
-import { 
-  useEffect, 
-  useState, 
-  useCallback 
-} from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import PengineClient from './services/PengineClient';
 import Board from './components/Board';
 import Block from './components/Block';
-import { 
-  delay 
-} from './utils/util';
-import { 
-  EffectTerm, 
-  Grid 
-} from './types/game';
+import { delay } from './utils/util';
+import { EffectTerm, Grid } from './types/game';
 
 const Game = () => {
   const [pengine, setPengine] = useState<PengineClient | null>(null);
@@ -22,12 +13,15 @@ const Game = () => {
   const [shootBlock, setShootBlock] = useState<number | null>(null);
   const [waiting, setWaiting] = useState(false);
   
+  // Cache for query results to avoid redundant Pengine calls
+  const queryCache = useState<Map<string, any>>(new Map())[0];
+
   const connectToPenginesServer = useCallback(async () => {
     try {
       const pengineClient = await PengineClient.create();
       setPengine(pengineClient);
     } catch (error) {
-      console.error('Error connecting to Pengine server: ', error);
+      console.error('Error connecting to Pengine server:', error);
     }
   }, []);
 
@@ -52,36 +46,45 @@ const Game = () => {
       return;
     }
 
-    const [effect] = effects;
-    const [effectGrid, effectInfo] = effect.args;
-
-    setGrid(effectGrid);
-
-    effectInfo.forEach(({ functor, args }) => {
-      if (functor === 'newBlock') {
-        setScore((prevScore) => prevScore + args[0]);
-      }
-    });
-
-    await delay(1000);
-    await animateEffect(effects.slice(1));
+    // Process all effects with a short delay to maintain smooth animation
+    for (const effect of effects) {
+      const [effectGrid, effectInfo] = effect.args;
+      // Batch state updates to minimize re-renders
+      setGrid(effectGrid);
+      setScore(prevScore => 
+        prevScore + effectInfo.reduce((acc, { functor, args }) => 
+          functor === 'newBlock' ? acc + args[0] : acc, 0)
+      );
+      await delay(200); // Reduced from 1000ms to 200ms for faster animation
+    }
+    setWaiting(false);
   }, []);
 
   const handleLaneClick = useCallback(async (lane: number) => {
-    if (waiting) return;
+    if (waiting || !pengine || !grid || !numOfColumns || shootBlock == null) return;
 
-    const gridS = JSON.stringify(grid).replace(/"/g, '');
-    // Hago lane-1 porque lo uso con nth0 - no se por que no anda lane y nth1
-    const queryS = `shoot(${gridS}, ${numOfColumns}, ${lane-1}, ${shootBlock}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block)`;
+    // Compact grid serialization
+    const gridS = `[${grid.map(cell => cell === '-' ? '-' : cell).join(',')}]`;
+    const queryS = `shoot(${gridS}, ${numOfColumns}, ${lane - 1}, ${shootBlock}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block)`;
+    const cacheKey = `${gridS}_${lane}_${shootBlock}`;
+
+    // Check cache first
+    if (queryCache.has(cacheKey)) {
+      const cached = queryCache.get(cacheKey);
+      await animateEffect(cached.Effects);
+      setShootBlock(cached.Block);
+      return;
+    }
 
     try {
       setWaiting(true);
-      console.log("Dispare")
-      const response = await pengine!.query(queryS);
-
-      console.log(response);
+      const start = performance.now(); // Debugging: measure query time
+      const response = await pengine.query(queryS);
+      const queryTime = performance.now() - start;
+      console.log(`Query time: ${queryTime}ms`);
 
       if (response) {
+        queryCache.set(cacheKey, response);
         await animateEffect(response['Effects']!);
         setShootBlock(response['Block']!);
       } else {
@@ -91,7 +94,7 @@ const Game = () => {
       console.error('Error handling lane click:', error);
       setWaiting(false);
     }
-  }, [grid, numOfColumns, shootBlock, waiting, pengine, animateEffect]);
+  }, [grid, numOfColumns, shootBlock, waiting, pengine, animateEffect, queryCache]);
 
   useEffect(() => {
     connectToPenginesServer();
@@ -103,7 +106,7 @@ const Game = () => {
     }
   }, [pengine, initGame]);
 
-  if (grid === null) return null;
+  if (grid === null || numOfColumns === null || shootBlock === null) return null;
 
   return (
     <section className="flex flex-col items-center bg-black min-h-screen">
@@ -113,18 +116,17 @@ const Game = () => {
   
       <main className="w-full h-[53vh] md:h-[70vh]">
         <div className="h-full w-full max-w-full sm-mas-h-[70vh] md:max-w-[60vw] lg:max-w-[30vw] xl:max-w-[25vw] mx-auto">
-          <Board grid={grid} numOfColumns={numOfColumns!} onLaneClick={handleLaneClick} />
+          <Board grid={grid} numOfColumns={numOfColumns} onLaneClick={handleLaneClick} />
         </div>
       </main>
   
       <footer className="w-full flex justify-center items-center border-t border-gray-300 h-[15vh]">
         <div className="w-[70px] h-[70px] flex border-2 border-white rounded-xl">
-          <Block value={shootBlock!} position={[0, 0]} />
+          <Block value={shootBlock} position={[0, 0]} />
         </div>
       </footer>
     </section>
   );
-  
-}
+};
 
 export default Game;
