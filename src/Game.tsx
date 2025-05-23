@@ -13,9 +13,6 @@ const Game = () => {
   const [shootBlock, setShootBlock] = useState<number | null>(null);
   const [waiting, setWaiting] = useState(false);
   
-  // Cache for query results to avoid redundant Pengine calls
-  const queryCache = useState<Map<string, any>>(new Map())[0];
-
   const connectToPenginesServer = useCallback(async () => {
     try {
       const pengineClient = await PengineClient.create();
@@ -46,16 +43,14 @@ const Game = () => {
       return;
     }
 
-    // Process all effects with a short delay to maintain smooth animation
     for (const effect of effects) {
       const [effectGrid, effectInfo] = effect.args;
-      // Batch state updates to minimize re-renders
       setGrid(effectGrid);
       setScore(prevScore => 
         prevScore + effectInfo.reduce((acc, { functor, args }) => 
           functor === 'newBlock' ? acc + args[0] : acc, 0)
       );
-      await delay(200); // Reduced from 1000ms to 200ms for faster animation
+      await delay(200); 
     }
     setWaiting(false);
   }, []);
@@ -63,28 +58,17 @@ const Game = () => {
   const handleLaneClick = useCallback(async (lane: number) => {
     if (waiting || !pengine || !grid || !numOfColumns || shootBlock == null) return;
 
-    // Compact grid serialization
     const gridS = `[${grid.map(cell => cell === '-' ? '-' : cell).join(',')}]`;
     const queryS = `shoot(${gridS}, ${numOfColumns}, ${lane - 1}, ${shootBlock}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, Block)`;
-    const cacheKey = `${gridS}_${lane}_${shootBlock}`;
-
-    // Check cache first
-    if (queryCache.has(cacheKey)) {
-      const cached = queryCache.get(cacheKey);
-      await animateEffect(cached.Effects);
-      setShootBlock(cached.Block);
-      return;
-    }
 
     try {
       setWaiting(true);
-      const start = performance.now(); // Debugging: measure query time
+      const start = performance.now();
       const response = await pengine.query(queryS);
       const queryTime = performance.now() - start;
       console.log(`Query time: ${queryTime}ms`);
 
       if (response) {
-        queryCache.set(cacheKey, response);
         await animateEffect(response['Effects']!);
         setShootBlock(response['Block']!);
       } else {
@@ -94,7 +78,7 @@ const Game = () => {
       console.error('Error handling lane click:', error);
       setWaiting(false);
     }
-  }, [grid, numOfColumns, shootBlock, waiting, pengine, animateEffect, queryCache]);
+  }, [grid, numOfColumns, shootBlock, waiting, pengine, animateEffect]);
 
   useEffect(() => {
     connectToPenginesServer();
