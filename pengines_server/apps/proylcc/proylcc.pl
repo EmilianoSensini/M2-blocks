@@ -49,7 +49,7 @@ randomBlock(Grid, Block) :-
 shoot(Grid, NumColumns, Column, Block, Effects) :-
   insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid),
   buildEffectPayload(UpdatedGrid, Block, Payload),
-  processMergeEffects(UpdatedGrid, NumColumns, InsertPosition, Block, [effect(UpdatedGrid, Payload)], Effects).
+  processMergeEffects(UpdatedGrid, NumColumns, InsertPosition, Block, [effect(UpdatedGrid, Payload)], Effects, _).
 
 % ------------------------------------------------------------------------------
 % insertBlockIntoColumn(+Grid: list, +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -UpdatedGrid: list)
@@ -76,7 +76,7 @@ insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGr
 % 3. Applies gravity to affected columns using applyGravityEffects/4.
 % 4. Combines merge and gravity effects into FinalEffects.
 % ------------------------------------------------------------------------------
-processMergeEffects(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects) :-
+processMergeEffects(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, GridAfterCollisions) :-
   immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, PreliminarEffects, [], FinalBlocksToApplyGravity, GridAfterCollisions),
   applyGravityEffects(GridAfterCollisions, NumColumns, FinalBlocksToApplyGravity, GravityEffects),
   append(PreliminarEffects, GravityEffects, FinalEffects), !.
@@ -331,9 +331,7 @@ clearPositions(Grid, [Head | Tail], FinalGrid) :-
 % Generates effects for each grid state change during gravity application.
 % ------------------------------------------------------------------------------
 applyGravityEffects(GridAfterCollisions, NumColumns, BlocksToApplyGravity, GravityEffects) :-
-  applyGravityToTheGrid(GridAfterCollisions, NumColumns, BlocksToApplyGravity, [], PositionsMovedUp, GridGravityEffects),
-  %processNewMerges(GridAfterCollisions, NumColumns, PositionsMovedUp, [], Effects),
-  append(Effects, GridGravityEffects, GravityEffects).
+  applyGravityToTheGrid(GridAfterCollisions, NumColumns, BlocksToApplyGravity, GravityEffects).
 
 % ------------------------------------------------------------------------------
 % applyGravityToTheGrid(+Grid: list, +NumColumns: integer, +BlocksToApplyGravity: list, -GravityEffects: list)
@@ -341,12 +339,23 @@ applyGravityEffects(GridAfterCollisions, NumColumns, BlocksToApplyGravity, Gravi
 % Iterates through BlocksToApplyGravity, applying gravity to each column by moving blocks
 % up to fill empty spaces. Accumulates effects for each grid update.
 % ------------------------------------------------------------------------------
-applyGravityToTheGrid(Grid, NumColumns, [H | T], AccumulatedPositionsMovedUp, FinalPositionsMovedUp, [effect(NewGrid, []) | GravityEffects]) :-
+applyGravityToTheGrid(Grid, NumColumns, [H | T], FinalGravityEffects) :-
   moveColumnUpToPosition(H, NumColumns, Grid, [], PositionsMovedUp, NewGrid),
-  append(PositionsMovedUp, AccumulatedPositionsMovedUp, PreliminarFinalPositionsMovedUp),
-  applyGravityToTheGrid(NewGrid, NumColumns, T, PreliminarFinalPositionsMovedUp, FinalPositionsMovedUp, GravityEffects), !.
+  applyGravity(PositionsMovedUp, NewGrid, NumColumns, [effect(NewGrid, [])], NewGravityEffects, FinalGrid),
+  applyGravityToTheGrid(FinalGrid, NumColumns, T, RestEffects),
+  append(NewGravityEffects, RestEffects, FinalGravityEffects), !.
 
-applyGravityToTheGrid(_, _, [], AccumulatedPositionsMovedUp, AccumulatedPositionsMovedUp, []).
+applyGravityToTheGrid(_, _, [], []).
+
+
+
+applyGravity([H | T], Grid, NumColumns, CurrentGravityEffects, NewGravityEffects, NewGrid) :-
+  nth0(H, Grid, Block),
+  processMergeEffects(Grid, NumColumns, H, Block, [], FinalEffects, GridAfterCollisions),
+  append(CurrentGravityEffects, FinalEffects, UpdatedEffects),
+  applyGravity(T, GridAfterCollisions, NumColumns, UpdatedEffects, NewGravityEffects, NewGrid), !.
+
+applyGravity([], Grid, _, UpdatedEffects, UpdatedEffects, Grid).
 
 % ------------------------------------------------------------------------------
 % moveColumnUpToPosition(+Position: integer, +NumColumns: integer, +PrevGrid: list, -NewGrid: list)
