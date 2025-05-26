@@ -422,7 +422,7 @@ getDownAdjacentPosition(Position, NumColumns, Down) :-
 insertBlockAtPosition(Grid, Position, NewElement, UpdatedGrid) :-
   length(Left, Position),
   append(Left, [_ | Right], Grid),
-  append(Left, [NewElement | Right], UpdatedGrid).
+  append(Left, [NewElement | Right], UpdatedGrid), !.
 
 % ------------------------------------------------------------------------------
 % buildEffectPayload(+Grid: list, +Block: number, -Payload: list)
@@ -438,7 +438,7 @@ buildEffectPayload(_, Block, [newBlock(Block)]).
 %
 % Calculates points for merging connected blocks.
 % ------------------------------------------------------------------------------
-calculateMergePoints([_], Block, Block).
+calculateMergePoints([_], Block, Block) :- !.
 
 calculateMergePoints(ConnectedPositions, Block, Points) :-
   length(ConnectedPositions, Count),
@@ -497,7 +497,8 @@ moveColumnUpToPosition(Position, NumColumns, PrevGrid, Acc, PositionsMovedUp, Ne
   number(Block),
   insertBlockAtPosition(PrevGrid, Position, Block, UpdatedGrid),
   insertBlockAtPosition(UpdatedGrid, PositionToMoveUp, '-', FinalUpdatedGrid),
-  moveColumnUpToPosition(PositionToMoveUp, NumColumns, FinalUpdatedGrid, [Position | Acc], PositionsMovedUp, NewGrid), !.
+  append(Acc, [Position], UpdatedAcc),
+  moveColumnUpToPosition(PositionToMoveUp, NumColumns, FinalUpdatedGrid, UpdatedAcc, PositionsMovedUp, NewGrid), !.
 
 moveColumnUpToPosition(_, _, PrevGrid, Acc, Acc, PrevGrid).
 
