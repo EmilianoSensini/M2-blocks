@@ -493,10 +493,10 @@ moveColumnUpToPositionRecursively(Position, NumColumns, Grid, FinalGrid, AccEffe
 checkMerges(NewGrid, _, [], Effects, Effects, NewGrid).
 
 checkMerges(NewGrid, NumColumns, [H | T], Effects, NewEffects, FinalGrid) :-
-  adjacentCollisions(NewGrid, NumColumns, H, Effects, EffectsOfBlock),
-  checkMerges(NewGrid, NumColumns, T, EffectsOfBlock, NewEffects, FinalGrid).
+  adjacentCollisions(NewGrid, NumColumns, H, Effects, EffectsOfBlock, TempGrid),
+  checkMerges(TempGrid, NumColumns, T, EffectsOfBlock, NewEffects, FinalGrid).
 
-adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects) :-
+adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid) :-
   nth0(Position, Grid, Block),
   getUpperAdjacentPosition(Position, NumColumns, UpperAdjacentPosition),
   nth0(UpperAdjacentPosition, Grid, ValueUpperAdjacentPosition),
@@ -512,11 +512,11 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects) :-
   ValueRightAdjacentPosition == Block,
   Points is Block * (2 ** 3),
   clearPositions(Grid, [UpperAdjacentPosition, LeftAdjacentPosition, RightAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, Position, Points, _),
+  insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
   buildEffectPayload(Grid, Points, Payload),
   append(CurrentEffects, [effect(Grid, Payload)], FinalEffects), !.
 
-adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects) :-
+adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid) :-
   nth0(Position, Grid, Block),
   getLeftAdjacentPosition(Position, NumColumns, LeftAdjacentPosition),
   nth0(LeftAdjacentPosition, Grid, ValueLeftAdjacentPosition),
@@ -528,11 +528,11 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects) :-
   ValueRightAdjacentPosition == Block,
   Points is Block * (2 ** 2),
   clearPositions(Grid, [LeftAdjacentPosition, RightAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, Position, Points, _),
+  insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
   buildEffectPayload(Grid, Points, Payload),
   append(CurrentEffects, [effect(Grid, Payload)], FinalEffects), !.
 
-adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects) :-
+adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid) :-
   nth0(Position, Grid, Block),
   getLeftAdjacentPosition(Position, NumColumns, LeftAdjacentPosition),
   nth0(LeftAdjacentPosition, Grid, ValueLeftAdjacentPosition),
@@ -540,11 +540,11 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects) :-
   ValueLeftAdjacentPosition == Block,
   Points is Block * (2 ** 1),
   clearPositions(Grid, [LeftAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, Position, Points, _),
+  insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
   buildEffectPayload(Grid, Points, Payload),
   append(CurrentEffects, [effect(Grid, Payload)], FinalEffects), !.
 
-adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects) :-
+adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid) :-
   nth0(Position, Grid, Block),
   getRightAdjacentPosition(Position, NumColumns, RightAdjacentPosition),
   nth0(RightAdjacentPosition, Grid, ValueRightAdjacentPosition),
@@ -552,7 +552,7 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects) :-
   ValueRightAdjacentPosition == Block,
   Points is Block * (2 ** 1),
   clearPositions(Grid, [RightAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, Position, Points, _),
+  insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
   buildEffectPayload(Grid, Points, Payload),
   append(CurrentEffects, [effect(Grid, Payload)], FinalEffects), !.
 
