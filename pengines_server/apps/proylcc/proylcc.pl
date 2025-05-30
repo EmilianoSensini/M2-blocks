@@ -481,7 +481,7 @@ moveColumnUpToPositionRecursively(Position, NumColumns, Grid, FinalGrid, AccEffe
   moveColumnUpToPosition(Position, NumColumns, Grid, AccEffects, PositionsMovedUp, NewGrid),
   append(AccEffects, [effect(NewGrid, [])], NewAcc),
   checkMerges(NewGrid, NumColumns, PositionsMovedUp, NewAcc, InnnerEffects, InnerGrid,[], BlocksToApplyGravity),
-  append(AccBlocks, BlocksToApplyGravity, NewAccBlocks),
+  append(BlocksToApplyGravity, AccBlocks, NewAccBlocks),
   getPosLastNumberInCol(InnerGrid, NumColumns, Position, Last),
   firstBlankSpace(InnerGrid, NumColumns, Position, Blank),
   Blank >= 0,
@@ -492,7 +492,7 @@ moveColumnUpToPositionRecursively(Position, NumColumns, Grid, FinalGrid, AccEffe
   moveColumnUpToPosition(Position, NumColumns, Grid, AccEffects, PositionsMovedUp, NewGrid),
   append(AccEffects, [effect(NewGrid, [])], NewAcc),
   checkMerges(NewGrid, NumColumns, PositionsMovedUp, NewAcc, NewEffects, FinalGrid, [], BlocksToApplyGravity),
-  append(AccBlocks, BlocksToApplyGravity, BlocksToApplyGravityAfterMovingCol).
+  append(BlocksToApplyGravity, AccBlocks, BlocksToApplyGravityAfterMovingCol).
 
 getPosLastNumberInCol(_, _, Position, -1) :- Position >= 35, !.
 
@@ -526,7 +526,7 @@ checkMerges(NewGrid, _, [], Effects, Effects, NewGrid, Acc, Acc).
 
 checkMerges(NewGrid, NumColumns, [H | T], Effects, NewEffects, FinalGrid, Acc, BlocksToApplyGravityAfterMovingCol) :-
   adjacentCollisions(NewGrid, NumColumns, H, Effects, EffectsOfBlock, TempGrid, BlocksRemoved),
-  append(Acc, BlocksRemoved, NewAcc),
+  append(BlocksRemoved, Acc, NewAcc),
   checkMerges(TempGrid, NumColumns, T, EffectsOfBlock, NewEffects, FinalGrid, NewAcc, BlocksToApplyGravityAfterMovingCol).
 
 adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [UpperAdjacentPosition, LeftAdjacentPosition, RightAdjacentPosition]) :-
