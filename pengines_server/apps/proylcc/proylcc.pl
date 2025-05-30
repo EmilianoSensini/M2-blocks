@@ -529,6 +529,7 @@ checkMerges(NewGrid, NumColumns, [H | T], Effects, NewEffects, FinalGrid, Acc, B
   append(BlocksRemoved, Acc, NewAcc),
   checkMerges(TempGrid, NumColumns, T, EffectsOfBlock, NewEffects, FinalGrid, NewAcc, BlocksToApplyGravityAfterMovingCol).
 
+% Case 1: Up, left, and right match Block (provided)
 adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [UpperAdjacentPosition, LeftAdjacentPosition, RightAdjacentPosition]) :-
   nth0(Position, Grid, Block),
   getUpperAdjacentPosition(Position, NumColumns, UpperAdjacentPosition),
@@ -549,6 +550,8 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
   buildEffectPayload(Grid, Points, Payload),
   append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
 
+
+% Case 4: Left and right match Block (provided)
 adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [LeftAdjacentPosition, RightAdjacentPosition]) :-
   nth0(Position, Grid, Block),
   getLeftAdjacentPosition(Position, NumColumns, LeftAdjacentPosition),
@@ -565,6 +568,7 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
   buildEffectPayload(Grid, Points, Payload),
   append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
 
+% Case 6: Only left matches Block (provided)
 adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [LeftAdjacentPosition]) :-
   nth0(Position, Grid, Block),
   getLeftAdjacentPosition(Position, NumColumns, LeftAdjacentPosition),
@@ -577,6 +581,7 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
   buildEffectPayload(Grid, Points, Payload),
   append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
 
+% Case 7: Only right matches Block (provided)
 adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [RightAdjacentPosition]) :-
   nth0(Position, Grid, Block),
   getRightAdjacentPosition(Position, NumColumns, RightAdjacentPosition),
@@ -589,6 +594,20 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
   buildEffectPayload(Grid, Points, Payload),
   append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
 
+% Case 5: Only up matches Block
+adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [UpperAdjacentPosition]) :-
+  nth0(Position, Grid, Block),
+  getUpperAdjacentPosition(Position, NumColumns, UpperAdjacentPosition),
+  nth0(UpperAdjacentPosition, Grid, ValueUpperAdjacentPosition),
+  number(ValueUpperAdjacentPosition),
+  ValueUpperAdjacentPosition == Block,
+  Points is Block * (2 ** 1),
+  clearPositions(Grid, [UpperAdjacentPosition], ClearedGrid),
+  insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
+  buildEffectPayload(Grid, Points, Payload),
+  append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
+
+% Case 8: No adjacent matches (provided)
 adjacentCollisions(Grid, _, _, CurrentEffects, CurrentEffects, Grid, []).
 
 % ------------------------------------------------------------------------------
