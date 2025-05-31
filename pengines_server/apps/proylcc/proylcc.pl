@@ -70,293 +70,148 @@ processMergeEffects(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects,
   append(PreliminarEffects, GravityEffects, FinalEffects), !.
 
 % ------------------------------------------------------------------------------
-% immediateCollisions(+Grid: list, +NumColumns: integer, +InsertPosition: integer, +Block: number, +AccumulatedEffects: list, -FinalEffects: list, +AccumalatedBlocksToApplyGravity: list, -FinalBlocksToApplyGravity: list, -GridAfterCollisions: list)
+% immediateCollisions(+Grid: list, +NumColumns: integer, +InsertPosition: integer, +Block: number, 
+%                    +AccumulatedEffects: list, -FinalEffects: list, 
+%                    +AccumulatedBlocks: list, -FinalBlocks: list, -GridAfterCollisions: list)
 %
-% Checks for adjacent blocks (up, left, right, down) with the same value as Block at InsertPosition
-% and processes merges. Updates the grid, accumulates effects, and tracks positions requiring gravity.
-% Handles 16 cases for all possible combinations of adjacent blocks (2^4 for up, left, right, down).
-% Each case calculates points, clears merged positions, inserts the new block, and recursively
-% checks for further merges. The base case handles no matches.
+% Verifica bloques adyacentes (arriba, izquierda, derecha, abajo) que coinciden con Block en InsertPosition.
+% Procesa fusiones, actualiza el grid, acumula efectos y rastrea posiciones para gravedad.
+% Maneja 16 casos para todas las combinaciones de adyacentes (2^4).
 % ------------------------------------------------------------------------------
 % Case 1: All four adjacent positions (up, left, right, down) match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getUpperAdjacentPosition(InsertPosition, NumColumns, UpperAdjacentPosition),
-  nth0(UpperAdjacentPosition, Grid, ValueUpperAdjacentPosition),
-  number(ValueUpperAdjacentPosition),
-  ValueUpperAdjacentPosition == Block,
-  getLeftAdjacentPosition(InsertPosition, NumColumns, LeftAdjacentPosition),
-  nth0(LeftAdjacentPosition, Grid, ValueLeftAdjacentPosition),
-  number(ValueLeftAdjacentPosition),
-  ValueLeftAdjacentPosition == Block,
-  getRightAdjacentPosition(InsertPosition, NumColumns, RightAdjacentPosition),
-  nth0(RightAdjacentPosition, Grid, ValueRightAdjacentPosition),
-  number(ValueRightAdjacentPosition),
-  ValueRightAdjacentPosition == Block,
-  getDownAdjacentPosition(InsertPosition, NumColumns, DownAdjacentPosition),
-  nth0(DownAdjacentPosition, Grid, ValueDownAdjacentPosition),
-  number(ValueDownAdjacentPosition),
-  ValueDownAdjacentPosition == Block,
-  Points is Block * (2 ** 4),
-  clearPositions(Grid, [InsertPosition, UpperAdjacentPosition, LeftAdjacentPosition, RightAdjacentPosition, DownAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, UpperAdjacentPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [LeftAdjacentPosition, RightAdjacentPosition, DownAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, UpperAdjacentPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [upper, left, right, down], [UpperPos, LeftPos, RightPos, DownPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [UpperPos, LeftPos, RightPos, DownPos], 
+               UpperPos, [LeftPos, RightPos, DownPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 2: Up, left, right match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getUpperAdjacentPosition(InsertPosition, NumColumns, UpperAdjacentPosition),
-  nth0(UpperAdjacentPosition, Grid, ValueUpperAdjacentPosition),
-  number(ValueUpperAdjacentPosition),
-  ValueUpperAdjacentPosition == Block,
-  getLeftAdjacentPosition(InsertPosition, NumColumns, LeftAdjacentPosition),
-  nth0(LeftAdjacentPosition, Grid, ValueLeftAdjacentPosition),
-  number(ValueLeftAdjacentPosition),
-  ValueLeftAdjacentPosition == Block,
-  getRightAdjacentPosition(InsertPosition, NumColumns, RightAdjacentPosition),
-  nth0(RightAdjacentPosition, Grid, ValueRightAdjacentPosition),
-  number(ValueRightAdjacentPosition),
-  ValueRightAdjacentPosition == Block,
-  Points is Block * (2 ** 3),
-  clearPositions(Grid, [InsertPosition, UpperAdjacentPosition, LeftAdjacentPosition, RightAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, UpperAdjacentPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [LeftAdjacentPosition, RightAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, UpperAdjacentPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [upper, left, right], [UpperPos, LeftPos, RightPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [UpperPos, LeftPos, RightPos], 
+               UpperPos, [LeftPos, RightPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 3: Up, left, down match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getUpperAdjacentPosition(InsertPosition, NumColumns, UpperAdjacentPosition),
-  nth0(UpperAdjacentPosition, Grid, ValueUpperAdjacentPosition),
-  number(ValueUpperAdjacentPosition),
-  ValueUpperAdjacentPosition == Block,
-  getLeftAdjacentPosition(InsertPosition, NumColumns, LeftAdjacentPosition),
-  nth0(LeftAdjacentPosition, Grid, ValueLeftAdjacentPosition),
-  number(ValueLeftAdjacentPosition),
-  ValueLeftAdjacentPosition == Block,
-  getDownAdjacentPosition(InsertPosition, NumColumns, DownAdjacentPosition),
-  nth0(DownAdjacentPosition, Grid, ValueDownAdjacentPosition),
-  number(ValueDownAdjacentPosition),
-  ValueDownAdjacentPosition == Block,
-  Points is Block * (2 ** 3),
-  clearPositions(Grid, [InsertPosition, UpperAdjacentPosition, LeftAdjacentPosition, DownAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, UpperAdjacentPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [LeftAdjacentPosition, DownAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, UpperAdjacentPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [upper, left, down], [UpperPos, LeftPos, DownPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [UpperPos, LeftPos, DownPos], 
+               UpperPos, [LeftPos, DownPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 4: Up, right, down match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getUpperAdjacentPosition(InsertPosition, NumColumns, UpperAdjacentPosition),
-  nth0(UpperAdjacentPosition, Grid, ValueUpperAdjacentPosition),
-  number(ValueUpperAdjacentPosition),
-  ValueUpperAdjacentPosition == Block,
-  getRightAdjacentPosition(InsertPosition, NumColumns, RightAdjacentPosition),
-  nth0(RightAdjacentPosition, Grid, ValueRightAdjacentPosition),
-  number(ValueRightAdjacentPosition),
-  ValueRightAdjacentPosition == Block,
-  getDownAdjacentPosition(InsertPosition, NumColumns, DownAdjacentPosition),
-  nth0(DownAdjacentPosition, Grid, ValueDownAdjacentPosition),
-  number(ValueDownAdjacentPosition),
-  ValueDownAdjacentPosition == Block,
-  Points is Block * (2 ** 3),
-  clearPositions(Grid, [InsertPosition, UpperAdjacentPosition, RightAdjacentPosition, DownAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, UpperAdjacentPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [RightAdjacentPosition, DownAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, UpperAdjacentPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [upper, right, down], [UpperPos, RightPos, DownPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [UpperPos, RightPos, DownPos], 
+               UpperPos, [RightPos, DownPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 5: Left, right, down match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getLeftAdjacentPosition(InsertPosition, NumColumns, LeftAdjacentPosition),
-  nth0(LeftAdjacentPosition, Grid, ValueLeftAdjacentPosition),
-  number(ValueLeftAdjacentPosition),
-  ValueLeftAdjacentPosition == Block,
-  getRightAdjacentPosition(InsertPosition, NumColumns, RightAdjacentPosition),
-  nth0(RightAdjacentPosition, Grid, ValueRightAdjacentPosition),
-  number(ValueRightAdjacentPosition),
-  ValueRightAdjacentPosition == Block,
-  getDownAdjacentPosition(InsertPosition, NumColumns, DownAdjacentPosition),
-  nth0(DownAdjacentPosition, Grid, ValueDownAdjacentPosition),
-  number(ValueDownAdjacentPosition),
-  ValueDownAdjacentPosition == Block,
-  Points is Block * (2 ** 3),
-  clearPositions(Grid, [InsertPosition, LeftAdjacentPosition, RightAdjacentPosition, DownAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, InsertPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [LeftAdjacentPosition, RightAdjacentPosition, DownAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, InsertPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [left, right, down], [LeftPos, RightPos, DownPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [LeftPos, RightPos, DownPos], 
+               InsertPosition, [LeftPos, RightPos, DownPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 6: Up, left match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getUpperAdjacentPosition(InsertPosition, NumColumns, UpperAdjacentPosition),
-  nth0(UpperAdjacentPosition, Grid, ValueUpperAdjacentPosition),
-  number(ValueUpperAdjacentPosition),
-  ValueUpperAdjacentPosition == Block,
-  getLeftAdjacentPosition(InsertPosition, NumColumns, LeftAdjacentPosition),
-  nth0(LeftAdjacentPosition, Grid, ValueLeftAdjacentPosition),
-  number(ValueLeftAdjacentPosition),
-  ValueLeftAdjacentPosition == Block,
-  Points is Block * (2 ** 2),
-  clearPositions(Grid, [InsertPosition, UpperAdjacentPosition, LeftAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, UpperAdjacentPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [LeftAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, UpperAdjacentPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [upper, left], [UpperPos, LeftPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [UpperPos, LeftPos], 
+               UpperPos, [LeftPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 7: Up, right match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getUpperAdjacentPosition(InsertPosition, NumColumns, UpperAdjacentPosition),
-  nth0(UpperAdjacentPosition, Grid, ValueUpperAdjacentPosition),
-  number(ValueUpperAdjacentPosition),
-  ValueUpperAdjacentPosition == Block,
-  getRightAdjacentPosition(InsertPosition, NumColumns, RightAdjacentPosition),
-  nth0(RightAdjacentPosition, Grid, ValueRightAdjacentPosition),
-  number(ValueRightAdjacentPosition),
-  ValueRightAdjacentPosition == Block,
-  Points is Block * (2 ** 2),
-  clearPositions(Grid, [InsertPosition, UpperAdjacentPosition, RightAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, UpperAdjacentPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [RightAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, UpperAdjacentPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [upper, right], [UpperPos, RightPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [UpperPos, RightPos], 
+               UpperPos, [RightPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 8: Up, down match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getUpperAdjacentPosition(InsertPosition, NumColumns, UpperAdjacentPosition),
-  nth0(UpperAdjacentPosition, Grid, ValueUpperAdjacentPosition),
-  number(ValueUpperAdjacentPosition),
-  ValueUpperAdjacentPosition == Block,
-  getDownAdjacentPosition(InsertPosition, NumColumns, DownAdjacentPosition),
-  nth0(DownAdjacentPosition, Grid, ValueDownAdjacentPosition),
-  number(ValueDownAdjacentPosition),
-  ValueDownAdjacentPosition == Block,
-  Points is Block * (2 ** 2),
-  clearPositions(Grid, [InsertPosition, UpperAdjacentPosition, DownAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, UpperAdjacentPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [DownAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, UpperAdjacentPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [upper, down], [UpperPos, DownPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [UpperPos, DownPos], 
+               UpperPos, [DownPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 9: Left, right match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getLeftAdjacentPosition(InsertPosition, NumColumns, LeftAdjacentPosition),
-  nth0(LeftAdjacentPosition, Grid, ValueLeftAdjacentPosition),
-  number(ValueLeftAdjacentPosition),
-  ValueLeftAdjacentPosition == Block,
-  getRightAdjacentPosition(InsertPosition, NumColumns, RightAdjacentPosition),
-  nth0(RightAdjacentPosition, Grid, ValueRightAdjacentPosition),
-  number(ValueRightAdjacentPosition),
-  ValueRightAdjacentPosition == Block,
-  Points is Block * (2 ** 2),
-  clearPositions(Grid, [InsertPosition, LeftAdjacentPosition, RightAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, InsertPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [LeftAdjacentPosition, RightAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, InsertPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [left, right], [LeftPos, RightPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [LeftPos, RightPos], 
+               InsertPosition, [LeftPos, RightPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 10: Left, down match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getLeftAdjacentPosition(InsertPosition, NumColumns, LeftAdjacentPosition),
-  nth0(LeftAdjacentPosition, Grid, ValueLeftAdjacentPosition),
-  number(ValueLeftAdjacentPosition),
-  ValueLeftAdjacentPosition == Block,
-  getDownAdjacentPosition(InsertPosition, NumColumns, DownAdjacentPosition),
-  nth0(DownAdjacentPosition, Grid, ValueDownAdjacentPosition),
-  number(ValueDownAdjacentPosition),
-  ValueDownAdjacentPosition == Block,
-  Points is Block * (2 ** 2),
-  clearPositions(Grid, [InsertPosition, LeftAdjacentPosition, DownAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, InsertPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [LeftAdjacentPosition, DownAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, InsertPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [left, down], [LeftPos, DownPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [LeftPos, DownPos], 
+               InsertPosition, [LeftPos, DownPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 11: Right, down match Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getRightAdjacentPosition(InsertPosition, NumColumns, RightAdjacentPosition),
-  nth0(RightAdjacentPosition, Grid, ValueRightAdjacentPosition),
-  number(ValueRightAdjacentPosition),
-  ValueRightAdjacentPosition == Block,
-  getDownAdjacentPosition(InsertPosition, NumColumns, DownAdjacentPosition),
-  nth0(DownAdjacentPosition, Grid, ValueDownAdjacentPosition),
-  number(ValueDownAdjacentPosition),
-  ValueDownAdjacentPosition == Block,
-  Points is Block * (2 ** 2),
-  clearPositions(Grid, [InsertPosition, RightAdjacentPosition, DownAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, InsertPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [RightAdjacentPosition, DownAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, InsertPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, 
+                 [right, down], [RightPos, DownPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [RightPos, DownPos], 
+               InsertPosition, [RightPos, DownPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 12: Only up matches Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getUpperAdjacentPosition(InsertPosition, NumColumns, UpperAdjacentPosition),
-  nth0(UpperAdjacentPosition, Grid, ValueUpperAdjacentPosition),
-  number(ValueUpperAdjacentPosition),
-  ValueUpperAdjacentPosition == Block,
-  Points is Block * (2 ** 1),
-  clearPositions(Grid, [InsertPosition, UpperAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, UpperAdjacentPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  immediateCollisions(GridAfterInsert, NumColumns, UpperAdjacentPosition, Points, UpdatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, [upper], [UpperPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [UpperPos], 
+               UpperPos, [], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 13: Only left matches Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getLeftAdjacentPosition(InsertPosition, NumColumns, LeftAdjacentPosition),
-  nth0(LeftAdjacentPosition, Grid, ValueLeftAdjacentPosition),
-  number(ValueLeftAdjacentPosition),
-  ValueLeftAdjacentPosition == Block,
-  Points is Block * (2 ** 1),
-  clearPositions(Grid, [InsertPosition, LeftAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, InsertPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [LeftAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, InsertPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, [left], [LeftPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [LeftPos], 
+               InsertPosition, [LeftPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 14: Only right matches Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getRightAdjacentPosition(InsertPosition, NumColumns, RightAdjacentPosition),
-  nth0(RightAdjacentPosition, Grid, ValueRightAdjacentPosition),
-  number(ValueRightAdjacentPosition),
-  ValueRightAdjacentPosition == Block,
-  Points is Block * (2 ** 1),
-  clearPositions(Grid, [InsertPosition, RightAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, InsertPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [RightAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, InsertPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, [right], [RightPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [RightPos], 
+               InsertPosition, [RightPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 15: Only down matches Block
-immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions) :-
-  getDownAdjacentPosition(InsertPosition, NumColumns, DownAdjacentPosition),
-  nth0(DownAdjacentPosition, Grid, ValueDownAdjacentPosition),
-  number(ValueDownAdjacentPosition),
-  ValueDownAdjacentPosition == Block,
-  Points is Block * (2 ** 1),
-  clearPositions(Grid, [InsertPosition, DownAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, InsertPosition, Points, GridAfterInsert),
-  buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
-  append(AccumalatedBlocksToApplyGravity, [DownAdjacentPosition], UpdatedBlocksToApplyGravity),
-  immediateCollisions(GridAfterInsert, NumColumns, InsertPosition, Points, UpdatedEffects, FinalEffects, UpdatedBlocksToApplyGravity, FinalBlocksToApplyGravity, GridAfterCollisions), !.
+immediateCollisions(Grid, NumColumns, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  checkAdjacents(Grid, NumColumns, InsertPosition, Block, [down], [DownPos]),
+  processMerge(Grid, NumColumns, InsertPosition, Block, [DownPos], 
+               InsertPosition, [DownPos], AccumulatedEffects, FinalEffects, 
+               AccumulatedBlocks, FinalBlocks, GridAfterCollisions), !.
 
 % Case 16: No adjacent positions match Block (base case)
-immediateCollisions(Grid, _, InsertPosition, Block, AccumulatedEffects, FinalEffects, AccumalatedBlocksToApplyGravity, AccumalatedBlocksToApplyGravity, GridAfterInsert) :-
+immediateCollisions(Grid, _, InsertPosition, Block, AccumulatedEffects, FinalEffects, 
+                    AccumulatedBlocks, AccumulatedBlocks, GridAfterInsert) :-
   insertBlockAtPosition(Grid, InsertPosition, Block, GridAfterInsert),
   append(AccumulatedEffects, [effect(GridAfterInsert, [])], FinalEffects), !.
 
@@ -438,11 +293,8 @@ buildEffectPayload(_, Block, [newBlock(Block)]).
 %
 % Calculates points for merging connected blocks.
 % ------------------------------------------------------------------------------
-calculateMergePoints([_], Block, Block) :- !.
-
 calculateMergePoints(ConnectedPositions, Block, Points) :-
-  length(ConnectedPositions, Count),
-  Exponent is Count - 1,
+  length(ConnectedPositions, Exponent),
   Points is Block * (2 ** Exponent).
 
 % ------------------------------------------------------------------------------
@@ -515,7 +367,6 @@ firstBlankSpace(Grid, NumColumns, Position, Res) :-
   NewPos is Position + NumColumns,
   firstBlankSpace(Grid, NumColumns, NewPos, Res).
 
-
 extractCol(_, _, Pos, []) :- Pos >= 35.
 extractCol(Grid, NumColumns, Pos, [Block | Col]) :-
   nth0(Pos, Grid, Block),
@@ -549,7 +400,6 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
   insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
   buildEffectPayload(Grid, Points, Payload),
   append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
-
 
 % Case 4: Left and right match Block (provided)
 adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [LeftAdjacentPosition, RightAdjacentPosition]) :-
@@ -710,3 +560,51 @@ generateBlockOptions(Start, End, []) :-
 generateBlockOptions(Start, End, [Start | Rest]) :-
   Next is Start * 2,
   generateBlockOptions(Next, End, Rest).
+
+% ------------------------------------------------------------------------------
+% checkAdjacents(+Grid: list, +NumColumns: integer, +Position: integer, +Block: number, 
+%                +Directions: list(atom), -Positions: list(integer))
+%
+% Verifica las posiciones adyacentes en las direcciones especificadas (upper, left, right, down)
+% que coinciden con Block. Unifica las posiciones correspondientes en Positions.
+% ------------------------------------------------------------------------------
+checkAdjacents(Grid, NumColumns, Position, Block, Directions, Positions) :-
+  findall(Pos, (
+    member(Dir, Directions),
+    adj_position(Dir, Position, NumColumns, Pos),
+    nth0(Pos, Grid, Value),
+    number(Value),
+    Value = Block
+  ), Positions),
+  length(Directions, Len),
+  length(Positions, Len). % Asegura que todas las direcciones especificadas coincidan
+
+% ------------------------------------------------------------------------------
+% adj_position(+Direction: atom, +Position: integer, +NumColumns: integer, -AdjPos: integer)
+%
+% Obtiene la posición adyacente en la dirección especificada.
+% ------------------------------------------------------------------------------
+adj_position(upper, Position, NumColumns, Up) :- getUpperAdjacentPosition(Position, NumColumns, Up).
+adj_position(left, Position, NumColumns, Left) :- getLeftAdjacentPosition(Position, NumColumns, Left).
+adj_position(right, Position, NumColumns, Right) :- getRightAdjacentPosition(Position, NumColumns, Right).
+adj_position(down, Position, NumColumns, Down) :- getDownAdjacentPosition(Position, NumColumns, Down).
+
+% ------------------------------------------------------------------------------
+% processMerge(+Grid: list, +NumColumns: integer, +InsertPosition: integer, +Block: number, 
+%              +Matches: list(integer), +NewBlockPosition: integer, +GravityBlocks: list(integer),
+%              +AccumulatedEffects: list, -FinalEffects: list, +AccumulatedBlocks: list, 
+%              -FinalBlocks: list, -GridAfterCollisions: list)
+%
+% Procesa la fusión de bloques coincidentes, calcula puntos, limpia posiciones, inserta el nuevo
+% bloque, actualiza efectos y bloques para gravedad, y continúa verificando fusiones.
+% ------------------------------------------------------------------------------
+processMerge(Grid, NumColumns, InsertPosition, Block, Matches, NewBlockPosition, GravityBlocks,
+             AccumulatedEffects, FinalEffects, AccumulatedBlocks, FinalBlocks, GridAfterCollisions) :-
+  calculateMergePoints(Matches, Block, Points),
+  clearPositions(Grid, [InsertPosition | Matches], ClearedGrid),
+  insertBlockAtPosition(ClearedGrid, NewBlockPosition, Points, GridAfterInsert),
+  buildEffectPayload(Grid, Points, Payload),
+  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
+  append(AccumulatedBlocks, GravityBlocks, UpdatedBlocks),
+  immediateCollisions(GridAfterInsert, NumColumns, NewBlockPosition, Points, UpdatedEffects,
+                      FinalEffects, UpdatedBlocks, FinalBlocks, GridAfterCollisions).
