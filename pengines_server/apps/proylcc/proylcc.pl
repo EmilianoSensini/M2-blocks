@@ -115,7 +115,6 @@ shoot(Grid, NumColumns, Column, Block, Effects) :-
   insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid),
   buildEffectPayload(Grid, Block, Payload),
   processMergeEffects(UpdatedGrid, NumColumns, InsertPosition, Block, [effect(UpdatedGrid, Payload)], Effects, _).
-
 % ------------------------------------------------------------------------------
 % insertBlockIntoColumn(+Grid: list, +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -UpdatedGrid: list)
 %
@@ -362,7 +361,53 @@ buildEffectPayload(Grid, Block, [newBlock(Block)]) :-
     Block > Max, !.
 buildEffectPayload(_, _, []).
 
+%-------------------------------------------------------------------------------
+createPayloadEffects(Grid, _, Payload, Grid, PayloadEffects):-
+  Payload = [], 
+  PayloadEffects = [effect(Grid, [])],!.
+createPayloadEffects(Grid, NumColumns, Payload, LastGrid, FinalEffects):-
+  FirstEffect = effect(Grid, Payload),
+  removeSmallestIfNewBlock(Grid, NumColumns, Payload, PayloadEffects),
+  extractLastGridInEffectsList(PayloadEffects, LastGrid),
+  append([FirstEffect], PayloadEffects, FinalEffects).
+%-------------------------------------------------------------------------------
+removeSmallestIfNewBlock(_, _, Payload,[]):-
+  Payload=[],!.
+removeSmallestIfNewBlock(_, _, Payload,[]):-
+  Payload==[newBlock(Number)],
+   member(Number,[2, 4, 8, 16, 32, 64, 128, 256, 512]),!.
+  
+removeSmallestIfNewBlock(Grid, NumColumns, Payload,Effects):-
+  Payload=[newBlock(1024)],
+  removeNumberFromGrid(Grid, NumColumns,2,Effects),!.
 
+removeSmallestIfNewBlock(Grid, NumColumns, Payload,Effects):-
+  Payload=[newBlock(2048)],
+  removeNumberFromGrid(Grid, NumColumns,4,Effects),!.
+
+removeSmallestIfNewBlock(Grid, NumColumns, Payload,Effects):-
+  Payload=[newBlock(4096)],
+  removeNumberFromGrid(Grid, NumColumns,8,Effects),!.
+
+removeSmallestIfNewBlock(_, _, Payload,[]):-
+  Payload=[newBlock(8192)],!.
+
+removeSmallestIfNewBlock(Grid, NumColumns, Payload,Effects):-
+  Payload=[newBlock(number)],
+  removeNumberFromGrid(Grid, NumColumns,8,Effects),!.
+
+removeSmallestIfNewBlock(Grid, NumColumns, Payload,Effects):-
+  Payload=[newBlock(Number)],
+  NumberToRemove is Number // 1024,
+  removeNumberFromGrid(Grid, NumColumns,NumberToRemove,Effects),!.
+%-------------------------------------------------------------------------------
+
+removeNumberFromGrid(Grid, NumColumns, Number, FinalEffects) :-
+  findall(Position, (nth0(Position, Grid, Number), Position < 35), Positions),
+  clearPositions(Grid, Positions, ClearedGrid),
+  filter_unique_columns(Positions, NumColumns,[], UniqueColumns),
+  applyGravityToTheGrid(ClearedGrid, NumColumns, UniqueColumns,[], Effects),
+  append([effect(ClearedGrid, [])],Effects, FinalEffects).
 % ------------------------------------------------------------------------------
 % calculateMergePoints(+ConnectedPositions: list(integer), +Block: number, -Points: number)
 %
@@ -478,9 +523,10 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
   ValueRightAdjacentPosition == Block,
   Points is Block * (2 ** 3),
   clearPositions(Grid, [UpperAdjacentPosition, LeftAdjacentPosition, RightAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
+  insertBlockAtPosition(ClearedGrid, Position, Points, PreliminarGrid),
   buildEffectPayload(Grid, Points, Payload),
-  append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
+  createPayloadEffects(PreliminarGrid, NumColumns, Payload, FinalGrid, PayloadEffects),
+  append(CurrentEffects, PayloadEffects, FinalEffects),!.
 
 % Case 4: Left and right match Block (provided)
 adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [LeftAdjacentPosition, RightAdjacentPosition]) :-
@@ -495,9 +541,10 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
   ValueRightAdjacentPosition == Block,
   Points is Block * (2 ** 2),
   clearPositions(Grid, [LeftAdjacentPosition, RightAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
+  insertBlockAtPosition(ClearedGrid, Position, Points, PreliminarGrid),
   buildEffectPayload(Grid, Points, Payload),
-  append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
+  createPayloadEffects(PreliminarGrid, NumColumns, Payload, FinalGrid, PayloadEffects),
+  append(CurrentEffects, PayloadEffects, FinalEffects),!.
 
 % Case 6: Only left matches Block (provided)
 adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [LeftAdjacentPosition]) :-
@@ -508,9 +555,10 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
   ValueLeftAdjacentPosition == Block,
   Points is Block * (2 ** 1),
   clearPositions(Grid, [LeftAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
+  insertBlockAtPosition(ClearedGrid, Position, Points, PreliminarGrid),
   buildEffectPayload(Grid, Points, Payload),
-  append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
+  createPayloadEffects(PreliminarGrid, NumColumns, Payload, FinalGrid, PayloadEffects),
+  append(CurrentEffects, PayloadEffects, FinalEffects),!.
 
 % Case 7: Only right matches Block (provided)
 adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [RightAdjacentPosition]) :-
@@ -521,9 +569,10 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
   ValueRightAdjacentPosition == Block,
   Points is Block * (2 ** 1),
   clearPositions(Grid, [RightAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
+  insertBlockAtPosition(ClearedGrid, Position, Points, PreliminarGrid),
   buildEffectPayload(Grid, Points, Payload),
-  append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
+  createPayloadEffects(PreliminarGrid, NumColumns, Payload, FinalGrid, PayloadEffects),
+  append(CurrentEffects, PayloadEffects, FinalEffects),!.
 
 % Case 5: Only up matches Block
 adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, FinalGrid, [UpperAdjacentPosition]) :-
@@ -534,9 +583,10 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
   ValueUpperAdjacentPosition == Block,
   Points is Block * (2 ** 1),
   clearPositions(Grid, [UpperAdjacentPosition], ClearedGrid),
-  insertBlockAtPosition(ClearedGrid, Position, Points, FinalGrid),
+  insertBlockAtPosition(ClearedGrid, Position, Points, PreliminarGrid),
   buildEffectPayload(Grid, Points, Payload),
-  append(CurrentEffects, [effect(FinalGrid, Payload)], FinalEffects), !.
+  createPayloadEffects(PreliminarGrid, NumColumns, Payload, FinalGrid, PayloadEffects),
+  append(CurrentEffects, PayloadEffects, FinalEffects),!.
 
 % Case 8: No adjacent matches (provided)
 adjacentCollisions(Grid, _, _, CurrentEffects, CurrentEffects, Grid, []).
@@ -584,10 +634,19 @@ processMerge(Grid, NumColumns, InsertPosition, Block, Matches, NewBlockPosition,
   clearPositions(Grid, [InsertPosition | Matches], ClearedGrid),
   insertBlockAtPosition(ClearedGrid, NewBlockPosition, Points, GridAfterInsert),
   buildEffectPayload(Grid, Points, Payload),
-  append(AccumulatedEffects, [effect(GridAfterInsert, Payload)], UpdatedEffects),
+  createPayloadEffects(GridAfterInsert, NumColumns, Payload, FinalGrid, PayloadEffects),
+  append(AccumulatedEffects, PayloadEffects, UpdatedEffects),
   filter_unique_columns(GravityBlocks, NumColumns, AccumulatedBlocks, UniqueGravityBlocks),
-  immediateCollisions(GridAfterInsert, NumColumns, NewBlockPosition, Points, UpdatedEffects,
+  immediateCollisions(FinalGrid, NumColumns, NewBlockPosition, Points, UpdatedEffects,
                       FinalEffects, UniqueGravityBlocks, FinalBlocks, GridAfterCollisions).
+
+
+% immediateCollisions(+Grid: list, +NumColumns: integer, +InsertPosition: integer, +Block: number, 
+%                    +AccumulatedEffects: list, -FinalEffects: list, 
+%                    +AccumulatedBlocks: list, -FinalBlocks: list, -GridAfterCollisions: list)
+%
+
+
 
 % Helper para obtener la columna de un bloque
 get_column(Position, NumColumns, Column) :-
@@ -631,3 +690,11 @@ filter_unique_columns_start([Block|Rest], NumColumns, SeenColumns, FilteredRest)
   delete(SeenColumns, Column, CleanedSeen),         % elimina duplicados del resto
   append([Column], CleanedSeen, NewSeenColumns),    % agrega nuevo al inicio
   filter_unique_columns_start(Rest, NumColumns, NewSeenColumns, FilteredRest), !.
+
+
+% Extracts the grid from the last effect in the effect list. Returns an empty listif the effect list is empty.
+% ------------------------------------------------------------------------------
+extractLastGridInEffectsList([], []):-!.
+extractLastGridInEffectsList([effect(Grid, _) | []], Grid):-!.
+extractLastGridInEffectsList([effect(_, _) | Rest], LastGrid) :- 
+  extractLastGridInEffectsList(Rest, LastGrid), !.
