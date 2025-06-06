@@ -42,7 +42,7 @@ randomBlock(Grid, Block) :-
 % ------------------------------------------------------------------------------
 shoot(Grid, NumColumns, Column, Block, Effects) :-
   insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid),
-  buildEffectPayload(UpdatedGrid, Block, Payload),
+  buildEffectPayload(Grid, Block, Payload),
   processMergeEffects(UpdatedGrid, NumColumns, InsertPosition, Block, [effect(UpdatedGrid, Payload)], Effects, _).
 
 % ------------------------------------------------------------------------------
@@ -283,9 +283,14 @@ insertBlockAtPosition(Grid, Position, NewElement, UpdatedGrid) :-
 %
 % Constructs the payload for an effect.
 % ------------------------------------------------------------------------------
-buildEffectPayload(Grid, Block, []) :- 
-  member(Block, Grid), !.
-buildEffectPayload(_, Block, [newBlock(Block)]).
+buildEffectPayload(Grid, Block, [newBlock(Block)]) :-
+    include(number, Grid, Numbers),
+    Numbers \= [],
+    \+ member(Block, Numbers),
+    max_list(Numbers, Max),
+    Block > Max, !.
+buildEffectPayload(_, _, []).
+
 
 % ------------------------------------------------------------------------------
 % calculateMergePoints(+ConnectedPositions: list(integer), +Block: number, -Points: number)
