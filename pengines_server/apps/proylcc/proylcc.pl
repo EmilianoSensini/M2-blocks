@@ -112,9 +112,14 @@ generateBlockOptions(Start, End, [Start | Rest]) :-
 % gravity effects.
 % ------------------------------------------------------------------------------
 shoot(Grid, NumColumns, Column, Block, Effects) :-
-  insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid),
+  insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid),!,
   buildEffectPayload(Grid, Block, Payload),
   processMergeEffects(UpdatedGrid, NumColumns, InsertPosition, Block, [effect(UpdatedGrid, Payload)], Effects, _).
+
+shoot(Grid, NumColumns, Column, Block, Effects) :-
+  insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBlock, UpdatedGrid),
+  buildEffectPayload(UpdatedGrid, NewBlock, Payload),
+  processMergeEffects(UpdatedGrid, NumColumns, InsertPosition, NewBlock, [effect(UpdatedGrid, Payload)], Effects, _).
 % ------------------------------------------------------------------------------
 % insertBlockIntoColumn(+Grid: list, +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -UpdatedGrid: list)
 %
@@ -126,6 +131,18 @@ insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGr
   getAvailablePosition(Grid, NumColumns, Column, InsertPosition),
   InsertPosition >= 0,
   insertBlockAtPosition(Grid, InsertPosition, Block, UpdatedGrid).
+
+insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBlock, UpdatedGrid):-
+   isFullColumn(Grid, NumColumns, Column),
+  LastPositionInColumn is Column + (6 * NumColumns),
+  nth0(LastPositionInColumn, Grid, Block),
+  InsertPosition is LastPositionInColumn,
+  NewBlock is Block * 2,
+  insertBlockAtPosition(Grid, LastPositionInColumn, NewBlock, UpdatedGrid).
+isFullColumn(Grid, NumColumns, Column):-
+  findall(Position, (between(0, 6, Row), Position is Row * NumColumns + Column, nth0(Position, Grid, Block), Block \= '-'), Positions),
+  length(Positions, Length),
+  Length >= 7.
 
 % ------------------------------------------------------------------------------
 % processMergeEffects(+Grid: list, +NumColumns: integer, +InsertPosition: integer, +Block: number, +AccumulatedEffects: list, -FinalEffects: list)
