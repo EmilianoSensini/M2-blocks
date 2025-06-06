@@ -34,6 +34,77 @@ randomBlock(Grid, Block) :-
   random_member(Block, BlockOptions).
 
 % ------------------------------------------------------------------------------
+% maxNumber(+GridNumbers: list(number), -MaxValue: number)
+%
+% Finds the maximum number in a non-empty list of numbers.
+% ------------------------------------------------------------------------------
+maxNumber([Head | Tail], MaxValue) :- 
+  findMaxNumber(Tail, Head, MaxValue).
+
+% ------------------------------------------------------------------------------
+% findMaxNumber(+Remaining: list(number), +CurrentMax: number, -MaxValue: number)
+%
+% Helper predicate for maxNumber/2.
+% ------------------------------------------------------------------------------
+findMaxNumber([Head | Tail], CurrentMax, MaxValue) :-
+  Head > CurrentMax, !,
+  findMaxNumber(Tail, Head, MaxValue), !.
+
+findMaxNumber([_ | Tail], CurrentMax, MaxValue) :- 
+  findMaxNumber(Tail, CurrentMax, MaxValue), !.
+
+findMaxNumber([], MaxValue, MaxValue).
+
+% ------------------------------------------------------------------------------
+% randomBlockRangeLimits(+GridMax: number, -MinRange: number, -MaxRange: number)
+%
+% Determines the valid range for generating random blocks.
+% ------------------------------------------------------------------------------
+randomBlockRangeLimits(GridMax, 2, 4) :- 
+  member(GridMax, [2, 4, 8]), !.
+randomBlockRangeLimits(16, 2, 8) :- !.
+randomBlockRangeLimits(32, 2, 16) :- !.
+randomBlockRangeLimits(64, 2, 32) :- !.
+randomBlockRangeLimits(GridMax, 2, 64) :- 
+  member(GridMax, [128, 256, 512]), !.
+randomBlockRangeLimits(1024, 4, 128) :- !.
+randomBlockRangeLimits(2048, 8, 256) :- !.
+randomBlockRangeLimits(GridMax, 16, 512) :- 
+  member(GridMax, [4096, 8192]), !.
+
+randomBlockRangeLimits(GridMax, MinRange, MaxRange) :-
+  calculateMaxRangeLimit(GridMax, MaxRange),
+  calculateMinRangeLimit(MaxRange, MinRange).
+
+% ------------------------------------------------------------------------------
+% calculateMaxRangeLimit(+GridMax: number, -MaxRange: number)
+%
+% Calculates the maximum range limit for random block generation.
+% ------------------------------------------------------------------------------
+calculateMaxRangeLimit(GridMax, MaxRange) :- 
+  MaxRange is GridMax // 16.
+
+% ------------------------------------------------------------------------------
+% calculateMinRangeLimit(+MaxRange: number, -MinRange: number)
+%
+% Calculates the minimum range limit for random block generation.
+% ------------------------------------------------------------------------------
+calculateMinRangeLimit(MaxRange, MinRange) :- 
+  MinRange is MaxRange // 32.
+
+% ------------------------------------------------------------------------------
+% generateBlockOptions(+Start: number, +End: number, -BlockOptions: list(number))
+%
+% Generates a list of powers of two from Start to End.
+% ------------------------------------------------------------------------------
+generateBlockOptions(Start, End, []) :- 
+  Start > End, !.
+
+generateBlockOptions(Start, End, [Start | Rest]) :-
+  Next is Start * 2,
+  generateBlockOptions(Next, End, Rest).
+
+% ------------------------------------------------------------------------------
 % shoot(+Grid: list(any), +NumColumns: integer, +Column: integer, +Block: number, -Effects: list)
 %
 % Simulates inserting a block into a specified column of the grid. Returns a list of
@@ -470,76 +541,6 @@ adjacentCollisions(Grid, NumColumns, Position, CurrentEffects, FinalEffects, Fin
 % Case 8: No adjacent matches (provided)
 adjacentCollisions(Grid, _, _, CurrentEffects, CurrentEffects, Grid, []).
 
-% ------------------------------------------------------------------------------
-% maxNumber(+GridNumbers: list(number), -MaxValue: number)
-%
-% Finds the maximum number in a non-empty list of numbers.
-% ------------------------------------------------------------------------------
-maxNumber([Head | Tail], MaxValue) :- 
-  findMaxNumber(Tail, Head, MaxValue).
-
-% ------------------------------------------------------------------------------
-% findMaxNumber(+Remaining: list(number), +CurrentMax: number, -MaxValue: number)
-%
-% Helper predicate for maxNumber/2.
-% ------------------------------------------------------------------------------
-findMaxNumber([Head | Tail], CurrentMax, MaxValue) :-
-  Head > CurrentMax, !,
-  findMaxNumber(Tail, Head, MaxValue), !.
-
-findMaxNumber([_ | Tail], CurrentMax, MaxValue) :- 
-  findMaxNumber(Tail, CurrentMax, MaxValue), !.
-
-findMaxNumber([], MaxValue, MaxValue).
-
-% ------------------------------------------------------------------------------
-% randomBlockRangeLimits(+GridMax: number, -MinRange: number, -MaxRange: number)
-%
-% Determines the valid range for generating random blocks.
-% ------------------------------------------------------------------------------
-randomBlockRangeLimits(GridMax, 2, 4) :- 
-  member(GridMax, [2, 4, 8]), !.
-randomBlockRangeLimits(16, 2, 8) :- !.
-randomBlockRangeLimits(32, 2, 16) :- !.
-randomBlockRangeLimits(64, 2, 32) :- !.
-randomBlockRangeLimits(GridMax, 2, 64) :- 
-  member(GridMax, [128, 256, 512]), !.
-randomBlockRangeLimits(1024, 4, 128) :- !.
-randomBlockRangeLimits(2048, 8, 256) :- !.
-randomBlockRangeLimits(GridMax, 16, 512) :- 
-  member(GridMax, [4096, 8192]), !.
-
-randomBlockRangeLimits(GridMax, MinRange, MaxRange) :-
-  calculateMaxRangeLimit(GridMax, MaxRange),
-  calculateMinRangeLimit(MaxRange, MinRange).
-
-% ------------------------------------------------------------------------------
-% calculateMaxRangeLimit(+GridMax: number, -MaxRange: number)
-%
-% Calculates the maximum range limit for random block generation.
-% ------------------------------------------------------------------------------
-calculateMaxRangeLimit(GridMax, MaxRange) :- 
-  MaxRange is GridMax // 16.
-
-% ------------------------------------------------------------------------------
-% calculateMinRangeLimit(+MaxRange: number, -MinRange: number)
-%
-% Calculates the minimum range limit for random block generation.
-% ------------------------------------------------------------------------------
-calculateMinRangeLimit(MaxRange, MinRange) :- 
-  MinRange is MaxRange // 32.
-
-% ------------------------------------------------------------------------------
-% generateBlockOptions(+Start: number, +End: number, -BlockOptions: list(number))
-%
-% Generates a list of powers of two from Start to End.
-% ------------------------------------------------------------------------------
-generateBlockOptions(Start, End, []) :- 
-  Start > End, !.
-
-generateBlockOptions(Start, End, [Start | Rest]) :-
-  Next is Start * 2,
-  generateBlockOptions(Next, End, Rest).
 
 % ------------------------------------------------------------------------------
 % checkAdjacents(+Grid: list, +NumColumns: integer, +Position: integer, +Block: number, 
