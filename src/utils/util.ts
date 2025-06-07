@@ -1,16 +1,20 @@
-export const numberToColor = (num: number) => {
-  switch (num) {
-    case 2: return "#0083bb";
-    case 4: return "#fc7f40";
-    case 8: return "#e6538a";
-    case 16: return "#058555";
-    case 32: return "#b82bfa";
-    case 64: return "#a24e78";
-    case 128: return "#b9c508";
-    default: return "black";
-  }
-}
+const colors: string[] = [
+  "#ffca28", // 0 - ámbar cálido
+  "#4a90e2", // 1 - azul más opaco
+  "#ff6d00", // 2 - naranja fluorescente brillante
+  "#ff4081", // 3 - rosa brillante
+  "#4caf50", // 4 - verde vivo
+  "#9c27b0", // 5 - violeta energético
+  "#ffeb3b", // 6 - amarillo brillante
+  "#f44336", // 7 - rojo cálido
+  "#ff9800", // 8 - naranja quemado
+];
 
-export const delay = (milliseconds: number) => {
+export const numberToColor = (num: number): string => {
+  const index = Math.floor(Math.log2(num)) % colors.length; // Circularidad con módulo
+  return colors[index];
+};
+
+export const delay = (milliseconds: number): Promise<void> => {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
-}
+};

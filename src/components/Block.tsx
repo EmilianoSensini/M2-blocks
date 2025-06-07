@@ -12,7 +12,7 @@ const Block = ({ value, position }: BlockProps) => {
   const [row, column] = position;
   return (
     <div
-      className="w-full h-full flex items-center justify-center text-white text-xl font-sans rounded-xl"
+      className="font-montserrat w-full h-full flex items-center justify-center text-white text-2xl font-semibold rounded-xl"
       style={{
         backgroundColor: numberToColor(value),
         gridRow: row + 1,
@@ -23,5 +23,6 @@ const Block = ({ value, position }: BlockProps) => {
     </div>
   );
 }
+
 
 export default Block;
