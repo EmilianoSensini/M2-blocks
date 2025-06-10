@@ -116,7 +116,8 @@ shoot(Grid, NumColumns, Column, Block, Effects) :-
   insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid), !,
   buildEffectPayload(Grid, Block, Payload),
   AccumulatedEffects = [effect(UpdatedGrid, Payload)],
-  processMerge(UpdatedGrid, NumColumns, Block, InsertPosition, AccumulatedEffects, Effects).
+  AccumulatedColumnsToApplyGravity = [],
+  processMerge(UpdatedGrid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects).
 
 % ------------------------------------------------------------------------------
 % insertBlockIntoColumn(+Grid: list, +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -UpdatedGrid: list)
@@ -176,22 +177,22 @@ buildEffectPayload(_, _, []).
 
 %-----------------------------------------------------------------------------------------------------------------
 
-processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedEffects, Effects) :-
+processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects) :-
   checkAdjacents(Grid, NumColumns, InsertPosition, Block, AdjacentPositions),
   checkAdjacentsPossibleMerges(Grid, NumColumns, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge),
   calculateMergePoints(PositionsToMerge, Block, Points),
   clearPositions(Grid, PositionsToMerge, ClearedGrid),
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, MergedGrid),
-  append(AccumulatedEffects, [effect(MergedGrid, [])], Effects).
-
-  % CONTINUAR
+  append(AccumulatedEffects, [effect(MergedGrid, [])], InnerEffects),
+  getColumnsToApplyGravity(PositionsToMerge, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
+  applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, InnerEffects, Effects).
 
 %---------------------------------------------------------------------------------------------------------------------
 
 checkAdjacents(Grid, NumColumns, Position, Block, AdjacentPositions) :-
   findall(Pos, (
-    member(Dir, [up, right, left]),
-    adj_position(Dir, Position, NumColumns, Pos),
+    member(Dir, [up, right, left, down]),
+    adj_position(Grid, Dir, Position, NumColumns, Pos),
     nth0(Pos, Grid, Value),
     Value == Block
   ), AdjacentPositions).
@@ -202,14 +203,17 @@ checkAdjacents(Grid, NumColumns, Position, Block, AdjacentPositions) :-
 % Obtiene la posición adyacente en la dirección especificada.
 % ------------------------------------------------------------------------------
 
-adj_position(up, Position, NumColumns, Up) :- 
+adj_position(_, up, Position, NumColumns, Up) :- 
   getUpperAdjacentPosition(Position, NumColumns, Up).
 
-adj_position(left, Position, NumColumns, Left) :- 
+adj_position(_, left, Position, NumColumns, Left) :- 
   getLeftAdjacentPosition(Position, NumColumns, Left).
 
-adj_position(right, Position, NumColumns, Right) :- 
+adj_position(_, right, Position, NumColumns, Right) :- 
   getRightAdjacentPosition(Position, NumColumns, Right).
+
+adj_position(Grid, down, Position, NumColumns, Down) :- 
+  getDownAdjacentPosition(Grid, Position, NumColumns, Down).
 
 % ------------------------------------------------------------------------------
 % getUpperAdjacentPosition(+Position: integer, +NumColumns: integer, -Up: integer)
@@ -243,23 +247,29 @@ getRightAdjacentPosition(Position, NumColumns, Right) :-
 
 %----------------------------------------------------------------------------------------------------------------
 
+getDownAdjacentPosition(Grid, Position, NumColumns, Down) :-
+  length(Grid, L),
+  Down is Position + NumColumns,
+  Down < L.
+
+%----------------------------------------------------------------------------------------------------------------
+
 checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge) :-
   length(AdjacentPositions, AmountOfAdjacentPositions),
-  findall(AdjacentPos-NewAdjacentPositions-NewAmountOfAdjacentPositions, (
+  findall(NewAmountOfAdjacentPositions-NewAdjacentPositions-AdjacentPos, (
     member(AdjacentPos, AdjacentPositions),
     checkAdjacents(UpdatedGrid, NumColumns, AdjacentPos, Block, NewAdjacentPositions),
     length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
-    NewAmountOfAdjacentPositions > AmountOfAdjacentPositions
+    NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
     ), PossibleMergePositions),
-  (
-    PossibleMergePositions == [] ->  
-      MergePosition = InsertPosition,
-      PositionsToMerge = AdjacentPositions  
-    ; 
-    max_member(_-_-Amount, PossibleMergePositions),
-    member(MergePos-PosToMerge-Amount, PossibleMergePositions),
-    MergePosition = MergePos,
-    PositionsToMerge = PosToMerge
+  append([AmountOfAdjacentPositions-AdjacentPositions-InsertPosition], PossibleMergePositions, NewPossibleMergePositions),
+  max_member(Amount-_-MaxAmountPos, NewPossibleMergePositions),
+  (   getUpperAdjacentPosition(MaxAmountPos, NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, NewPossibleMergePositions) ->
+      MergePosition = UpperPosition,
+      PositionsToMerge = PosToMerge
+  ;   member(Amount-PosToMerge-MergePos, NewPossibleMergePositions),
+      MergePosition = MergePos,
+      PositionsToMerge = PosToMerge
   ).
 
 %------------------------------------------------------------------------------------------------------------------
@@ -275,3 +285,86 @@ clearPositions(Grid, [Position | Rest], FinalGrid) :-
 calculateMergePoints(AdjacentPositions, Block, Points) :-
   length(AdjacentPositions, Exponent),
   Points is Block * (2 ** Exponent).
+
+%------------------------------------------------------------------------------------------------------------------
+  
+getColumnsToApplyGravity(PositionsToMerge, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity) :-
+  filterPositionsByColumn(PositionsToMerge, NumColumns, AccumulatedColumnsToApplyGravity, ReversedColumnsToApplyGravity),
+  reverse(ReversedColumnsToApplyGravity, ColumnsToApplyGravity).
+
+%------------------------------------------------------------------------------------------------------------------
+
+filterPositionsByColumn([], _, SeenColumns, SeenColumns).
+
+filterPositionsByColumn([Block | Rest], NumColumns, SeenColumns, FilteredRest) :-
+  get_column(Block, NumColumns, Column),
+  member(Column, SeenColumns), !,
+  filterPositionsByColumn(Rest, NumColumns, SeenColumns, FilteredRest).
+
+filterPositionsByColumn([Block | Rest], NumColumns, SeenColumns, FilteredRest) :-
+  get_column(Block, NumColumns, Column),
+  filterPositionsByColumn(Rest, NumColumns, [Column | SeenColumns], FilteredRest).
+
+%------------------------------------------------------------------------------------------------------------------
+
+get_column(Position, NumColumns, Column) :-
+  Column is Position mod NumColumns.
+
+%------------------------------------------------------------------------------------------------------------------
+
+applyGravity(_, _, [], AccumulatedEffects, AccumulatedEffects).
+
+applyGravity(MergedGrid, NumColumns, [Column | RestOfColumnsToApplyGravity], AccumulatedEffects, FinalEffects) :-
+  moveColumnUpToTheTop(MergedGrid, NumColumns, Column, AccumulatedEffects, FinalEffects).
+
+%------------------------------------------------------------------------------------------------------------------
+
+moveColumnUpToTheTop(Grid, NumColumns, Column, AccumulatedEffects, FinalEffects) :-
+  moveBlocksOfColumnUp(Grid, NumColumns, Column, InnerGrid),
+  append(AccumulatedEffects, [effect(InnerGrid, [])], FinalEffects).
+
+%------------------------------------------------------------------------------------------------------------------
+
+moveBlocksOfColumnUp(Grid, NumColumns, Column, FinalGrid) :-
+  getColumnBlocks(Grid, NumColumns, Column, Blocks),
+  insertBlocks(Grid, NumColumns, Column, Blocks, FinalGrid).
+
+%------------------------------------------------------------------------------------------------------------------
+
+getColumnBlocks(Grid, NumColumns, StartPosition, Blocks) :-
+  extractColumnBlocksRecursive(Grid, NumColumns, StartPosition, [], ReversedBlocks),
+  reverse(ReversedBlocks, Blocks).
+
+%------------------------------------------------------------------------------------------------------------------
+
+extractColumnBlocksRecursive(Grid, _, Position, Acc, Acc) :-
+  length(Grid, L),
+  Position >= L, !.
+
+extractColumnBlocksRecursive(Grid, NumColumns, Position, Acc, Result) :-
+  nth0(Position, Grid, Block),
+  number(Block), !,
+  NewPosition is Position + NumColumns,
+  extractColumnBlocksRecursive(Grid, NumColumns, NewPosition, [Block | Acc], Result).
+
+extractColumnBlocksRecursive(Grid, NumColumns, Position, Acc, Result) :-
+  NewPosition is Position + NumColumns,
+  extractColumnBlocksRecursive(Grid, NumColumns, NewPosition, Acc, Result).
+
+%------------------------------------------------------------------------------------------------------------------
+
+insertBlocks(Grid, _, InsertPosition, _, Grid) :- 
+  length(Grid, L),
+  InsertPosition >= L, !.
+
+insertBlocks(Grid, NumColumns, InsertPosition, [], FinalGrid) :- 
+  insertBlockAtPosition(Grid, InsertPosition, '-', UpdatedGrid), 
+  NewInsertPosition is InsertPosition + NumColumns,
+  insertBlocks(UpdatedGrid, NumColumns, NewInsertPosition, [], FinalGrid), !.
+
+insertBlocks(Grid, NumColumns, InsertPosition, [Block | RestOfBlocks], FinalGrid) :-
+  insertBlockAtPosition(Grid, InsertPosition, Block, UpdatedGrid),
+  NewInsertPosition is InsertPosition + NumColumns,
+  insertBlocks(UpdatedGrid, NumColumns, NewInsertPosition, RestOfBlocks, FinalGrid), !.
+
+%------------------------------------------------------------------------------------------------------------------
