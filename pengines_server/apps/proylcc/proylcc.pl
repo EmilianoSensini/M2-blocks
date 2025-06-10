@@ -191,7 +191,7 @@ processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyG
 
 checkAdjacents(Grid, NumColumns, Position, Block, AdjacentPositions) :-
   findall(Pos, (
-    member(Dir, [up, right, left, down]),
+    member(Dir, [up, left, right, down]),
     adj_position(Grid, Dir, Position, NumColumns, Pos),
     nth0(Pos, Grid, Value),
     Value == Block
@@ -312,20 +312,21 @@ get_column(Position, NumColumns, Column) :-
 
 %------------------------------------------------------------------------------------------------------------------
 
-applyGravity(_, _, [], AccumulatedEffects, AccumulatedEffects).
-
-applyGravity(MergedGrid, NumColumns, [Column | RestOfColumnsToApplyGravity], AccumulatedEffects, FinalEffects) :-
-  moveColumnUpToTheTop(MergedGrid, NumColumns, Column, AccumulatedEffects, FinalEffects).
-
-%------------------------------------------------------------------------------------------------------------------
-
-moveColumnUpToTheTop(Grid, NumColumns, Column, AccumulatedEffects, FinalEffects) :-
-  moveBlocksOfColumnUp(Grid, NumColumns, Column, InnerGrid),
-  append(AccumulatedEffects, [effect(InnerGrid, [])], FinalEffects).
+applyGravity(Grid, NumColumns, ColumnsToApplyGravity, AccumulatedEffects, FinalEffects) :-
+  moveColumnsUp(Grid, NumColumns, ColumnsToApplyGravity, FinalGrid),
+  append(AccumulatedEffects, [effect(FinalGrid, [])], FinalEffects).
 
 %------------------------------------------------------------------------------------------------------------------
 
-moveBlocksOfColumnUp(Grid, NumColumns, Column, FinalGrid) :-
+moveColumnsUp(Grid, _, [], Grid).
+
+moveColumnsUp(Grid, NumColumns, [Column | RestOfColumns], FinalGrid) :-
+  moveColumnUpToTheTop(Grid, NumColumns, Column, InnerGrid), 
+  moveColumnsUp(InnerGrid, NumColumns, RestOfColumns, FinalGrid).
+
+%------------------------------------------------------------------------------------------------------------------
+
+moveColumnUpToTheTop(Grid, NumColumns, Column, FinalGrid) :-
   getColumnBlocks(Grid, NumColumns, Column, Blocks),
   insertBlocks(Grid, NumColumns, Column, Blocks, FinalGrid).
 
