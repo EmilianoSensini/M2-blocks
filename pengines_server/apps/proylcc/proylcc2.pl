@@ -55,13 +55,17 @@ findMaxNumber([], MaxValue, MaxValue).
 
 randomBlockRangeLimits(GridMax, 2, 4) :- 
   member(GridMax, [2, 4, 8]), !.
+
 randomBlockRangeLimits(16, 2, 8) :- !.
 randomBlockRangeLimits(32, 2, 16) :- !.
 randomBlockRangeLimits(64, 2, 32) :- !.
+
 randomBlockRangeLimits(GridMax, 2, 64) :- 
   member(GridMax, [128, 256, 512]), !.
+
 randomBlockRangeLimits(1024, 4, 128) :- !.
 randomBlockRangeLimits(2048, 8, 256) :- !.
+
 randomBlockRangeLimits(GridMax, 16, 512) :- 
   member(GridMax, [4096, 8192]), !.
 
@@ -133,8 +137,9 @@ insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGr
 % Finds the first available (empty, '-') position in the specified column.
 % ------------------------------------------------------------------------------
 
-getAvailablePosition(_, _, CurrentPosition, -1) :- 
-  CurrentPosition >= 35, !.
+getAvailablePosition(Grid, _, CurrentPosition, -1) :- 
+  length(Grid, L),
+  CurrentPosition >= L, !.
 
 getAvailablePosition(Grid, _, CurrentPosition, InsertPosition) :-
   nth0(CurrentPosition, Grid, CurrentBlock),
@@ -154,7 +159,7 @@ getAvailablePosition(Grid, NumColumns, CurrentPosition, InsertPosition) :-
 insertBlockAtPosition(Grid, Position, NewElement, UpdatedGrid) :-
   length(Left, Position),
   append(Left, [_ | Right], Grid),
-  append(Left, [NewElement | Right], UpdatedGrid), !.
+  append(Left, [NewElement | Right], UpdatedGrid).
 
 % ------------------------------------------------------------------------------
 % buildEffectPayload(+Grid: list, +Block: number, -Payload: list)
@@ -173,76 +178,21 @@ buildEffectPayload(_, _, []).
 
 processMerge(UpdatedGrid, NumColumns, Column, Block, InsertPosition, AccumulatedEffects, Effects) :-
   checkAdjacents(UpdatedGrid, NumColumns, InsertPosition, Block, Directions, PossibleAdjacentCollisions),
-  length(PossibleAdjacentCollisions, AmountOfPossibleMerges), 
-  checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-AmountOfPossibleMerges, Block, PossibleAdjacentCollisions, MergePosition).
+  checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-PossibleAdjacentCollisions, Block, MergePosition-PositionsToMerge).
   % CONTINUAR
 
 %---------------------------------------------------------------------------------------------------------------------
 
-checkAdjacents(Grid, NumColumns, Position, Block, [up, right, left], Positions) :-
-  findall(Pos, (
+checkAdjacents(Grid, NumColumns, Position, Block, Directions, Positions) :-
+  findall(Dir-Pos, (
     member(Dir, [up, right, left]),
     adj_position(Dir, Position, NumColumns, Pos),
     nth0(Pos, Grid, Value),
     Value == Block
-  ), Positions),
-  length(Positions, 3), !.
+  ), DirPosPairs),
 
-checkAdjacents(Grid, NumColumns, Position, Block, [up, left], Positions) :-
-  findall(Pos, (
-    member(Dir, [up, left]),
-    adj_position(Dir, Position, NumColumns, Pos),
-    nth0(Pos, Grid, Value),
-    Value == Block
-  ), Positions),
-  length(Positions, 2), !.
-
-checkAdjacents(Grid, NumColumns, Position, Block, [up, right], Positions) :-
-  findall(Pos, (
-    member(Dir, [up, right]),
-    adj_position(Dir, Position, NumColumns, Pos),
-    nth0(Pos, Grid, Value),
-    Value == Block
-  ), Positions),
-  length(Positions, 2), !.
-
-checkAdjacents(Grid, NumColumns, Position, Block, [left, right], Positions) :-
-  findall(Pos, (
-    member(Dir, [left, right]),
-    adj_position(Dir, Position, NumColumns, Pos),
-    nth0(Pos, Grid, Value),
-    Value == Block
-  ), Positions),
-  length(Positions, 2), !.
-
-checkAdjacents(Grid, NumColumns, Position, Block, [up], Positions) :-
-  findall(Pos, (
-    member(Dir, [up]),
-    adj_position(Dir, Position, NumColumns, Pos),
-    nth0(Pos, Grid, Value),
-    Value == Block
-  ), Positions),
-  length(Positions, 1), !.
-
-checkAdjacents(Grid, NumColumns, Position, Block, [left], Positions) :-
-  findall(Pos, (
-    member(Dir, [left]),
-    adj_position(Dir, Position, NumColumns, Pos),
-    nth0(Pos, Grid, Value),
-    Value == Block
-  ), Positions),
-  length(Positions, 1), !.
-
-checkAdjacents(Grid, NumColumns, Position, Block, [right], Positions) :-
-  findall(Pos, (
-    member(Dir, [right]),
-    adj_position(Dir, Position, NumColumns, Pos),
-    nth0(Pos, Grid, Value),
-    Value == Block
-  ), Positions),
-  length(Positions, 1), !.
-
-checkAdjacents(_, _, _, _, [], []).
+  findall(Pos, member(_-Pos, DirPosPairs), Positions),
+  findall(Dir, member(Dir-_, DirPosPairs), Directions).
 
 % ------------------------------------------------------------------------------
 % adj_position(+Direction: atom, +Position: integer, +NumColumns: integer, -AdjPos: integer)
@@ -291,16 +241,22 @@ getRightAdjacentPosition(Position, NumColumns, Right) :-
 
 %----------------------------------------------------------------------------------------------------------------
 
-checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-CurrentAmountOfPossibleMerges, Block, AdjacentPositions, MergePosition).
-  findall(AdjacentPos-AmountOfPossibleMerges, (
+checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge) :-
+  length(AdjacentPositions, AmountOfAdjacentPositions),
+  findall(AdjacentPos-NewAdjacentPositions-NewAmountOfAdjacentPositions, (
     member(AdjacentPos, AdjacentPositions),
-    checkAdjacents(UpdatedGrid, NumColumns, AdjacentPos, Block, Directions, PossibleAdjacentCollisions),
-    length(PossibleAdjacentCollisions, AmountOfPossibleMerges),
-    AmountOfPossibleMerges > CurrentAmountOfPossibleMerges
-    ), PossibleMergePositions).
+    checkAdjacents(UpdatedGrid, NumColumns, AdjacentPos, Block, Directions, NewAdjacentPositions),
+    length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
+    NewAmountOfAdjacentPositions > AmountOfAdjacentPositions
+    ), PossibleMergePositions),
   (
-    PossibleMergePositions == [] -> MergePosition = InsertPosition
+    PossibleMergePositions == [] ->  
+      MergePosition = InsertPosition,
+      PositionsToMerge = AdjacentPositions,
+      AmountOfMerges = AmountOfAdjacentPositions
   ; 
-    max_member(Pos-Amount, _-Amount, PossibleMergePositions),
-    MergePosition = Pos
+    max_member(_-_-Amount, PossibleMergePositions),
+    member(MergePos-PosToMerge-Amount, PossibleMergePositions),
+    MergePosition = MergePos,
+    PositionsToMerge = PosToMerge
   ).
