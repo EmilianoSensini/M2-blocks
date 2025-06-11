@@ -119,6 +119,15 @@ shoot(Grid, NumColumns, Column, Block, Effects) :-
   AccumulatedColumnsToApplyGravity = [],
   processMerge(UpdatedGrid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects).
 
+% An alternative case occurs when the column is full, where the block shot is identical to the last block in the column.
+
+shoot(Grid, NumColumns, Column, Block, Effects) :-
+  insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBlock, UpdatedGrid),
+  buildEffectPayload(UpdatedGrid, NewBlock, Payload),
+  AccumulatedEffects = [effect(UpdatedGrid, Payload)],
+  AccumulatedColumnsToApplyGravity = [],
+  processMerge(UpdatedGrid, NumColumns, NewBlock, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects).
+
 % ------------------------------------------------------------------------------
 % insertBlockIntoColumn(+Grid: list, +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -UpdatedGrid: list)
 %
@@ -174,6 +183,34 @@ buildEffectPayload(Grid, Block, [newBlock(Block)]) :-
   Block > Max, !.
 
 buildEffectPayload(_, _, []).
+
+%----------------------------------------------------------------------------------------------------------------
+% insertBlockIntoFullColumn(+Grid: list, +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -NewBlock: number, -UpdatedGrid: list)
+%
+% Inserts a block into a full column by doubling the last block in that column.
+% If the column is full, it finds the last position in the column, doubles the block, 
+% and inserts the new block at that position. Returns the updated grid.
+%-----------------------------------------------------------------------------------------------------------------
+
+insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBlock, UpdatedGrid):-
+   isFullColumn(Grid, NumColumns, Column),
+  LastPositionInColumn is Column + (6 * NumColumns),
+  nth0(LastPositionInColumn, Grid, Block),
+  InsertPosition is LastPositionInColumn,
+  NewBlock is Block * 2,
+  insertBlockAtPosition(Grid, LastPositionInColumn, NewBlock, UpdatedGrid).
+
+%----------------------------------------------------------------------------------------------------------------
+% isFullColumn(+Grid: list, +NumColumns: integer, +Column: integer)
+%
+% Checks if a column in the grid is full. A column is considered full if it contains
+% at least 7 blocks (not counting empty positions, represented by '-').
+%----------------------------------------------------------------------------------------------------------------
+
+isFullColumn(Grid, NumColumns, Column):-
+  findall(Position, (between(0, 6, Row), Position is Row * NumColumns + Column, nth0(Position, Grid, Block), Block \= '-'), Positions),
+  length(Positions, Length),
+  Length >= 7.
 
 %-----------------------------------------------------------------------------------------------------------------
 
