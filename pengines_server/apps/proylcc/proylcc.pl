@@ -224,7 +224,7 @@ processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyG
   (   PositionsToMerge \== [] ->
       append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
       getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
-      applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, PositionsToApplyGravity, InnerEffects, Effects)
+      applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, [MergePosition], InnerEffects, Effects)
   ;   Effects = InnerEffects
   ).
 
@@ -369,7 +369,7 @@ applyGravity(Grid, NumColumns, ColumnsToApplyGravity, LastMergedPositions, Accum
   moveColumnsUp(Grid, NumColumns, ColumnsToApplyGravity, InnerGrid),
   append(AccumulatedEffects, [effect(InnerGrid, [])], InnerEffects),
   AccumulatedNewColumnsToApplyGravity = [],
-  AccumulatedNewMergedPositions = [],
+  AccumulatedNewMergedPositions = ColumnsToApplyGravity,
   checkCollisions(InnerGrid, InnerGrid, NumColumns, ColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, NewColumnsToApplyGravity, GridAfterMovingColumnsUp, LastMergedPositions, AccumulatedNewMergedPositions, NewMergedPositions),
   append(InnerEffects, [effect(GridAfterMovingColumnsUp, [])], NewAccumulatedEffects),
   applyGravity(GridAfterMovingColumnsUp, NumColumns, NewColumnsToApplyGravity, NewMergedPositions, NewAccumulatedEffects, FinalEffects).
@@ -449,7 +449,7 @@ checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position,
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, NewAccumulatedGrid),
   (   PositionsToMerge \== [] ->
       append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
-      append(AccumulatedNewMergedPositions, PositionsToApplyGravity, InnerMergedPositions),
+      append(AccumulatedNewMergedPositions, [MergePosition], InnerMergedPositions),
       sort(InnerMergedPositions, NewAccumulatedMergedPositions),
       getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
       exclude({CurrentColumnsToApplyGravity}/[X]>>member(X, CurrentColumnsToApplyGravity), ColumnsToApplyGravity, FilteredColumnsToApplyGravity),
