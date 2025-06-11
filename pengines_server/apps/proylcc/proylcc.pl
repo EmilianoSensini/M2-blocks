@@ -26,7 +26,7 @@ randomBlock(Grid, Block) :-
 % ------------------------------------------------------------------------------
 % maxNumber(+GridNumbers: list(number), -MaxValue: number)
 %
-% Finds the maximum number in a non-empty list of numbers.
+% Finds the maximum number in a non-empty list of numbers by calling findMaxNumber/3.
 % ------------------------------------------------------------------------------
 
 maxNumber([Head | Tail], MaxValue) :- 
@@ -35,7 +35,8 @@ maxNumber([Head | Tail], MaxValue) :-
 % ------------------------------------------------------------------------------
 % findMaxNumber(+Remaining: list(number), +CurrentMax: number, -MaxValue: number)
 %
-% Helper predicate for maxNumber/2.
+% Recursively finds the maximum number in a list by comparing each element with the
+% current maximum, updating it if a larger element is found.
 % ------------------------------------------------------------------------------
 
 findMaxNumber([Head | Tail], CurrentMax, MaxValue) :-
@@ -50,7 +51,9 @@ findMaxNumber([], MaxValue, MaxValue).
 % ------------------------------------------------------------------------------
 % randomBlockRangeLimits(+GridMax: number, -MinRange: number, -MaxRange: number)
 %
-% Determines the valid range for generating random blocks.
+% Determines the minimum and maximum range limits for generating random blocks based
+% on the grid's maximum value, using predefined rules for specific maximum values or
+% calculated ranges for others.
 % ------------------------------------------------------------------------------
 
 randomBlockRangeLimits(GridMax, 2, 4) :- 
@@ -76,7 +79,8 @@ randomBlockRangeLimits(GridMax, MinRange, MaxRange) :-
 % ------------------------------------------------------------------------------
 % calculateMaxRangeLimit(+GridMax: number, -MaxRange: number)
 %
-% Calculates the maximum range limit for random block generation.
+% Calculates the maximum range limit for random block generation by dividing the
+% grid's maximum value by 16.
 % ------------------------------------------------------------------------------
 
 calculateMaxRangeLimit(GridMax, MaxRange) :- 
@@ -85,7 +89,8 @@ calculateMaxRangeLimit(GridMax, MaxRange) :-
 % ------------------------------------------------------------------------------
 % calculateMinRangeLimit(+MaxRange: number, -MinRange: number)
 %
-% Calculates the minimum range limit for random block generation.
+% Calculates the minimum range limit for random block generation by dividing the
+% maximum range limit by 32.
 % ------------------------------------------------------------------------------
 
 calculateMinRangeLimit(MaxRange, MinRange) :- 
@@ -94,7 +99,8 @@ calculateMinRangeLimit(MaxRange, MinRange) :-
 % ------------------------------------------------------------------------------
 % generateBlockOptions(+Start: number, +End: number, -BlockOptions: list(number))
 %
-% Generates a list of powers of two from Start to End.
+% Generates a list of powers of two from Start to End, inclusive, to be used as
+% possible block values for random selection.
 % ------------------------------------------------------------------------------
 
 generateBlockOptions(Start, End, []) :- 
@@ -107,9 +113,9 @@ generateBlockOptions(Start, End, [Start | Rest]) :-
 % ------------------------------------------------------------------------------
 % shoot(+Grid: list(number), +NumColumns: integer, +Column: integer, +Block: number, -Effects: list)
 %
-% Simulates inserting a block into a specified column of the grid. Returns a list of
-% effects describing the grid state after insertion and any subsequent merges or
-% gravity effects.
+% Simulates inserting a block into a specified column of the grid, handling insertion
+% and subsequent merges or gravity effects. Returns a list of effects describing the
+% grid state after each operation.
 % ------------------------------------------------------------------------------
 
 shoot(Grid, NumColumns, Column, Block, Effects) :-
@@ -129,11 +135,10 @@ shoot(Grid, NumColumns, Column, Block, Effects) :-
   processMerge(UpdatedGrid, NumColumns, NewBlock, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects).
 
 % ------------------------------------------------------------------------------
-% insertBlockIntoColumn(+Grid: list, +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -UpdatedGrid: list)
+% insertBlockIntoColumn(+Grid: list(number), +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -UpdatedGrid: list(number))
 %
-% Inserts a block into the first available position in the specified column. Returns
-% the position where the block was inserted and the updated grid. Fails if no position
-% is available.
+% Inserts a block into the first available position in the specified column, returning
+% the insertion position and the updated grid. Fails if the column is full.
 % ------------------------------------------------------------------------------
 
 insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid) :-
@@ -144,7 +149,8 @@ insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGr
 % ------------------------------------------------------------------------------
 % getAvailablePosition(+Grid: list(number), +NumColumns: integer, +CurrentPosition: integer, -InsertPosition: integer)
 %
-% Finds the first available (empty, '-') position in the specified column.
+% Finds the first empty position ('-') in the specified column, returning its index.
+% Returns -1 if no empty position is found (i.e., the column is full).
 % ------------------------------------------------------------------------------
 
 getAvailablePosition(Grid, _, CurrentPosition, -1) :- 
@@ -161,9 +167,10 @@ getAvailablePosition(Grid, NumColumns, CurrentPosition, InsertPosition) :-
   getAvailablePosition(Grid, NumColumns, NextPosition, InsertPosition).
 
 % ------------------------------------------------------------------------------
-% insertBlockAtPosition(+Grid: list, +Position: integer, +NewElement: any, -UpdatedGrid: list)
+% insertBlockAtPosition(+Grid: list(number), +Position: integer, +NewElement: any, -UpdatedGrid: list(number))
 %
-% Inserts NewElement at the specified Position in the grid.
+% Inserts a new element at the specified position in the grid, replacing the existing
+% element and returning the updated grid.
 % ------------------------------------------------------------------------------
 
 insertBlockAtPosition(Grid, Position, NewElement, UpdatedGrid) :-
@@ -172,9 +179,10 @@ insertBlockAtPosition(Grid, Position, NewElement, UpdatedGrid) :-
   append(Left, [NewElement | Right], UpdatedGrid).
 
 % ------------------------------------------------------------------------------
-% buildEffectPayload(+Grid: list, +Block: number, -Payload: list)
+% buildEffectPayload(+Grid: list(number), +Block: number, -Payload: list)
 %
-% Constructs the payload for an effect.
+% Constructs a payload for an effect, including the new block if it is greater than
+% the current maximum value in the grid; otherwise, returns an empty payload.
 % ------------------------------------------------------------------------------
 
 buildEffectPayload(Grid, Block, [newBlock(Block)]) :-
@@ -184,13 +192,13 @@ buildEffectPayload(Grid, Block, [newBlock(Block)]) :-
 
 buildEffectPayload(_, _, []).
 
-%----------------------------------------------------------------------------------------------------------------
-% insertBlockIntoFullColumn(+Grid: list, +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -NewBlock: number, -UpdatedGrid: list)
+% ------------------------------------------------------------------------------
+% insertBlockIntoFullColumn(+Grid: list(number), +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -NewBlock: number, -UpdatedGrid: list(number))
 %
-% Inserts a block into a full column by doubling the last block in that column.
-% If the column is full, it finds the last position in the column, doubles the block, 
-% and inserts the new block at that position. Returns the updated grid.
-%-----------------------------------------------------------------------------------------------------------------
+% Inserts a block into a full column by doubling the last block in that column if it
+% matches the input block. Returns the insertion position, the new block value, and
+% the updated grid.
+% ------------------------------------------------------------------------------
 
 insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBlock, UpdatedGrid):-
   isFullColumn(Grid, NumColumns, Column),
@@ -200,19 +208,25 @@ insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBl
   NewBlock is Block * 2,
   insertBlockAtPosition(Grid, LastPositionInColumn, NewBlock, UpdatedGrid).
 
-%----------------------------------------------------------------------------------------------------------------
-% isFullColumn(+Grid: list, +NumColumns: integer, +Column: integer)
+% ------------------------------------------------------------------------------
+% isFullColumn(+Grid: list(number), +NumColumns: integer, +Column: integer)
 %
-% Checks if a column in the grid is full. A column is considered full if it contains
-% at least 7 blocks (not counting empty positions, represented by '-').
-%----------------------------------------------------------------------------------------------------------------
+% Checks if a column is full by verifying if it contains at least 7 non-empty blocks.
+% Returns true if the column is full, false otherwise.
+% ------------------------------------------------------------------------------
 
 isFullColumn(Grid, NumColumns, Column):-
   findall(Position, (between(0, 6, Row), Position is Row * NumColumns + Column, nth0(Position, Grid, Block), Block \= '-'), Positions),
   length(Positions, Length),
   Length >= 7.
 
-%-----------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% processMerge(+Grid: list(number), +NumColumns: integer, +Block: number, +InsertPosition: integer, +AccumulatedColumnsToApplyGravity: list(number), +AccumulatedEffects: list, -Effects: list)
+%
+% Processes merges of adjacent blocks with the same value after insertion, updates
+% the grid, calculates merge points, and applies gravity to affected columns. Returns
+% the list of effects describing the grid state after each operation.
+% ------------------------------------------------------------------------------
 
 processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects) :-
   LastMergedPositions = [],
@@ -228,13 +242,23 @@ processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyG
   ;   Effects = InnerEffects
   ).
 
-%---------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% getMergePosition(+Grid: list(number), +NumColumns: integer, +InsertPosition: integer, +Block: number, +LastMergedPositions: list(number), -MergePosition-PositionsToMerge: pair)
+%
+% Identifies the position to merge blocks and the list of adjacent positions with the
+% same block value, prioritizing merges based on adjacency count and position.
+% ------------------------------------------------------------------------------
 
 getMergePosition(Grid, NumColumns, InsertPosition, Block, LastMergedPositions, MergePosition-PositionsToMerge) :-
   checkAdjacents(Grid, NumColumns, InsertPosition, Block, AdjacentPositions),
   checkAdjacentsPossibleMerges(Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastMergedPositions, MergePosition-PositionsToMerge).
 
-%---------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% checkAdjacents(+Grid: list(number), +NumColumns: integer, +Position: integer, +Block: number, -AdjacentPositions: list(number))
+%
+% Finds all adjacent positions (up, left, right, down) containing the same block value
+% as the specified block at the given position.
+% ------------------------------------------------------------------------------
 
 checkAdjacents(Grid, NumColumns, Position, Block, AdjacentPositions) :-
   findall(Pos, (
@@ -245,9 +269,10 @@ checkAdjacents(Grid, NumColumns, Position, Block, AdjacentPositions) :-
   ), AdjacentPositions).
 
 % ------------------------------------------------------------------------------
-% adj_position(+Direction: atom, +Position: integer, +NumColumns: integer, -AdjPos: integer)
+% adj_position(+Grid: list(number), +Direction: atom, +Position: integer, +NumColumns: integer, -AdjPos: integer)
 %
-% Obtiene la posición adyacente en la dirección especificada.
+% Calculates the adjacent position in the specified direction (up, left, right, down)
+% from the given position, ensuring the position is valid within the grid.
 % ------------------------------------------------------------------------------
 
 adj_position(_, up, Position, NumColumns, Up) :- 
@@ -265,7 +290,8 @@ adj_position(Grid, down, Position, NumColumns, Down) :-
 % ------------------------------------------------------------------------------
 % getUpperAdjacentPosition(+Position: integer, +NumColumns: integer, -Up: integer)
 %
-% Returns the position directly above the given Position in the same column.
+% Calculates the position directly above the given position in the same column,
+% ensuring it is within the grid bounds.
 % ------------------------------------------------------------------------------
 
 getUpperAdjacentPosition(Position, NumColumns, Up) :-
@@ -275,7 +301,8 @@ getUpperAdjacentPosition(Position, NumColumns, Up) :-
 % ------------------------------------------------------------------------------
 % getLeftAdjacentPosition(+Position: integer, +NumColumns: integer, -Left: integer)
 %
-% Returns the position to the left of the given Position, if not at the left edge.
+% Calculates the position to the left of the given position, ensuring it is not at
+% the left edge of the grid.
 % ------------------------------------------------------------------------------
 
 getLeftAdjacentPosition(Position, NumColumns, Left) :-
@@ -285,21 +312,34 @@ getLeftAdjacentPosition(Position, NumColumns, Left) :-
 % ------------------------------------------------------------------------------
 % getRightAdjacentPosition(+Position: integer, +NumColumns: integer, -Right: integer)
 %
-% Returns the position to the right of the given Position, if not at the right edge.
+% Calculates the position to the right of the given position, ensuring it is not at
+% the right edge of the grid.
 % ------------------------------------------------------------------------------
 
 getRightAdjacentPosition(Position, NumColumns, Right) :-
   (Position + 1) mod NumColumns =\= 0,
   Right is Position + 1.
 
-%----------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% getDownAdjacentPosition(+Grid: list(number), +Position: integer, +NumColumns: integer, -Down: integer)
+%
+% Calculates the position directly below the given position in the same column,
+% ensuring it is within the grid bounds.
+% ------------------------------------------------------------------------------
 
 getDownAdjacentPosition(Grid, Position, NumColumns, Down) :-
   length(Grid, L),
   Down is Position + NumColumns,
   Down < L.
 
-%----------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% checkAdjacentsPossibleMerges(+Grid: list(number), +NumColumns: integer, +InsertPosition-AdjacentPositions: pair, +Block: number, +LastMergedPositions: list(number), -MergePosition-PositionsToMerge: pair)
+%
+% Evaluates possible merge positions by comparing the number of adjacent blocks.
+% Prioritizes the position with the most adjacent blocks. If multiple positions have
+% the same number of adjacent blocks, prioritizes: (1) the upper position if available,
+% (2) the last updated position, or (3) the current insertion position.
+% ------------------------------------------------------------------------------
 
 checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-AdjacentPositions, Block, LastMergedPositions, MergePosition-PositionsToMerge) :-
   length(AdjacentPositions, AmountOfAdjacentPositions),
@@ -323,7 +363,12 @@ checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-AdjacentPos
       )
   ).
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% clearPositions(+Grid: list(number), +Positions: list(number), -ClearedGrid: list(number))
+%
+% Clears the specified positions in the grid by setting them to '-', resulting in an
+% updated grid.
+% ------------------------------------------------------------------------------
 
 clearPositions(Grid, [], Grid).
 
@@ -331,18 +376,33 @@ clearPositions(Grid, [Position | Rest], FinalGrid) :-
   insertBlockAtPosition(Grid, Position, '-', TempGrid),
   clearPositions(TempGrid, Rest, FinalGrid).
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% calculateMergePoints(+AdjacentPositions: list(number), +Block: number, -Points: number)
+%
+% Calculates the points resulting from a merge by multiplying the block value by 2
+% raised to the power of the number of adjacent positions.
+% ------------------------------------------------------------------------------
 
 calculateMergePoints(AdjacentPositions, Block, Points) :-
   length(AdjacentPositions, Exponent),
   Points is Block * (2 ** Exponent).
 
-%------------------------------------------------------------------------------------------------------------------
-  
+% ------------------------------------------------------------------------------
+% getColumnsToApplyGravity(+PositionsToMerge: list(number), +NumColumns: integer, +AccumulatedColumnsToApplyGravity: list(number), -ColumnsToApplyGravity: list(number))
+%
+% Determines the columns affected by a merge that require gravity to be applied,
+% filtering out duplicates and previously processed columns.
+% ------------------------------------------------------------------------------
+
 getColumnsToApplyGravity(PositionsToMerge, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity) :-
   filterPositionsByColumn(PositionsToMerge, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity).
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% filterPositionsByColumn(+Positions: list(number), +NumColumns: integer, +SeenColumns: list(number), -FilteredColumns: list(number))
+%
+% Filters positions by their column index, ensuring each column is included only once
+% in the list of columns to apply gravity.
+% ------------------------------------------------------------------------------
 
 filterPositionsByColumn([], _, SeenColumns, SeenColumns).
 
@@ -356,12 +416,21 @@ filterPositionsByColumn([Block | Rest], NumColumns, SeenColumns, FilteredRest) :
   append(SeenColumns, [Column], NewSeenColumns),
   filterPositionsByColumn(Rest, NumColumns, NewSeenColumns, FilteredRest).
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% get_column(+Position: integer, +NumColumns: integer, -Column: integer)
+%
+% Calculates the column index of a given position in the grid using modulo operation.
+% -----------------------------------------------------------------------------
 
 get_column(Position, NumColumns, Column) :-
   Column is Position mod NumColumns.
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% applyGravity(+Grid: list(number), +NumColumns: integer, +ColumnsToApplyGravity: list(number), +LastMergedPositions: list(number), +AccumulatedEffects: list, -FinalEffects: list)
+%
+% Applies gravity to the specified columns by moving blocks upward, updates the grid,
+% and checks for new collisions, accumulating effects for each operation.
+% ------------------------------------------------------------------------------
 
 applyGravity(_, _, [], _, AccumulatedEffects, AccumulatedEffects).
 
@@ -374,7 +443,12 @@ applyGravity(Grid, NumColumns, ColumnsToApplyGravity, LastMergedPositions, Accum
   append(InnerEffects, [effect(GridAfterMovingColumnsUp, [])], NewAccumulatedEffects),
   applyGravity(GridAfterMovingColumnsUp, NumColumns, NewColumnsToApplyGravity, NewUpdatedPositions, NewAccumulatedEffects, FinalEffects).
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% moveColumnsUp(+Grid: list(number), +NumColumns: integer, +ColumnsToMoveUp: list(number), -FinalGrid: list(number))
+%
+% Moves all blocks in the specified columns upward to fill empty spaces, processing
+% each column individually and updating the grid.
+% ------------------------------------------------------------------------------
 
 moveColumnsUp(Grid, _, [], Grid).
 
@@ -382,19 +456,34 @@ moveColumnsUp(Grid, NumColumns, [ColumnToMoveUp | RestOfColumnsToMoveUp], FinalG
   moveColumnUpToTheTop(Grid, NumColumns, ColumnToMoveUp, InnerGrid), 
   moveColumnsUp(InnerGrid, NumColumns, RestOfColumnsToMoveUp, FinalGrid).
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% moveColumnUpToTheTop(+Grid: list(number), +NumColumns: integer, +Column: integer, -FinalGrid: list(number))
+%
+% Moves all blocks in a single column upward, filling empty spaces at the bottom with
+% '-', resulting in an updated grid.
+% ------------------------------------------------------------------------------
 
 moveColumnUpToTheTop(Grid, NumColumns, Column, FinalGrid) :-
   getColumnBlocks(Grid, NumColumns, Column, Blocks),
   insertBlocks(Grid, NumColumns, Column, Blocks, FinalGrid).
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% getColumnBlocks(+Grid: list(number), +NumColumns: integer, +StartPosition: integer, -Blocks: list(number))
+%
+% Extracts all non-empty blocks from a specified column, preserving their order for
+% reinsertion at the top of the column.
+% ------------------------------------------------------------------------------
 
 getColumnBlocks(Grid, NumColumns, StartPosition, Blocks) :-
   extractColumnBlocksRecursive(Grid, NumColumns, StartPosition, [], ReversedBlocks),
   reverse(ReversedBlocks, Blocks).
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% extractColumnBlocksRecursive(+Grid: list(number), +NumColumns: integer, +Position: integer, +Acc: list(number), -Result: list(number))
+%
+% Recursively extracts non-empty blocks from a column, accumulating them in reverse
+% order for later reversal.
+% ------------------------------------------------------------------------------
 
 extractColumnBlocksRecursive(Grid, _, Position, Acc, Acc) :-
   length(Grid, L),
@@ -410,7 +499,12 @@ extractColumnBlocksRecursive(Grid, NumColumns, Position, Acc, Result) :-
   NewPosition is Position + NumColumns,
   extractColumnBlocksRecursive(Grid, NumColumns, NewPosition, Acc, Result).
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% insertBlocks(+Grid: list(number), +NumColumns: integer, +InsertPosition: integer, +Blocks: list(number), -FinalGrid: list(number))
+%
+% Inserts a list of blocks into a column starting at the specified position, filling
+% remaining positions with '-' if necessary.
+% ------------------------------------------------------------------------------
 
 insertBlocks(Grid, _, InsertPosition, _, Grid) :- 
   length(Grid, L),
@@ -426,7 +520,12 @@ insertBlocks(Grid, NumColumns, InsertPosition, [Block | RestOfBlocks], FinalGrid
   NewInsertPosition is InsertPosition + NumColumns,
   insertBlocks(UpdatedGrid, NumColumns, NewInsertPosition, RestOfBlocks, FinalGrid), !.
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% checkCollisions(+OriginalGrid: list(number), +AccumulatedGrid: list(number), +NumColumns: integer, +ColumnsToApplyGravity: list(number), +AccumulatedNewColumnsToApplyGravity: list(number), -FinalNewColumnsToApplyGravity: list(number), -FinalGrid: list(number), +LastMergedPositions: list(number), +AccumulatedUpdatedPositions: list(number), -NewUpdatedPositions: list(number))
+%
+% Checks for collisions in the specified columns, processing merges and updating the
+% grid and affected columns for further gravity application.
+% ------------------------------------------------------------------------------
 
 checkCollisions(_, AccumulatedGrid, _, [], AccumulatedNewColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, AccumulatedGrid, _, AccumulatedUpdatedPositions, AccumulatedUpdatedPositions).
 
@@ -434,7 +533,12 @@ checkCollisions(OriginalGrid, AccumulatedGrid, NumColumns, [ColumnToApplyGravity
   checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, ColumnToApplyGravity, RestOfColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, InnerNewColumnsToApplyGravity, InnerGrid, LastMergedPositions, AccumulatedUpdatedPositions, InnerUpdatedPositions),
   checkCollisions(OriginalGrid, InnerGrid, NumColumns, RestOfColumnsToApplyGravity, InnerNewColumnsToApplyGravity, FinalNewColumnsToApplyGravity, FinalGrid, LastMergedPositions, InnerUpdatedPositions, NewUpdatedPositions).
 
-%------------------------------------------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------
+% checkColumnBlocksCollisions(+OriginalGrid: list(number), +AccumulatedGrid: list(number), +NumColumns: integer, +Position: integer, +CurrentColumnsToApplyGravity: list(number), +AccumulatedColumnsToApplyGravity: list(number), -NewColumnsToApplyGravity: list(number), -FinalGrid: list(number), +LastMergedPositions: list(number), +AccumulatedUpdatedPositions: list(number), -NewUpdatedPositions: list(number))
+%
+% Checks for collisions in a single column, processing merges for blocks with the
+% same value, updating the grid, and accumulating new columns and positions affected.
+% ------------------------------------------------------------------------------
 
 checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, _, Position, _, AccumulatedColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, AccumulatedGrid, _, AccumulatedUpdatedPositions, AccumulatedUpdatedPositions) :-
   length(OriginalGrid, L),
