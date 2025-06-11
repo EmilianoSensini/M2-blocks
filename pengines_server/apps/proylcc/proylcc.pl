@@ -193,7 +193,7 @@ buildEffectPayload(_, _, []).
 %-----------------------------------------------------------------------------------------------------------------
 
 insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBlock, UpdatedGrid):-
-   isFullColumn(Grid, NumColumns, Column),
+  isFullColumn(Grid, NumColumns, Column),
   LastPositionInColumn is Column + (6 * NumColumns),
   nth0(LastPositionInColumn, Grid, Block),
   InsertPosition is LastPositionInColumn,
@@ -215,7 +215,8 @@ isFullColumn(Grid, NumColumns, Column):-
 %-----------------------------------------------------------------------------------------------------------------
 
 processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects) :-
-  getMergePosition(Grid, NumColumns, InsertPosition, Block, MergePosition-PositionsToMerge),
+  LastMergedPositions = [],
+  getMergePosition(Grid, NumColumns, InsertPosition, Block, LastMergedPositions, MergePosition-PositionsToMerge),
   calculateMergePoints(PositionsToMerge, Block, Points),
   clearPositions(Grid, PositionsToMerge, ClearedGrid),
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, MergedGrid),
@@ -223,15 +224,15 @@ processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyG
   (   PositionsToMerge \== [] ->
       append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
       getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
-      applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, InnerEffects, Effects)
+      applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, [MergePosition], InnerEffects, Effects)
   ;   Effects = InnerEffects
   ).
 
 %---------------------------------------------------------------------------------------------------------------------
 
-getMergePosition(Grid, NumColumns, InsertPosition, Block, MergePosition-PositionsToMerge) :-
+getMergePosition(Grid, NumColumns, InsertPosition, Block, LastMergedPositions, MergePosition-PositionsToMerge) :-
   checkAdjacents(Grid, NumColumns, InsertPosition, Block, AdjacentPositions),
-  checkAdjacentsPossibleMerges(Grid, NumColumns, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge).
+  checkAdjacentsPossibleMerges(Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastMergedPositions, MergePosition-PositionsToMerge).
 
 %---------------------------------------------------------------------------------------------------------------------
 
@@ -300,7 +301,7 @@ getDownAdjacentPosition(Grid, Position, NumColumns, Down) :-
 
 %----------------------------------------------------------------------------------------------------------------
 
-checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge) :-
+checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-AdjacentPositions, Block, LastMergedPositions, MergePosition-PositionsToMerge) :-
   length(AdjacentPositions, AmountOfAdjacentPositions),
   findall(NewAmountOfAdjacentPositions-NewAdjacentPositions-AdjacentPos, (
     member(AdjacentPos, AdjacentPositions),
@@ -313,9 +314,13 @@ checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-AdjacentPos
   (   getUpperAdjacentPosition(InsertPosition, NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, NewPossibleMergePositions) ->
       MergePosition = UpperPosition,
       PositionsToMerge = PosToMerge
-  ;   member(Amount-PosToMerge-MergePos, NewPossibleMergePositions),
-      MergePosition = MergePos,
-      PositionsToMerge = PosToMerge
+  ;   (   member(Pos, LastMergedPositions), member(Amount-PosToMerge-Pos, NewPossibleMergePositions) ->
+          MergePosition = Pos,
+          PositionsToMerge = PosToMerge
+      ;   member(Amount-PosToMerge-MergePos, NewPossibleMergePositions),
+          MergePosition = MergePos,
+          PositionsToMerge = PosToMerge
+      )
   ).
 
 %------------------------------------------------------------------------------------------------------------------
@@ -358,15 +363,16 @@ get_column(Position, NumColumns, Column) :-
 
 %------------------------------------------------------------------------------------------------------------------
 
-applyGravity(_, _, [], AccumulatedEffects, AccumulatedEffects).
+applyGravity(_, _, [], _, AccumulatedEffects, AccumulatedEffects).
 
-applyGravity(Grid, NumColumns, ColumnsToApplyGravity, AccumulatedEffects, FinalEffects) :-
+applyGravity(Grid, NumColumns, ColumnsToApplyGravity, LastMergedPositions, AccumulatedEffects, FinalEffects) :-
   moveColumnsUp(Grid, NumColumns, ColumnsToApplyGravity, InnerGrid),
   append(AccumulatedEffects, [effect(InnerGrid, [])], InnerEffects),
   AccumulatedNewColumnsToApplyGravity = [],
-  checkCollisions(InnerGrid, InnerGrid, NumColumns, ColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, NewColumnsToApplyGravity, GridAfterMovingColumnsUp),
+  AccumulatedNewMergedPositions = [],
+  checkCollisions(InnerGrid, InnerGrid, NumColumns, ColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, NewColumnsToApplyGravity, GridAfterMovingColumnsUp, LastMergedPositions, AccumulatedNewMergedPositions, NewMergedPositions),
   append(InnerEffects, [effect(GridAfterMovingColumnsUp, [])], NewAccumulatedEffects),
-  applyGravity(GridAfterMovingColumnsUp, NumColumns, NewColumnsToApplyGravity, NewAccumulatedEffects, FinalEffects).
+  applyGravity(GridAfterMovingColumnsUp, NumColumns, NewColumnsToApplyGravity, NewMergedPositions, NewAccumulatedEffects, FinalEffects).
 
 %------------------------------------------------------------------------------------------------------------------
 
@@ -422,37 +428,40 @@ insertBlocks(Grid, NumColumns, InsertPosition, [Block | RestOfBlocks], FinalGrid
 
 %------------------------------------------------------------------------------------------------------------------
 
-checkCollisions(_, AccumulatedGrid, _, [], AccumulatedNewColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, AccumulatedGrid).
+checkCollisions(_, AccumulatedGrid, _, [], AccumulatedNewColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, AccumulatedGrid, _, AccumulatedNewMergedPositions, AccumulatedNewMergedPositions).
 
-checkCollisions(OriginalGrid, AccumulatedGrid, NumColumns, [ColumnToApplyGravity | RestOfColumnsToApplyGravity], AccumulatedNewColumnsToApplyGravity, FinalNewColumnsToApplyGravity, FinalGrid) :-
-  checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, ColumnToApplyGravity, RestOfColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, InnerNewColumnsToApplyGravity, InnerGrid),
-  checkCollisions(OriginalGrid, InnerGrid, NumColumns, RestOfColumnsToApplyGravity, InnerNewColumnsToApplyGravity, FinalNewColumnsToApplyGravity, FinalGrid).
+checkCollisions(OriginalGrid, AccumulatedGrid, NumColumns, [ColumnToApplyGravity | RestOfColumnsToApplyGravity], AccumulatedNewColumnsToApplyGravity, FinalNewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedNewMergedPositions, NewMergedPositions) :-
+  checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, ColumnToApplyGravity, RestOfColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, InnerNewColumnsToApplyGravity, InnerGrid, LastMergedPositions, AccumulatedNewMergedPositions, InnerMergedPositions),
+  checkCollisions(OriginalGrid, InnerGrid, NumColumns, RestOfColumnsToApplyGravity, InnerNewColumnsToApplyGravity, FinalNewColumnsToApplyGravity, FinalGrid, LastMergedPositions, InnerMergedPositions, NewMergedPositions).
 
 %------------------------------------------------------------------------------------------------------------------
 
-checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, _, Position, _, AccumulatedColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, AccumulatedGrid) :-
+checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, _, Position, _, AccumulatedColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, AccumulatedGrid, _, AccumulatedMergedPositions, AccumulatedMergedPositions) :-
   length(OriginalGrid, L),
   Position >= L, !.
 
-checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid) :-
+checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedNewMergedPositions, FinalMergedPositions) :-
   nth0(Position, OriginalGrid, Block),
   number(Block), !,
-  getMergePosition(OriginalGrid, NumColumns, Position, Block, MergePosition-PositionsToMerge),
+  getMergePosition(OriginalGrid, NumColumns, Position, Block, LastMergedPositions, MergePosition-PositionsToMerge),
   calculateMergePoints(PositionsToMerge, Block, Points),
   clearPositions(AccumulatedGrid, PositionsToMerge, ClearedGrid),
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, NewAccumulatedGrid),
   (   PositionsToMerge \== [] ->
       append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
+      append(AccumulatedNewMergedPositions, [MergePosition], InnerMergedPositions),
+      sort(InnerMergedPositions, NewAccumulatedMergedPositions),
       getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
       exclude({CurrentColumnsToApplyGravity}/[X]>>member(X, CurrentColumnsToApplyGravity), ColumnsToApplyGravity, FilteredColumnsToApplyGravity),
       append(AccumulatedColumnsToApplyGravity, FilteredColumnsToApplyGravity, TempColumns),
       sort(TempColumns, NewAccumulatedColumnsToApplyGravity)
-  ;   NewAccumulatedColumnsToApplyGravity = AccumulatedColumnsToApplyGravity
+  ;   NewAccumulatedColumnsToApplyGravity = AccumulatedColumnsToApplyGravity,
+      NewAccumulatedMergedPositions = AccumulatedNewMergedPositions
   ),
   NextPosition is Position + NumColumns,
-  checkColumnBlocksCollisions(OriginalGrid, NewAccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, NewAccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid).
+  checkColumnBlocksCollisions(OriginalGrid, NewAccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, NewAccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, NewAccumulatedMergedPositions, FinalMergedPositions).
 
-checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid) :-
+checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedNewMergedPositions, FinalMergedPositions) :-
   length(OriginalGrid, L),
   NextPosition is Position + L,
-  checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid).
+  checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedNewMergedPositions, FinalMergedPositions).
