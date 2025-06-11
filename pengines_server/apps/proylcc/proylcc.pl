@@ -6,6 +6,15 @@
 ).
 
 % ------------------------------------------------------------------------------
+% getGameBaseNumber(-Base: number)
+%
+% Returns the base number used for game operations, such as generating block options
+% and calculating new block values after merges. The base number is defined as 2.
+% ------------------------------------------------------------------------------
+
+getGameBaseNumber(2).
+
+% ------------------------------------------------------------------------------
 % randomBlock(+Grid: list(number), -Block: number)
 %
 % Generates a random block based on the maximum value in the grid. Returns 2 if the
@@ -76,25 +85,45 @@ randomBlockRangeLimits(GridMax, MinRange, MaxRange) :-
   calculateMaxRangeLimit(GridMax, MaxRange),
   calculateMinRangeLimit(MaxRange, MinRange).
 
-% ------------------------------------------------------------------------------
+% -------------------------------------------------------------------------------
+% upperRangeDivisor(-Factor: number)
+%
+% Returns the factor by which the grid's maximum value is divided to calculate
+% the upper limit of the random block generation range.
+% (2^4 = 16)
+% -------------------------------------------------------------------------------
+upperRangeDivisor(Factor) :-
+  Factor is 2 ** 4.
+
+% -------------------------------------------------------------------------------
+% lowerRangeDivisor(-Factor: number)
+%
+% Returns the factor by which the upper range limit is divided to calculate
+% the lower limit of the random block generation range.
+% (2^5 = 32)
+% -------------------------------------------------------------------------------
+lowerRangeDivisor(Factor) :-
+  Factor is 2 ** 5.
+
+% -------------------------------------------------------------------------------
 % calculateMaxRangeLimit(+GridMax: number, -MaxRange: number)
 %
-% Calculates the maximum range limit for random block generation by dividing the
-% grid's maximum value by 16.
-% ------------------------------------------------------------------------------
-
+% Calculates the upper range limit for random block generation by dividing the
+% grid's maximum value by the upper range divisor.
+% -------------------------------------------------------------------------------
 calculateMaxRangeLimit(GridMax, MaxRange) :- 
-  MaxRange is GridMax // 16.
+  upperRangeDivisor(Divisor),
+  MaxRange is GridMax // Divisor.
 
-% ------------------------------------------------------------------------------
+% -------------------------------------------------------------------------------
 % calculateMinRangeLimit(+MaxRange: number, -MinRange: number)
 %
-% Calculates the minimum range limit for random block generation by dividing the
-% maximum range limit by 32.
-% ------------------------------------------------------------------------------
-
+% Calculates the lower range limit for random block generation by dividing the
+% maximum range limit by the lower range divisor.
+% -------------------------------------------------------------------------------
 calculateMinRangeLimit(MaxRange, MinRange) :- 
-  MinRange is MaxRange // 32.
+  lowerRangeDivisor(Divisor),
+  MinRange is MaxRange // Divisor.
 
 % ------------------------------------------------------------------------------
 % generateBlockOptions(+Start: number, +End: number, -BlockOptions: list(number))
@@ -107,7 +136,8 @@ generateBlockOptions(Start, End, []) :-
   Start > End, !.
 
 generateBlockOptions(Start, End, [Start | Rest]) :-
-  Next is Start * 2,
+  getGameBaseNumber(Base),
+  Next is Start * Base,
   generateBlockOptions(Next, End, Rest).
 
 % ------------------------------------------------------------------------------
@@ -200,12 +230,16 @@ buildEffectPayload(_, _, []).
 % the updated grid.
 % ------------------------------------------------------------------------------
 
-insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBlock, UpdatedGrid):-
+insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBlock, UpdatedGrid) :-
+  getGameBaseNumber(Base),
   isFullColumn(Grid, NumColumns, Column),
-  LastPositionInColumn is Column + (6 * NumColumns),
+  length(Grid, L),
+  Rows is L // NumColumns,
+  LastRowIndex is Rows - 1,
+  LastPositionInColumn is Column + (LastRowIndex * NumColumns),
   nth0(LastPositionInColumn, Grid, Block),
   InsertPosition is LastPositionInColumn,
-  NewBlock is Block * 2,
+  NewBlock is Block * Base,
   insertBlockAtPosition(Grid, LastPositionInColumn, NewBlock, UpdatedGrid).
 
 % ------------------------------------------------------------------------------
@@ -216,9 +250,18 @@ insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBl
 % ------------------------------------------------------------------------------
 
 isFullColumn(Grid, NumColumns, Column):-
-  findall(Position, (between(0, 6, Row), Position is Row * NumColumns + Column, nth0(Position, Grid, Block), Block \= '-'), Positions),
+  length(Grid, L),
+  Rows is L // NumColumns,
+  LastRowIndex is Rows - 1,
+  findall(Position,
+    (between(0, LastRowIndex, Row),
+    Position is Column + (Row * NumColumns),
+    nth0(Position, Grid, Block),
+    Block \== '-'),
+    Positions),
   length(Positions, Length),
-  Length >= 7.
+  Length >= Rows.
+
 
 % ------------------------------------------------------------------------------
 % processMerge(+Grid: list(number), +NumColumns: integer, +Block: number, +InsertPosition: integer, +AccumulatedColumnsToApplyGravity: list(number), +AccumulatedEffects: list, -Effects: list)
@@ -384,8 +427,9 @@ clearPositions(Grid, [Position | Rest], FinalGrid) :-
 % ------------------------------------------------------------------------------
 
 calculateMergePoints(AdjacentPositions, Block, Points) :-
+  getGameBaseNumber(Base),
   length(AdjacentPositions, Exponent),
-  Points is Block * (2 ** Exponent).
+  Points is Block * (Base ** Exponent).
 
 % ------------------------------------------------------------------------------
 % getColumnsToApplyGravity(+PositionsToMerge: list(number), +NumColumns: integer, +AccumulatedColumnsToApplyGravity: list(number), -ColumnsToApplyGravity: list(number))
