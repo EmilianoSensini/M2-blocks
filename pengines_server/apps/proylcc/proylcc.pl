@@ -150,7 +150,7 @@ generateBlockOptions(Start, End, [Start | Rest]) :-
 
 shoot(Grid, NumColumns, Column, Block, Effects) :-
   insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid), !,
-  buildEffectPayload(Grid, Block, Payload),
+  Payload = [],
   AccumulatedEffects = [effect(UpdatedGrid, Payload)],
   AccumulatedColumnsToApplyGravity = [],
   processMerge(UpdatedGrid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects).
@@ -159,7 +159,7 @@ shoot(Grid, NumColumns, Column, Block, Effects) :-
 
 shoot(Grid, NumColumns, Column, Block, Effects) :-
   insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBlock, UpdatedGrid),
-  buildEffectPayload(UpdatedGrid, NewBlock, Payload),
+  Payload = [],
   AccumulatedEffects = [effect(UpdatedGrid, Payload)],
   AccumulatedColumnsToApplyGravity = [],
   processMerge(UpdatedGrid, NumColumns, NewBlock, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects).
@@ -215,12 +215,7 @@ insertBlockAtPosition(Grid, Position, NewElement, UpdatedGrid) :-
 % the current maximum value in the grid; otherwise, returns an empty payload.
 % ------------------------------------------------------------------------------
 
-buildEffectPayload(Grid, Block, [newBlock(Block)]) :-
-  include(number, Grid, Numbers),
-  max_list(Numbers, Max),
-  Block > Max, !.
-
-buildEffectPayload(_, _, []).
+buildEffectPayload(_, Block, [newBlock(Block)]).
 
 % ------------------------------------------------------------------------------
 % insertBlockIntoFullColumn(+Grid: list(number), +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -NewBlock: number, -UpdatedGrid: list(number))
@@ -277,12 +272,16 @@ processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyG
   calculateMergePoints(PositionsToMerge, Block, Points),
   clearPositions(Grid, PositionsToMerge, ClearedGrid),
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, MergedGrid),
-  buildEffectPayload(Grid, Points, Payload),
-  createPayloadEffects(MergedGrid, NumColumns, Payload, AccumulatedEffects, FinalGrid, InnerEffects),
+  ( Points > Block ->
+    buildEffectPayload(MergedGrid, Points, Payload),
+    append(AccumulatedEffects, [effect(MergedGrid, Payload)], InnerEffects)
+    ;
+    InnerEffects = AccumulatedEffects
+  ),
   (   PositionsToMerge \== [] ->
       append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
       getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
-      applyGravity(FinalGrid, NumColumns, ColumnsToApplyGravity, [MergePosition], InnerEffects, Effects)
+      applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, [MergePosition], InnerEffects, Effects)
   ;   Effects = InnerEffects
   ).
 
@@ -617,55 +616,52 @@ checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position,
   checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions).
 
 % ------------------------------------------------------------------------------
-% createPayloadEffects(+Grid: list(number), +NumColumns: integer, +Payload: list, +AccumulatedEffects: list, -Grid: list(number), -FinalEffects: list)
+% createEffectsBasedInPayload(+Grid: list(number), +NumColumns: integer, +Payload: list, +AccumulatedEffects: list, -Grid: list(number), -FinalEffects: list)
 % Creates an effect payload based on the grid and payload provided. If the payload is empty,
 % it appends an effect indicating no changes. If the payload indicates a new block, it
 % removes the smallest block from the grid, updates the effects list, and returns the final grid state.
 % ------------------------------------------------------------------------------
 
-createPayloadEffects(Grid, _, Payload, AccumulatedEffects, Grid, FinalEffects):-
-  Payload = [], 
-  append(AccumulatedEffects, [effect(Grid, [])], FinalEffects), !.
+createEffectsBasedInPayload(Grid, NumColumns, Points, AccumulatedEffects,FinalEffects, LastGrid):-
+  removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects, LastGrid), !.
 
-createPayloadEffects(Grid, NumColumns, Payload, AccumulatedEffects, LastGrid, FinalEffects):-
-  FirstEffect = effect(Grid, Payload),
-  append(AccumulatedEffects, [FirstEffect], NewAccumulatedEffects),
-  removeSmallestIfNewBlock(Grid, NumColumns, Payload,NewAccumulatedEffects, FinalEffects, LastGrid), !.
+%--------------------------------------------------------------------------------
+% isANewBlock(+Grid: list(number), +Block: number)
+% Checks if the block being inserted is a new block, meaning it is greater than
+% the maximum number currently in the grid. Returns true if it is a new block.
+%--------------------------------------------------------------------------------
+
+isANewBlock(Grid, Block) :-
+  include(number, Grid, Numbers),
+  max_list(Numbers, Max),
+  Block > Max.
 
 %-------------------------------------------------------------------------------
-% removeSmallestIfNewBlock(+Grid: list(number), +NumColumns: integer, +Payload: list, +AccumulatedEffects: list, -FinalEffects: list, -LastGrid: list)
+% removeSmallest(+Grid: list(number), +NumColumns: integer, +Payload: list, +AccumulatedEffects: list, -FinalEffects: list, -LastGrid: list)
 % Checks if the payload indicates a new block creation. If so, it removes the smallest 
 % block from the grid, updates the effects list, and returns the final grid state.
 %-------------------------------------------------------------------------------
 
-removeSmallestIfNewBlock(Grid, _, Payload, AccumulatedEffects, AccumulatedEffects, Grid):-
-  Payload=[],!.
-removeSmallestIfNewBlock(Grid, _, Payload, AccumulatedEffects, AccumulatedEffects, Grid):-
-  Payload==[newBlock(Number)],
-  member(Number,[2, 4, 8, 16, 32, 64, 128, 256, 512]),!.
+removeSmallest(Grid, _, Points, AccumulatedEffects, AccumulatedEffects, Grid):-
+  member(Points,[2, 4, 8, 16, 32, 64, 128, 256, 512]),!.
   
-removeSmallestIfNewBlock(Grid, NumColumns, Payload, AccumulatedEffects, FinalEffects,LastGrid):-
-  Payload=[newBlock(1024)],
+removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects,LastGrid):-
+  Points is 1024,
   removeNumberFromGrid(Grid, NumColumns,2, AccumulatedEffects, FinalEffects, LastGrid),!.
 
-removeSmallestIfNewBlock(Grid, NumColumns, Payload, AccumulatedEffects, FinalEffects,LastGrid):-
-  Payload=[newBlock(2048)],
+removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects,LastGrid):-
+  Points is 2048,
   removeNumberFromGrid(Grid, NumColumns,4, AccumulatedEffects, FinalEffects, LastGrid),!.
 
-removeSmallestIfNewBlock(Grid, NumColumns, Payload, AccumulatedEffects, FinalEffects,LastGrid):-
-  Payload=[newBlock(4096)],
+removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects,LastGrid):-
+  Points is 4096,
   removeNumberFromGrid(Grid, NumColumns,8, AccumulatedEffects, FinalEffects, LastGrid),!.
 
-removeSmallestIfNewBlock(Grid, _, Payload, AccumulatedEffects, AccumulatedEffects, Grid):-
-  Payload=[newBlock(8192)],!.
+removeSmallest(Grid, _, Points, AccumulatedEffects, AccumulatedEffects, Grid):-
+  Points is 8192,!.
 
-removeSmallestIfNewBlock(Grid, NumColumns, Payload, AccumulatedEffects, FinalEffects,LastGrid):-
-  Payload=[newBlock(number)],
-  removeNumberFromGrid(Grid, NumColumns,8, AccumulatedEffects, FinalEffects, LastGrid),!.
-
-removeSmallestIfNewBlock(Grid, NumColumns, Payload, AccumulatedEffects, FinalEffects,LastGrid):-
-  Payload=[newBlock(Number)],
-  NumberToRemove is Number // 1024,
+removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects,LastGrid):-
+  NumberToRemove is Points // 1024,
   removeNumberFromGrid(Grid, NumColumns, NumberToRemove, AccumulatedEffects, FinalEffects, LastGrid),!.
 %-------------------------------------------------------------------------------
 % removeNumberFromGrid(+Grid: list(number), +NumColumns: integer, +Number: number, +AccumulatedEffects: list, -FinalEffects: list, -LastGrid: list)
@@ -686,7 +682,7 @@ removeNumberFromGrid(Grid, NumColumns, Number, AccumulatedEffects, FinalEffects,
 %-------------------------------------------------------------------------------
 % extractLastGridInEffectsList(+Effects: list(effect), -LastGrid: list)
 % Extracts the grid from the last effect in the effect list. Returns an empty listif the effect list is empty.
-% ------------------------------------------------------------------------------
+% ------------------------------------------------------------------------------Ñ
 
 extractLastGridInEffectsList([], []):-!.
 
