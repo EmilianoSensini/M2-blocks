@@ -31,7 +31,6 @@ randomBlock(Grid, Block) :-
   randomBlockRangeLimits(GridMax, MinRange, MaxRange),
   generateBlockOptions(MinRange, MaxRange, BlockOptions),
   random_member(Block, BlockOptions).
-
 % ------------------------------------------------------------------------------
 % maxNumber(+GridNumbers: list(number), -MaxValue: number)
 %
@@ -266,24 +265,24 @@ isFullColumn(Grid, NumColumns, Column):-
 % the list of effects describing the grid state after each operation.
 % ------------------------------------------------------------------------------
 
+processMerge(Grid, NumColumns, Block, InsertPosition, _, AccumulatedEffects, Effects) :-
+  LastMergedPositions = [],
+  getMergePosition(Grid, NumColumns, InsertPosition, Block, LastMergedPositions, _MergePosition-PositionsToMerge),
+  PositionsToMerge == [],!,
+  Effects = AccumulatedEffects.
+
 processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects) :-
   LastMergedPositions = [],
   getMergePosition(Grid, NumColumns, InsertPosition, Block, LastMergedPositions, MergePosition-PositionsToMerge),
   calculateMergePoints(PositionsToMerge, Block, Points),
   clearPositions(Grid, PositionsToMerge, ClearedGrid),
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, MergedGrid),
-  ( Points > Block ->
-    buildEffectPayload(MergedGrid, Points, Payload),
-    append(AccumulatedEffects, [effect(MergedGrid, Payload)], InnerEffects)
-    ;
-    InnerEffects = AccumulatedEffects
-  ),
-  (   PositionsToMerge \== [] ->
-      append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
-      getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
-      applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, [MergePosition], InnerEffects, Effects)
-  ;   Effects = InnerEffects
-  ).
+  buildEffectPayload(MergedGrid, Points, Payload),
+  append(AccumulatedEffects, [effect(MergedGrid, Payload)], InnerEffects),
+  append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
+  getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
+  applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, [MergePosition], InnerEffects, Effects).
+  
 
 % ------------------------------------------------------------------------------
 % getMergePosition(+Grid: list(number), +NumColumns: integer, +InsertPosition: integer, +Block: number, +LastMergedPositions: list(number), -MergePosition-PositionsToMerge: pair)
