@@ -391,17 +391,19 @@ checkAdjacentsPossibleMerges(Grid, NumColumns, InsertPosition-AdjacentPositions,
     ), PossibleMergePositions),
   NewPossibleMergePositions = [AmountOfAdjacentPositions-AdjacentPositions-InsertPosition | PossibleMergePositions],
   max_member(Amount-_-_, NewPossibleMergePositions),
-  (   getUpperAdjacentPosition(InsertPosition, NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, NewPossibleMergePositions) ->
-      MergePosition = UpperPosition,
+  (   member(Pos, LastMergedPositions), member(Amount-PosToMerge-Pos, NewPossibleMergePositions) ->
+      MergePosition = Pos,
       PositionsToMerge = PosToMerge
-  ;   (   member(Pos, LastMergedPositions), member(Amount-PosToMerge-Pos, NewPossibleMergePositions) ->
-          MergePosition = Pos,
+  ;   (   getUpperAdjacentPosition(InsertPosition, NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, NewPossibleMergePositions) ->
+          MergePosition = UpperPosition,
           PositionsToMerge = PosToMerge
       ;   member(Amount-PosToMerge-MergePos, NewPossibleMergePositions),
           MergePosition = MergePos,
           PositionsToMerge = PosToMerge
       )
   ).
+
+
 
 % ------------------------------------------------------------------------------
 % clearPositions(+Grid: list(number), +Positions: list(number), -ClearedGrid: list(number))
