@@ -50,7 +50,7 @@ const Game = () => {
         prevScore + effectInfo.reduce((acc, { functor, args }) => 
           functor === 'newBlock' ? acc + args[0] : acc, 0)
       );
-      await delay(150); 
+      await delay(250); 
     }
     setWaiting(false);
   }, []);
