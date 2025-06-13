@@ -617,12 +617,8 @@ checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position,
   ),
   NextPosition is Position + NumColumns,
   checkColumnBlocksCollisions(OriginalGrid, NewAccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, NewAccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, NewAccumulatedUpdatedPositions, NewUpdatedPositions,RecursiveMaxMerge-RecursiveCumulativeMerges),
-  (   PositionsToMerge \== [] ->
-      MaxMerge is max(RecursiveMaxMerge, Points),
-      CumulativeMerges is RecursiveCumulativeMerges + Points
-  ;   MaxMerge = RecursiveMaxMerge,
-      CumulativeMerges = RecursiveCumulativeMerges
-  ).
+  MaxMerge is max(RecursiveMaxMerge, Points),
+  CumulativeMerges is RecursiveCumulativeMerges + Points.
 
 checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge-CumulativeMerges) :-
   length(OriginalGrid, L),
