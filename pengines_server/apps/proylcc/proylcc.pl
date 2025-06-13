@@ -4,6 +4,7 @@
     shoot/5
   ]
 ).
+:- dynamic max_block_value/1.
 
 % ------------------------------------------------------------------------------
 % getGameBaseNumber(-Base: number)
@@ -31,7 +32,6 @@ randomBlock(Grid, Block) :-
   randomBlockRangeLimits(GridMax, MinRange, MaxRange),
   generateBlockOptions(MinRange, MaxRange, BlockOptions),
   random_member(Block, BlockOptions).
-
 % ------------------------------------------------------------------------------
 % maxNumber(+GridNumbers: list(number), -MaxValue: number)
 %
@@ -150,7 +150,7 @@ generateBlockOptions(Start, End, [Start | Rest]) :-
 
 shoot(Grid, NumColumns, Column, Block, Effects) :-
   insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid), !,
-  buildEffectPayload(Grid, Block, Payload),
+  Payload = [],
   AccumulatedEffects = [effect(UpdatedGrid, Payload)],
   AccumulatedColumnsToApplyGravity = [],
   processMerge(UpdatedGrid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects).
@@ -159,7 +159,7 @@ shoot(Grid, NumColumns, Column, Block, Effects) :-
 
 shoot(Grid, NumColumns, Column, Block, Effects) :-
   insertBlockIntoFullColumn(Grid, NumColumns, Column, Block, InsertPosition, NewBlock, UpdatedGrid),
-  buildEffectPayload(UpdatedGrid, NewBlock, Payload),
+  Payload = [],
   AccumulatedEffects = [effect(UpdatedGrid, Payload)],
   AccumulatedColumnsToApplyGravity = [],
   processMerge(UpdatedGrid, NumColumns, NewBlock, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects).
@@ -215,12 +215,7 @@ insertBlockAtPosition(Grid, Position, NewElement, UpdatedGrid) :-
 % the current maximum value in the grid; otherwise, returns an empty payload.
 % ------------------------------------------------------------------------------
 
-buildEffectPayload(Grid, Block, [newBlock(Block)]) :-
-  include(number, Grid, Numbers),
-  max_list(Numbers, Max),
-  Block > Max, !.
-
-buildEffectPayload(_, _, []).
+buildEffectPayload(_, Block, [newBlock(Block)]).
 
 % ------------------------------------------------------------------------------
 % insertBlockIntoFullColumn(+Grid: list(number), +NumColumns: integer, +Column: integer, +Block: number, -InsertPosition: integer, -NewBlock: number, -UpdatedGrid: list(number))
@@ -277,13 +272,15 @@ processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyG
   calculateMergePoints(PositionsToMerge, Block, Points),
   clearPositions(Grid, PositionsToMerge, ClearedGrid),
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, MergedGrid),
-  append(AccumulatedEffects, [effect(MergedGrid, [])], InnerEffects),
   (   PositionsToMerge \== [] ->
+      buildEffectPayload(MergedGrid, Points, Payload),
+      append(AccumulatedEffects, [effect(MergedGrid, Payload)], InnerEffects),
       PositionsToApplyGravity = [MergePosition | PositionsToMerge],
       getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
       applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, [MergePosition], InnerEffects, Effects)
-  ;   Effects = InnerEffects
+  ;   Effects = AccumulatedEffects
   ).
+  
 
 % ------------------------------------------------------------------------------
 % getMergePosition(+Grid: list(number), +NumColumns: integer, +InsertPosition: integer, +Block: number, +LastMergedPositions: list(number), -MergePosition-PositionsToMerge: pair)
@@ -306,28 +303,28 @@ getMergePosition(Grid, NumColumns, InsertPosition, Block, LastMergedPositions, M
 checkAdjacents(Grid, NumColumns, Position, Block, AdjacentPositions) :-
   findall(Pos, (
     member(Dir, [up, left, right, down]),
-    adj_position(Grid, Dir, Position, NumColumns, Pos),
+    adjPosition(Grid, Dir, Position, NumColumns, Pos),
     nth0(Pos, Grid, Value),
     Value == Block
   ), AdjacentPositions).
 
 % ------------------------------------------------------------------------------
-% adj_position(+Grid: list(number), +Direction: atom, +Position: integer, +NumColumns: integer, -AdjPos: integer)
+% adjPosition(+Grid: list(number), +Direction: atom, +Position: integer, +NumColumns: integer, -AdjPos: integer)
 %
 % Calculates the adjacent position in the specified direction (up, left, right, down)
 % from the given position, ensuring the position is valid within the grid.
 % ------------------------------------------------------------------------------
 
-adj_position(_, up, Position, NumColumns, Up) :- 
+adjPosition(_, up, Position, NumColumns, Up) :- 
   getUpperAdjacentPosition(Position, NumColumns, Up).
 
-adj_position(_, left, Position, NumColumns, Left) :- 
+adjPosition(_, left, Position, NumColumns, Left) :- 
   getLeftAdjacentPosition(Position, NumColumns, Left).
 
-adj_position(_, right, Position, NumColumns, Right) :- 
+adjPosition(_, right, Position, NumColumns, Right) :- 
   getRightAdjacentPosition(Position, NumColumns, Right).
 
-adj_position(Grid, down, Position, NumColumns, Down) :- 
+adjPosition(Grid, down, Position, NumColumns, Down) :- 
   getDownAdjacentPosition(Grid, Position, NumColumns, Down).
 
 % ------------------------------------------------------------------------------
@@ -371,9 +368,9 @@ getRightAdjacentPosition(Position, NumColumns, Right) :-
 % ------------------------------------------------------------------------------
 
 getDownAdjacentPosition(Grid, Position, NumColumns, Down) :-
-  length(Grid, L),
+  length(Grid, Length),
   Down is Position + NumColumns,
-  Down < L.
+  Down < Length.
 
 % ------------------------------------------------------------------------------
 % checkAdjacentsPossibleMerges(+Grid: list(number), +NumColumns: integer, +InsertPosition-AdjacentPositions: pair, +Block: number, +LastMergedPositions: list(number), -MergePosition-PositionsToMerge: pair)
@@ -384,11 +381,11 @@ getDownAdjacentPosition(Grid, Position, NumColumns, Down) :-
 % (2) the last updated position, or (3) the current insertion position.
 % ------------------------------------------------------------------------------
 
-checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-AdjacentPositions, Block, LastMergedPositions, MergePosition-PositionsToMerge) :-
+checkAdjacentsPossibleMerges(Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastMergedPositions, MergePosition-PositionsToMerge) :-
   length(AdjacentPositions, AmountOfAdjacentPositions),
   findall(NewAmountOfAdjacentPositions-NewAdjacentPositions-AdjacentPos, (
     member(AdjacentPos, AdjacentPositions),
-    checkAdjacents(UpdatedGrid, NumColumns, AdjacentPos, Block, NewAdjacentPositions),
+    checkAdjacents(Grid, NumColumns, AdjacentPos, Block, NewAdjacentPositions),
     length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
     NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
     ), PossibleMergePositions),
@@ -483,9 +480,15 @@ applyGravity(Grid, NumColumns, ColumnsToApplyGravity, LastMergedPositions, Accum
   append(AccumulatedEffects, [effect(InnerGrid, [])], InnerEffects),
   AccumulatedNewColumnsToApplyGravity = [],
   AccumulatedUpdatedPositions = ColumnsToApplyGravity,
-  checkCollisions(InnerGrid, InnerGrid, NumColumns, ColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, NewColumnsToApplyGravity, GridAfterMovingColumnsUp, LastMergedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions),
-  append(InnerEffects, [effect(GridAfterMovingColumnsUp, [])], NewAccumulatedEffects),
-  applyGravity(GridAfterMovingColumnsUp, NumColumns, NewColumnsToApplyGravity, NewUpdatedPositions, NewAccumulatedEffects, FinalEffects).
+  checkCollisions(InnerGrid, InnerGrid, NumColumns, ColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, LastMergedPositions, AccumulatedUpdatedPositions, NewColumnsToApplyGravity, GridAfterMovingColumnsUp, NewUpdatedPositions, MaxMerge-CumulativeMerges),
+  buildEffectPayload(GridAfterMovingColumnsUp, CumulativeMerges, Payload),
+  append(InnerEffects, [effect(GridAfterMovingColumnsUp, Payload)], NewInnerEffects),
+  (isANewBlock(InnerGrid, MaxMerge)->
+    createEffectsBasedInPayload(GridAfterMovingColumnsUp, NumColumns, MaxMerge, NewInnerEffects, NewAccumulatedEffects, NewGrid);
+    NewAccumulatedEffects=NewInnerEffects,
+    NewGrid = GridAfterMovingColumnsUp
+  ),
+  applyGravity(NewGrid, NumColumns, NewColumnsToApplyGravity, NewUpdatedPositions, NewAccumulatedEffects, FinalEffects).
 
 % ------------------------------------------------------------------------------
 % moveColumnsUp(+Grid: list(number), +NumColumns: integer, +ColumnsToMoveUp: list(number), -FinalGrid: list(number))
@@ -565,17 +568,19 @@ insertBlocks(Grid, NumColumns, InsertPosition, [Block | RestOfBlocks], FinalGrid
   insertBlocks(UpdatedGrid, NumColumns, NewInsertPosition, RestOfBlocks, FinalGrid), !.
 
 % ------------------------------------------------------------------------------
-% checkCollisions(+OriginalGrid: list(number), +AccumulatedGrid: list(number), +NumColumns: integer, +ColumnsToApplyGravity: list(number), +AccumulatedNewColumnsToApplyGravity: list(number), -FinalNewColumnsToApplyGravity: list(number), -FinalGrid: list(number), +LastMergedPositions: list(number), +AccumulatedUpdatedPositions: list(number), -NewUpdatedPositions: list(number))
+% checkCollisions(+OriginalGrid: list(number), +AccumulatedGrid: list(number), +NumColumns: integer, +ColumnsToApplyGravity: list(number), +AccumulatedNewColumnsToApplyGravity: list(number), +LastMergedPositions: list(number), +AccumulatedUpdatedPositions: list(number), -FinalNewColumnsToApplyGravity: list(number), -FinalGrid: list(number), -NewUpdatedPositions: list(number))
 %
 % Checks for collisions in the specified columns, processing merges and updating the
 % grid and affected columns for further gravity application.
 % ------------------------------------------------------------------------------
 
-checkCollisions(_, AccumulatedGrid, _, [], AccumulatedNewColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, AccumulatedGrid, _, AccumulatedUpdatedPositions, AccumulatedUpdatedPositions).
+checkCollisions(_, AccumulatedGrid, _, [], AccumulatedNewColumnsToApplyGravity, _, AccumulatedUpdatedPositions, AccumulatedNewColumnsToApplyGravity, AccumulatedGrid, AccumulatedUpdatedPositions, 0-0).
 
-checkCollisions(OriginalGrid, AccumulatedGrid, NumColumns, [ColumnToApplyGravity | RestOfColumnsToApplyGravity], AccumulatedNewColumnsToApplyGravity, FinalNewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions) :-
-  checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, ColumnToApplyGravity, RestOfColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, InnerNewColumnsToApplyGravity, InnerGrid, LastMergedPositions, AccumulatedUpdatedPositions, InnerUpdatedPositions),
-  checkCollisions(OriginalGrid, InnerGrid, NumColumns, RestOfColumnsToApplyGravity, InnerNewColumnsToApplyGravity, FinalNewColumnsToApplyGravity, FinalGrid, LastMergedPositions, InnerUpdatedPositions, NewUpdatedPositions).
+checkCollisions(OriginalGrid, AccumulatedGrid, NumColumns, [ColumnToApplyGravity | RestOfColumnsToApplyGravity], AccumulatedNewColumnsToApplyGravity, LastMergedPositions, AccumulatedUpdatedPositions, FinalNewColumnsToApplyGravity, FinalGrid, NewUpdatedPositions, FinalMaxMerge-FinalCumulativeMerges) :-
+  checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, ColumnToApplyGravity, RestOfColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, InnerNewColumnsToApplyGravity, InnerGrid, LastMergedPositions, AccumulatedUpdatedPositions, InnerUpdatedPositions, MaxMergeInColumn-CumulativeMergesInColumn),
+  checkCollisions(OriginalGrid, InnerGrid, NumColumns, RestOfColumnsToApplyGravity, InnerNewColumnsToApplyGravity, LastMergedPositions, InnerUpdatedPositions, FinalNewColumnsToApplyGravity, FinalGrid, NewUpdatedPositions, MaxMerge-CumulativeMerges),
+  FinalMaxMerge is max(MaxMergeInColumn, MaxMerge),
+  FinalCumulativeMerges is CumulativeMergesInColumn + CumulativeMerges.
 
 % ------------------------------------------------------------------------------
 % checkColumnBlocksCollisions(+OriginalGrid: list(number), +AccumulatedGrid: list(number), +NumColumns: integer, +Position: integer, +CurrentColumnsToApplyGravity: list(number), +AccumulatedColumnsToApplyGravity: list(number), -NewColumnsToApplyGravity: list(number), -FinalGrid: list(number), +LastMergedPositions: list(number), +AccumulatedUpdatedPositions: list(number), -NewUpdatedPositions: list(number))
@@ -584,11 +589,13 @@ checkCollisions(OriginalGrid, AccumulatedGrid, NumColumns, [ColumnToApplyGravity
 % same value, updating the grid, and accumulating new columns and positions affected.
 % ------------------------------------------------------------------------------
 
-checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, _, Position, _, AccumulatedColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, AccumulatedGrid, _, AccumulatedUpdatedPositions, AccumulatedUpdatedPositions) :-
+checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, _, Position, _, AccumulatedColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, AccumulatedGrid, _, AccumulatedUpdatedPositions, AccumulatedUpdatedPositions, MaxMerge-CumulativeMerges) :-
   length(OriginalGrid, L),
-  Position >= L, !.
+  Position >= L, !,
+  MaxMerge is 0,
+  CumulativeMerges is 0.
 
-checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions) :-
+checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge-CumulativeMerges) :-
   nth0(Position, OriginalGrid, Block),
   number(Block), !,
   getMergePosition(OriginalGrid, NumColumns, Position, Block, LastMergedPositions, MergePosition-PositionsToMerge),
@@ -607,9 +614,92 @@ checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position,
       NewAccumulatedUpdatedPositions = AccumulatedUpdatedPositions
   ),
   NextPosition is Position + NumColumns,
-  checkColumnBlocksCollisions(OriginalGrid, NewAccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, NewAccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, NewAccumulatedUpdatedPositions, NewUpdatedPositions).
+  checkColumnBlocksCollisions(OriginalGrid, NewAccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, NewAccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, NewAccumulatedUpdatedPositions, NewUpdatedPositions,RecursiveMaxMerge-RecursiveCumulativeMerges),
+  (   PositionsToMerge \== [] ->
+      MaxMerge is max(RecursiveMaxMerge, Points),
+      CumulativeMerges is RecursiveCumulativeMerges + Points
+  ;   MaxMerge = RecursiveMaxMerge,
+      CumulativeMerges = RecursiveCumulativeMerges
+  ).
 
-checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions) :-
+checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge-CumulativeMerges) :-
   length(OriginalGrid, L),
   NextPosition is Position + L,
-  checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions).
+  checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastMergedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge-CumulativeMerges).
+
+% ------------------------------------------------------------------------------
+% createEffectsBasedInPayload(+Grid: list(number), +NumColumns: integer, +Payload: list, +AccumulatedEffects: list, -Grid: list(number), -FinalEffects: list)
+% Creates an effect payload based on the grid and payload provided. If the payload is empty,
+% it appends an effect indicating no changes. If the payload indicates a new block, it
+% removes the smallest block from the grid, updates the effects list, and returns the final grid state.
+% ------------------------------------------------------------------------------
+
+createEffectsBasedInPayload(Grid, NumColumns, Points, AccumulatedEffects,FinalEffects, LastGrid):-
+  removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects, LastGrid), !.
+
+%--------------------------------------------------------------------------------
+% isANewBlock(+Grid: list(number), +Block: number)
+% Checks if the block being inserted is a new block, meaning it is greater than
+% the maximum number currently in the grid. Returns true if it is a new block.
+%--------------------------------------------------------------------------------
+
+isANewBlock(Grid, Block) :-
+  include(number, Grid, Numbers),
+  max_list(Numbers, Max),
+  Block > Max.
+
+%-------------------------------------------------------------------------------
+% removeSmallest(+Grid: list(number), +NumColumns: integer, +Payload: list, +AccumulatedEffects: list, -FinalEffects: list, -LastGrid: list)
+% Checks if the payload indicates a new block creation. If so, it removes the smallest 
+% block from the grid, updates the effects list, and returns the final grid state.
+%-------------------------------------------------------------------------------
+
+removeSmallest(Grid, _, Points, AccumulatedEffects, AccumulatedEffects, Grid):-
+  member(Points,[2, 4, 8, 16, 32, 64, 128, 256, 512]),!.
+  
+removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects,LastGrid):-
+  Points is 1024,
+  removeNumberFromGrid(Grid, NumColumns,2, AccumulatedEffects, FinalEffects, LastGrid),!.
+
+removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects,LastGrid):-
+  Points is 2048,
+  removeNumberFromGrid(Grid, NumColumns,4, AccumulatedEffects, FinalEffects, LastGrid),!.
+
+removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects,LastGrid):-
+  Points is 4096,
+  removeNumberFromGrid(Grid, NumColumns,8, AccumulatedEffects, FinalEffects, LastGrid),!.
+
+removeSmallest(Grid, _, Points, AccumulatedEffects, AccumulatedEffects, Grid):-
+  Points is 8192,!.
+
+removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects,LastGrid):-
+  NumberToRemove is Points // 1024,
+  removeNumberFromGrid(Grid, NumColumns, NumberToRemove, AccumulatedEffects, FinalEffects, LastGrid),!.
+%-------------------------------------------------------------------------------
+% removeNumberFromGrid(+Grid: list(number), +NumColumns: integer, +Number: number, +AccumulatedEffects: list, -FinalEffects: list, -LastGrid: list)
+% Removes the specified number from the grid, clears its positions, applies gravity
+% to the affected columns, and updates the effects list. The LastGrid is extracted
+%-------------------------------------------------------------------------------
+removeNumberFromGrid(Grid, NumColumns, Number, AccumulatedEffects, FinalEffects, LastGrid) :-
+  length(Grid, Length),
+  findall(Position, (nth0(Position, Grid, Number), Position < Length ), Positions),
+  clearPositions(Grid, Positions, ClearedGrid),
+  AccumulatedColumnsToApplyGravity = [],
+  getColumnsToApplyGravity(Positions, NumColumns, AccumulatedColumnsToApplyGravity, UniqueColumns),
+  LastMergedPositions = [],
+  append(AccumulatedEffects,[effect(ClearedGrid, [])], NewAccumulatedEffects),
+  applyGravity(ClearedGrid, NumColumns, UniqueColumns, LastMergedPositions, NewAccumulatedEffects, FinalEffects),
+  extractLastGridInEffectsList(FinalEffects, LastGrid).
+
+%-------------------------------------------------------------------------------
+% extractLastGridInEffectsList(+Effects: list(effect), -LastGrid: list)
+% Extracts the grid from the last effect in the effect list. Returns an empty listif the effect list is empty.
+% ------------------------------------------------------------------------------Ñ
+
+extractLastGridInEffectsList([], []):-!.
+
+extractLastGridInEffectsList([effect(Grid, _) | []], Grid):-!.
+
+extractLastGridInEffectsList([effect(_, _) | Rest], LastGrid) :- 
+  extractLastGridInEffectsList(Rest, LastGrid), !.
+
