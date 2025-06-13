@@ -279,7 +279,7 @@ processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyG
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, MergedGrid),
   append(AccumulatedEffects, [effect(MergedGrid, [])], InnerEffects),
   (   PositionsToMerge \== [] ->
-      append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
+      PositionsToApplyGravity = [MergePosition | PositionsToMerge],
       getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
       applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, [MergePosition], InnerEffects, Effects)
   ;   Effects = InnerEffects
@@ -392,7 +392,7 @@ checkAdjacentsPossibleMerges(UpdatedGrid, NumColumns, InsertPosition-AdjacentPos
     length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
     NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
     ), PossibleMergePositions),
-  append([AmountOfAdjacentPositions-AdjacentPositions-InsertPosition], PossibleMergePositions, NewPossibleMergePositions),
+  NewPossibleMergePositions = [AmountOfAdjacentPositions-AdjacentPositions-InsertPosition | PossibleMergePositions],
   max_member(Amount-_-_, NewPossibleMergePositions),
   (   getUpperAdjacentPosition(InsertPosition, NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, NewPossibleMergePositions) ->
       MergePosition = UpperPosition,
@@ -596,7 +596,7 @@ checkColumnBlocksCollisions(OriginalGrid, AccumulatedGrid, NumColumns, Position,
   clearPositions(AccumulatedGrid, PositionsToMerge, ClearedGrid),
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, NewAccumulatedGrid),
   (   PositionsToMerge \== [] ->
-      append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
+      PositionsToApplyGravity = [MergePosition | PositionsToMerge],
       append(AccumulatedUpdatedPositions, [MergePosition], InnerUpdatedPositions),
       sort(InnerUpdatedPositions, NewAccumulatedUpdatedPositions),
       getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
