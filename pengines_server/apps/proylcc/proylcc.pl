@@ -641,15 +641,13 @@ checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, Acc, Mer
   clearPositions(AccumulatedGrid, PositionsToMerge, ClearedGrid),
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, NewAccumulatedGrid),
   (   PositionsToMerge \== [] ->
-      append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
+      PositionsToApplyGravity = [MergePosition | PositionsToMerge],
       append(AccVisitedPositions, PositionsToApplyGravity, NewAccVisitedPositions),
       append(AccumulatedUpdatedPositions, [MergePosition], InnerUpdatedPositions),
       NewAcc = [MergePosition | Acc],
       sort(InnerUpdatedPositions, NewAccumulatedUpdatedPositions),
       getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
-      exclude({CurrentColumnsToApplyGravity}/[X]>>member(X, CurrentColumnsToApplyGravity), ColumnsToApplyGravity, FilteredColumnsToApplyGravity),
-      append(AccumulatedColumnsToApplyGravity, FilteredColumnsToApplyGravity, TempColumns),
-      sort(TempColumns, NewAccumulatedColumnsToApplyGravity)
+      exclude({CurrentColumnsToApplyGravity}/[X]>>member(X, CurrentColumnsToApplyGravity), ColumnsToApplyGravity, NewAccumulatedColumnsToApplyGravity)
   ;   NewAccumulatedColumnsToApplyGravity = AccumulatedColumnsToApplyGravity,
       NewAccumulatedUpdatedPositions = AccumulatedUpdatedPositions,
       NewAccVisitedPositions = AccVisitedPositions,
