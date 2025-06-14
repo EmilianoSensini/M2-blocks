@@ -391,7 +391,8 @@ checkAdjacentsPossibleMerges(Grid, NumColumns, InsertPosition-AdjacentPositions,
     ), PossibleMergePositions),
   append([AmountOfAdjacentPositions-AdjacentPositions-InsertPosition], PossibleMergePositions, NewPossibleMergePositions),
   max_member(Amount-_-_, NewPossibleMergePositions),
-  (   getUpperPosition([InsertPosition | AdjacentPositions], NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, NewPossibleMergePositions) ->
+  append(AdjacentPositions, [InsertPosition], Adjacents),
+  (   getUpperPosition(Adjacents, Adjacents, NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, NewPossibleMergePositions) ->
       MergePosition = UpperPosition,
       PositionsToMerge = PosToMerge
   ;   (   member(Pos, LastMergedPositions), member(Amount-PosToMerge-Pos, NewPossibleMergePositions) ->
@@ -411,16 +412,16 @@ checkAdjacentsPossibleMerges(Grid, NumColumns, InsertPosition-AdjacentPositions,
 % encima (según el layout de la grilla de NumColumns columnas), devuelve -1.
 % ------------------------------------------------------------------------------
 
-getUpperPosition([], _, -1).  % Base case: no hay adyacente superior.
+getUpperPosition([], _, _, -1).  % Base case: no hay adyacente superior.
 
-getUpperPosition([Pos | Rest], NumColumns, Pos) :-
+getUpperPosition([Pos | _], Adjacents, NumColumns, Pos) :-
   % Verificamos si hay una posición en Rest tal que sea Pos + NumColumns,
   % lo que implicaría que Pos está arriba de ella.
-  member(Down, Rest),
+  member(Down, Adjacents),
   Down =:= Pos + NumColumns, !.
 
-getUpperPosition([_ | Rest], NumColumns, UpperPos) :-
-  getUpperPosition(Rest, NumColumns, UpperPos).
+getUpperPosition([_ | Rest], Adjacents, NumColumns, UpperPos) :-
+  getUpperPosition(Rest, Adjacents, NumColumns, UpperPos).
 
 % ------------------------------------------------------------------------------
 % clearPositions(+Grid: list(number), +Positions: list(number), -ClearedGrid: list(number))
