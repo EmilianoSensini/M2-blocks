@@ -6,9 +6,10 @@ export type Position = [number, number];
 interface BlockProps {
   value: number;
   position: Position;
+  style?: React.CSSProperties;
 }
 
-const Block = ({ value, position }: BlockProps) => {
+const Block = ({ value, position, style }: BlockProps) => {
   const [row, column] = position;
   return (
     <div
@@ -17,6 +18,7 @@ const Block = ({ value, position }: BlockProps) => {
         backgroundColor: numberToColor(value),
         gridRow: row + 1,
         gridColumn: column + 1,
+        ...style, 
       }}
     >
       {value === 0 ? "" : value}

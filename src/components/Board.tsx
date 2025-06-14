@@ -37,7 +37,7 @@ const Board = ({ grid, numOfColumns, onLaneClick }: BoardProps) => {
         {grid.map((num, i) => {
           if (num === "-") return null;
           const pos: Position = [Math.floor(i / numOfColumns), i % numOfColumns];
-          return <Block value={num} position={pos} key={i} />;
+          return <Block value={num} position={pos} key={i} style={{ pointerEvents: 'none' }} />;
         })}
       </div>
     </div>
