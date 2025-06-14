@@ -30,6 +30,7 @@ type QuerySuccessValue = QuerySuccess.SUCCESS | QuerySuccess.FAILURE;
 export interface QueryBindings {
   Grid?: Grid;
   Block?: number;
+  NextRandomBlock?: number;
   NumOfColumns?: number;
   Effects?: EffectTerm[];
 }
