@@ -27,7 +27,7 @@ const Game = () => {
     if (!pengine) return;
 
     try {
-      const queryS = "init(Grid, NumOfColumns), randomBlock(Grid, Block), randomBlock(Grid, NextRandomBlock)";
+      const queryS = "init(Grid, NumOfColumns), randomBlock(Block), randomBlock(NextRandomBlock)";
       const response = await pengine.query(queryS);
 
       setGrid(response["Grid"]!);
@@ -72,7 +72,7 @@ const Game = () => {
         .join(",")}]`;
       const queryS = `shoot(${gridS}, ${numOfColumns}, ${
         lane - 1
-      }, ${shootBlock}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, NextRandomBlock)`;
+      }, ${shootBlock}, Effects), last(Effects, effect(RGrid,_)), randomBlock(NextRandomBlock)`;
 
       try {
         setWaiting(true);
