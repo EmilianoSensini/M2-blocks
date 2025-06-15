@@ -268,7 +268,7 @@ isFullColumn(Grid, NumColumns, Column):-
 
 processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects) :-
   LastUpdatedPositions = [],
-  getMergePosition(Grid, NumColumns, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge),
+  getMergePosition([], Grid, NumColumns, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge),
   calculateMergePoints(PositionsToMerge, Block, Points),
   clearPositions(Grid, PositionsToMerge, ClearedGrid),
   insertBlockAtPosition(ClearedGrid, MergePosition, Points, MergedGrid),
@@ -289,9 +289,9 @@ processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyG
 % same block value, prioritizing merges based on adjacency count and position.
 % ------------------------------------------------------------------------------
 
-getMergePosition(Grid, NumColumns, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
-  checkAdjacents(Grid, NumColumns, InsertPosition, Block, AdjacentPositions),
-  checkAdjacentsPossibleMerges(Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge).
+getMergePosition(AccVisitedPositions, Grid, NumColumns, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
+  checkAdjacents(AccVisitedPositions, Grid, NumColumns, InsertPosition, Block, AdjacentPositions),
+  checkAdjacentsPossibleMerges(AccVisitedPositions, Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge).
 
 % ------------------------------------------------------------------------------
 % checkAdjacents(+Grid: list(number), +NumColumns: integer, +Position: integer, +Block: number, -AdjacentPositions: list(number))
@@ -300,11 +300,12 @@ getMergePosition(Grid, NumColumns, InsertPosition, Block, LastUpdatedPositions, 
 % as the specified block at the given position.
 % ------------------------------------------------------------------------------
 
-checkAdjacents(Grid, NumColumns, Position, Block, AdjacentPositions) :-
+checkAdjacents(AccVisitedPositions, Grid, NumColumns, Position, Block, AdjacentPositions) :-
   findall(Pos, (
     member(Dir, [up, left, right, down]),
     adjPosition(Grid, Dir, Position, NumColumns, Pos),
     nth0(Pos, Grid, Value),
+    \+ member(Pos, AccVisitedPositions),
     Value == Block
   ), AdjacentPositions).
 
@@ -381,11 +382,11 @@ getDownAdjacentPosition(Grid, Position, NumColumns, Down) :-
 % (2) the last updated position, or (3) the current insertion position.
 % ------------------------------------------------------------------------------
 
-checkAdjacentsPossibleMerges(Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
+checkAdjacentsPossibleMerges(AccVisitedPositions, Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
   length(AdjacentPositions, AmountOfAdjacentPositions),
   findall(NewAmountOfAdjacentPositions-NewAdjacentPositions-AdjacentPos, (
     member(AdjacentPos, AdjacentPositions),
-    checkAdjacents(Grid, NumColumns, AdjacentPos, Block, NewAdjacentPositions),
+    checkAdjacents(AccVisitedPositions, Grid, NumColumns, AdjacentPos, Block, NewAdjacentPositions),
     length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
     NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
     ), PossibleMergePositions),
@@ -637,7 +638,7 @@ checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, Original
 checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, FinalMaxMerge, FinalPoints) :-  
   nth0(Position, OriginalGrid, Block),
   number(Block), !,
-  getMergePosition(OriginalGrid, NumColumns, Position, Block, LastUpdatedPositions, MergePosition-PositionsToMerge),
+  getMergePosition(AccVisitedPositions, OriginalGrid, NumColumns, Position, Block, LastUpdatedPositions, MergePosition-PositionsToMerge),
   calculateMergePoints(PositionsToMerge, Block, MergePoints),
   clearPositions(AccumulatedGrid, PositionsToMerge, ClearedGrid),
   length(PositionsToMerge, L),
