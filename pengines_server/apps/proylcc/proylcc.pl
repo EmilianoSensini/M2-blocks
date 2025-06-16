@@ -7,8 +7,6 @@
 
 :- dynamic maxGridNumber/1.
 
-maxGridNumber(128).
-
 % ------------------------------------------------------------------------------  
 % getGameBaseNumber(-Base: number)
 %
@@ -26,12 +24,13 @@ getGameBaseNumber(2).
 % block from a calculated power-of-two range using efficient exponentiation.
 % ------------------------------------------------------------------------------
 
+randomBlock(2) :-
+  maxGridNumber(-1), !. 
+
 randomBlock(Block) :-
   maxGridNumber(MaxGridNumber),
   randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange),
-  generateRandomBlockValue(MinRange, MaxRange, Block), !.
-
-randomBlock(2).
+  generateRandomBlockValue(MinRange, MaxRange, Block).
 
 % ------------------------------------------------------------------------------  
 % randomBlockRangeLimits(+MaxGridNumber: number, -MinRange: number, -MaxRange: number)
@@ -137,45 +136,57 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % ------------------------------------------------------------------------------
 
 shoot(Grid, NumColumns, Column, Block, Effects) :-
-  insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid), !,
-  InsertPosition >= 0,
-  Effects = [effect(UpdatedGrid, [])],
-  AccumulatedColumnsToApplyGravity = [].
-  %processMerge(UpdatedGrid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects).
+  insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid),
+  AccumulatedEffects = [effect(UpdatedGrid, [])],
+  AccumulatedColumnsToApplyGravity = [],
+  processMerge(UpdatedGrid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects).
 
 % ------------------------------------------------------------------------------  
 % insertBlockIntoColumn(+Grid: list(number), +NumColumns: integer, +ColumnStartIndex: integer,
 %                        +Block: number, -InsertPosition: integer, -UpdatedGrid: list(number))
 %
-% Inserts a block into the first available position in the column starting at 
-% ColumnStartIndex. If the lowest cell of the column contains a block equal to the one 
-% being inserted, they merge into a new block (Block * 2). Returns the final insertion 
-% index and the updated grid. If the column is full, InsertPosition is -1.
+% Inserts a block into the first empty ('-') cell of a column. If the bottom cell 
+% contains the same block, they merge (Block * 2). If the column is full, 
+% InsertPosition is -1. Returns the updated grid.
 % ------------------------------------------------------------------------------
 
-insertBlockIntoColumn(Grid, _, ColumnStartIndex, _, -1, Grid) :-
-  length(Grid, L),
-  ColumnStartIndex >= L, !.
+insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertPosition, UpdatedGrid) :-
+  length(Grid, GridLength),
+  insertBlockIntoColumnAux(Grid, GridLength, NumColumns, Column, Block, InsertPosition, UpdatedGrid).
 
-insertBlockIntoColumn(Grid, _, ColumnStartIndex, Block, InsertPosition, UpdatedGrid) :-
+% ------------------------------------------------------------------------------  
+% insertBlockIntoColumnAux(+Grid: list(number), +GridLength: integer, 
+%                           +NumColumns: integer, +ColumnIndex: integer, 
+%                           +Block: number, -InsertPosition: integer, 
+%                           -UpdatedGrid: list(number))
+%
+% Recursive helper predicate. Scans the column from top to bottom:
+% - Inserts if it finds '-'.
+% - Merges if at bottom and values match.
+% - Fails if index is out of bounds.
+% ------------------------------------------------------------------------------
+
+insertBlockIntoColumnAux(Grid, GridLength, _, ColumnStartIndex, _, -1, Grid) :-
+  ColumnStartIndex >= GridLength, !.
+
+insertBlockIntoColumnAux(Grid, _, _, ColumnStartIndex, Block, InsertPosition, UpdatedGrid) :-
   nth0(ColumnStartIndex, Grid, CurrentBlock),
-  CurrentBlock == '-',
+  CurrentBlock == '-', !,
   insertBlockAtPosition(Grid, ColumnStartIndex, Block, UpdatedGrid),
-  InsertPosition is ColumnStartIndex, !.
+  InsertPosition is ColumnStartIndex.
 
-insertBlockIntoColumn(Grid, NumColumns, ColumnStartIndex, Block, InsertPosition, UpdatedGrid) :-
-  length(Grid, L),
-  LastRowIndex is L - NumColumns,
+insertBlockIntoColumnAux(Grid, _, NumColumns, ColumnStartIndex, Block, InsertPosition, UpdatedGrid) :-
+  LastRowIndex is GridLength - NumColumns,
   ColumnStartIndex >= LastRowIndex,
   nth0(ColumnStartIndex, Grid, CurrentBlock),
-  CurrentBlock == Block,
+  CurrentBlock == Block, !,
   NewBlock is Block * 2,
   insertBlockAtPosition(Grid, ColumnStartIndex, NewBlock, UpdatedGrid),
-  InsertPosition is ColumnStartIndex, !.
+  InsertPosition is ColumnStartIndex.
 
-insertBlockIntoColumn(Grid, NumColumns, ColumnStartIndex, Block, InsertPosition, UpdatedGrid) :-
+insertBlockIntoColumnAux(Grid, GridLength, NumColumns, ColumnStartIndex, Block, InsertPosition, UpdatedGrid) :-
   NextIndex is ColumnStartIndex + NumColumns,
-  insertBlockIntoColumn(Grid, NumColumns, NextIndex, Block, InsertPosition, UpdatedGrid).
+  insertBlockIntoColumnAux(Grid, GridLength, NumColumns, NextIndex, Block, InsertPosition, UpdatedGrid).
 
 % ------------------------------------------------------------------------------  
 % insertBlockAtPosition(+Grid: list(number), +Position: integer, +Block: number,
@@ -189,3 +200,26 @@ insertBlockAtPosition(Grid, Position, Block, UpdatedGrid) :-
   length(Left, Position),
   append(Left, [_ | Right], Grid),
   append(Left, [Block | Right], UpdatedGrid).
+
+% ------------------------------------------------------------------------------
+% processMerge(+Grid: list(number), +NumColumns: integer, +Block: number, +InsertPosition: integer, +AccumulatedColumnsToApplyGravity: list(number), +AccumulatedEffects: list, -Effects: list)
+%
+% Processes merges of adjacent blocks with the same value after insertion, updates
+% the grid, calculates merge points, and applies gravity to affected columns. Returns
+% the list of effects describing the grid state after each operation.
+% ------------------------------------------------------------------------------
+
+processMerge(Grid, NumColumns, Block, InsertPosition, AccumulatedColumnsToApplyGravity, AccumulatedEffects, Effects) :-
+  LastUpdatedPositions = [],
+  getMergePosition([], Grid, NumColumns, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge),
+  calculateMergePoints(PositionsToMerge, Block, Points),
+  clearPositions(Grid, PositionsToMerge, ClearedGrid),
+  insertBlockAtPosition(ClearedGrid, MergePosition, Points, MergedGrid),
+  (   PositionsToMerge \== [] ->
+      buildEffectPayload(MergedGrid, Points, Payload),
+      append(AccumulatedEffects, [effect(MergedGrid, Payload)], InnerEffects),
+      append([MergePosition], PositionsToMerge, PositionsToApplyGravity),
+      getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity),
+      applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, [MergePosition | PositionsToApplyGravity], InnerEffects, Effects)
+  ;   Effects = AccumulatedEffects
+  ).
