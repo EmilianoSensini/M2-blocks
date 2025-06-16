@@ -502,18 +502,12 @@ applyGravity(Grid, NumColumns, ColumnsToApplyGravity, LastUpdatedPositions, Accu
   append(AccumulatedEffects, [effect(InnerGrid, [])], InnerEffects),
   AccumulatedNewColumnsToApplyGravity = [],
   AccumulatedUpdatedPositions = [],
-  CurrentMaxMerge is 0,
-  AccumulatedMergePoints is 0,
-  checkCollisions([], _, InnerGrid, InnerGrid, NumColumns, ColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, LastUpdatedPositions, CurrentMaxMerge, AccumulatedMergePoints, AccumulatedUpdatedPositions, NewColumnsToApplyGravity, GridAfterMovingColumnsUp, NewUpdatedPositions, MaxMerge-CumulativeMerges),  
+  checkCollisions([], _, InnerGrid, InnerGrid, NumColumns, ColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, LastUpdatedPositions, AccumulatedUpdatedPositions, NewColumnsToApplyGravity, GridAfterMovingColumnsUp, NewUpdatedPositions, MaxMerge-CumulativeMerges),  
   buildEffectPayload(GridAfterMovingColumnsUp, CumulativeMerges, Payload),
   append(InnerEffects, [effect(GridAfterMovingColumnsUp, Payload)], NewInnerEffects),
-  (   isANewBlock(InnerGrid, MaxMerge) ->
-      createEffectsBasedInPayload(GridAfterMovingColumnsUp, NumColumns, MaxMerge, NewInnerEffects, NewAccumulatedEffects, NewGrid)
-  ;
-      NewAccumulatedEffects = NewInnerEffects,
-      NewGrid = GridAfterMovingColumnsUp
-  ),
+  removeSmallestIfIsANewBlock(GridAfterMovingColumnsUp, InnerGrid, NumColumns, MaxMerge, NewInnerEffects, NewAccumulatedEffects, NewGrid),
   applyGravity(NewGrid, NumColumns, NewColumnsToApplyGravity, NewUpdatedPositions, NewAccumulatedEffects, FinalEffects).
+
 
 % ------------------------------------------------------------------------------
 % moveColumnsUp(+Grid: list(number), +NumColumns: integer, +ColumnsToMoveUp: list(number), -FinalGrid: list(number))
@@ -599,13 +593,13 @@ insertBlocks(Grid, NumColumns, InsertPosition, [Block | RestOfBlocks], FinalGrid
 % grid and affected columns for further gravity application.
 % ------------------------------------------------------------------------------
 
-checkCollisions(AccVisitedPositions, AccVisitedPositions, _, AccumulatedGrid, _, [], AccumulatedNewColumnsToApplyGravity, _, CurrentMaxMerge, AccumulatedMergePoints, AccumulatedUpdatedPositions, AccumulatedNewColumnsToApplyGravity, AccumulatedGrid, AccumulatedUpdatedPositions, CurrentMaxMerge-AccumulatedMergePoints).
+checkCollisions(AccVisitedPositions, AccVisitedPositions, _, AccumulatedGrid, _, [], AccumulatedNewColumnsToApplyGravity, _, AccumulatedUpdatedPositions, AccumulatedNewColumnsToApplyGravity, AccumulatedGrid, AccumulatedUpdatedPositions, 0-0).
 
-checkCollisions(AccVisitedPositions, FinalAccumulatedVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, [ColumnToApplyGravity | RestOfColumnsToApplyGravity], AccumulatedNewColumnsToApplyGravity, LastUpdatedPositions, CurrentMaxMerge, AccumulatedMergePoints, AccumulatedUpdatedPositions, FinalNewColumnsToApplyGravity, FinalGrid, NewUpdatedPositions, FinalMaxMerge-FinalCumulativeMerges) :-
-  checkColumnBlocksCollisions(AccVisitedPositions, InnerAccumulatedVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, ColumnToApplyGravity, RestOfColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, InnerNewColumnsToApplyGravity, InnerGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, InnerUpdatedPositions, MaxMergeInColumn, Points),
-  InnerPoints is AccumulatedMergePoints + Points,
-  InnerMaxMerge is max(MaxMergeInColumn, CurrentMaxMerge),
-  checkCollisions(InnerAccumulatedVisitedPositions, FinalAccumulatedVisitedPositions, OriginalGrid, InnerGrid, NumColumns, RestOfColumnsToApplyGravity, InnerNewColumnsToApplyGravity, LastUpdatedPositions, InnerMaxMerge, InnerPoints, InnerUpdatedPositions, FinalNewColumnsToApplyGravity, FinalGrid, NewUpdatedPositions, FinalMaxMerge-FinalCumulativeMerges).
+checkCollisions(AccVisitedPositions, FinalAccumulatedVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, [ColumnToApplyGravity | RestOfColumnsToApplyGravity], AccumulatedNewColumnsToApplyGravity, LastUpdatedPositions, AccumulatedUpdatedPositions, FinalNewColumnsToApplyGravity, FinalGrid, NewUpdatedPositions, FinalMaxMerge-FinalCumulativeMerges) :-
+  checkColumnBlocksCollisions(AccVisitedPositions, InnerAccumulatedVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, ColumnToApplyGravity, RestOfColumnsToApplyGravity, AccumulatedNewColumnsToApplyGravity, InnerNewColumnsToApplyGravity, InnerGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, InnerUpdatedPositions, MaxMergeInColumn-CumulativeMergesInColumn),
+  checkCollisions(InnerAccumulatedVisitedPositions, FinalAccumulatedVisitedPositions, OriginalGrid, InnerGrid, NumColumns, RestOfColumnsToApplyGravity, InnerNewColumnsToApplyGravity, LastUpdatedPositions, InnerUpdatedPositions, FinalNewColumnsToApplyGravity, FinalGrid, NewUpdatedPositions, MaxMerge-CumulativeMerges),
+  FinalMaxMerge is max(MaxMergeInColumn, MaxMerge),
+  FinalCumulativeMerges is CumulativeMergesInColumn + CumulativeMerges.
 
 getMergePoints(_, [], Acc, Acc).
 
@@ -625,18 +619,18 @@ getMergePoints(Grid, [_ | RestOfPositions], Acc, Res) :-
 % same value, updating the grid, and accumulating new columns and positions affected.
 % ------------------------------------------------------------------------------
 
-checkColumnBlocksCollisions(AccVisitedPositions, AccVisitedPositions, OriginalGrid, AccumulatedGrid, _, Position, _, AccumulatedColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, AccumulatedGrid, _, AccumulatedUpdatedPositions, AccumulatedUpdatedPositions, 0, 0) :-  
+checkColumnBlocksCollisions(AccVisitedPositions, AccVisitedPositions, OriginalGrid, AccumulatedGrid, _, Position, _, AccumulatedColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, AccumulatedGrid, _, AccumulatedUpdatedPositions, AccumulatedUpdatedPositions, 0-0) :-  
   length(OriginalGrid, L),
   Position >= L, !.
 
-checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge, FinalPoints) :-
+checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge-FinalPoints) :-
   nth0(Position, OriginalGrid, Block),
   number(Block), 
   member(Position, AccVisitedPositions), !,
   NextPosition is Position + NumColumns,
-  checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge, FinalPoints).
+  checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge-FinalPoints).
 
-checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, FinalMaxMerge, FinalPoints) :-  
+checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, FinalMaxMerge-FinalPoints) :-  
   nth0(Position, OriginalGrid, Block),
   number(Block), !,
   getMergePosition(AccVisitedPositions, OriginalGrid, NumColumns, Position, Block, LastUpdatedPositions, MergePosition-PositionsToMerge),
@@ -659,14 +653,14 @@ checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, Original
       Points is 0
   ),
   NextPosition is Position + NumColumns,
-  checkColumnBlocksCollisions(NewAccVisitedPositions, FinalVisitedPositions, OriginalGrid, NewAccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, NewAccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, NewAccumulatedUpdatedPositions, NewUpdatedPositions, InnerMaxMerge, InnerPoints),
+  checkColumnBlocksCollisions(NewAccVisitedPositions, FinalVisitedPositions, OriginalGrid, NewAccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, NewAccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, NewAccumulatedUpdatedPositions, NewUpdatedPositions, InnerMaxMerge-InnerPoints),
   FinalPoints is Points + InnerPoints,
   FinalMaxMerge is max(InnerMaxMerge, MergePoints).
 
-checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge, FinalPoints) :-  
+checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, Position, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge-FinalPoints) :-  
   length(OriginalGrid, L),
   NextPosition is Position + L,
-  checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge, FinalPoints).
+  checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, OriginalGrid, AccumulatedGrid, NumColumns, NextPosition, CurrentColumnsToApplyGravity, AccumulatedColumnsToApplyGravity, NewColumnsToApplyGravity, FinalGrid, LastUpdatedPositions, AccumulatedUpdatedPositions, NewUpdatedPositions, MaxMerge-FinalPoints).
 
 % ------------------------------------------------------------------------------
 % createEffectsBasedInPayload(+Grid: list(number), +NumColumns: integer, +Payload: list, +AccumulatedEffects: list, -Grid: list(number), -FinalEffects: list)
@@ -677,6 +671,17 @@ checkColumnBlocksCollisions(AccVisitedPositions, FinalVisitedPositions, Original
 
 createEffectsBasedInPayload(Grid, NumColumns, Points, AccumulatedEffects,FinalEffects, LastGrid):-
   removeSmallest(Grid, NumColumns, Points, AccumulatedEffects, FinalEffects, LastGrid), !.
+
+% ------------------------------------------------------------------------------
+% removeSmallestIfIsANewBlock(+Grid: list(number), +GridBeforeMerge: list(number), +MaxMerge: integer, +AccumulatedEffects: list, -FinalEffects: list, -NewGrid: list(number))
+% Checks that the last merge was a new block, then removes the smallest block if is neccessary.
+% ------------------------------------------------------------------------------
+
+removeSmallestIfIsANewBlock(Grid, GridBeforeMerge, NumColumns, MaxMerge, AccumulatedEffects, FinalEffects, NewGrid) :-
+  isANewBlock(GridBeforeMerge, MaxMerge),!,
+  removeSmallest(Grid, NumColumns, MaxMerge, AccumulatedEffects, FinalEffects, NewGrid).
+
+removeSmallestIfIsANewBlock(Grid, _, _, _, AccumulatedEffects, AccumulatedEffects, Grid).
 
 %--------------------------------------------------------------------------------
 % isANewBlock(+Grid: list(number), +Block: number)

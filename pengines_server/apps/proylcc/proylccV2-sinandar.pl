@@ -7,6 +7,8 @@
 
 :- dynamic maxGridNumber/1.
 :- dynamic currentGrid/1.
+:- dynamic gridLength/1.
+:- dynamic gridNumOfColumns/1. 
 
 % ------------------------------------------------------------------------------  
 % getGameBaseNumber(-Base: number)
@@ -16,6 +18,15 @@
 % ------------------------------------------------------------------------------
 
 getGameBaseNumber(2).
+
+%-- ------------------------------------------------------------------------------
+
+initGame(Grid, NumColumns) :-
+  asserta(maxGridNumber(-1)),
+  asserta(currentGrid(Grid)),
+  length(Grid, Length),
+  asserta(gridLength(Length)),
+  asserta(gridNumOfColumns(NumColumns)).
 
 % ------------------------------------------------------------------------------  
 % randomBlock(-Block: number)
@@ -136,27 +147,17 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % grid state after each operation.
 % ------------------------------------------------------------------------------
 
-shoot(Grid, NumColumns, Column, Block, [effect(UpdatedGrid, []) | Effects]) :-
-  insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertedBlock-InsertPosition, UpdatedGrid),
+
+shoot(Column, Block, [EffectAferInsert | Effects]) :-
+  insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, EffectAferInsert),
+  EffectAferInsert = effect(UpdatedGrid, _),
   updateCurrentGrid(UpdatedGrid),
   updateMaxGridNumber(InsertedBlock),
-  processMerge(UpdatedGrid, NumColumns, InsertedBlock-InsertPosition, Effects).
+  processMerge(UpdatedGrid, NumColumns, InsertedBlock-InsertPosition, Effects).%TODO sacar parametro UpdatedGrid
+
 
 % ------------------------------------------------------------------------------  
-% insertBlockIntoColumn(+Grid: list(number), +NumColumns: integer, +CurrentColumnPosition: integer,
-%                        +Block: number, -InsertPosition: integer, -UpdatedGrid: list(number))
-%
-% Inserts a block into the first empty ('-') cell of a column (determined by CurrentColumnPosition). If the bottom cell 
-% contains the same block, they merge (Block * 2). If the column is full, 
-% InsertPosition is -1. Returns the updated grid.
-% ------------------------------------------------------------------------------
-
-insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertedBlock-InsertPosition, UpdatedGrid) :-
-  length(Grid, GridLength),
-  insertBlockIntoColumnAux(Grid, GridLength, NumColumns, Column, Block, InsertedBlock-InsertPosition, UpdatedGrid).
-
-% ------------------------------------------------------------------------------  
-% insertBlockIntoColumnAux(+Grid: list(number), +GridLength: integer, 
+% insertBlockIntoColumn(+Grid: list(number), +GridLength: integer, 
 %                           +NumColumns: integer, +CurrentColumnPosition: integer, 
 %                           +Block: number, -InsertPosition: integer, 
 %                           -UpdatedGrid: list(number))
@@ -167,30 +168,38 @@ insertBlockIntoColumn(Grid, NumColumns, Column, Block, InsertedBlock-InsertPosit
 % - Fails if index is out of bounds.
 % ------------------------------------------------------------------------------
 
-insertBlockIntoColumnAux(Grid, GridLength, _, CurrentColumnPosition, Block, Block-InsertPosition, Grid) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, EffectAferInsert) :-
+  currentGrid(UpdatedGrid),
+  gridLength(GridLength),
   CurrentColumnPosition >= GridLength, !,
+  EffectAferInsert = [effect(UpdatedGrid, [])],
   InsertPosition is -1.
 
-insertBlockIntoColumnAux(Grid, _, _, CurrentColumnPosition, Block, Block-InsertPosition, UpdatedGrid) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, EffectAferInsert) :-
+  currentGrid(Grid),
   nth0(CurrentColumnPosition, Grid, CurrentBlock),
   CurrentBlock == '-', !,
   insertBlockAtPosition(Grid, CurrentColumnPosition, Block, UpdatedGrid),
+  EffectAferInsert = [effect(UpdatedGrid, [])],
   InsertPosition is CurrentColumnPosition.
 
-insertBlockIntoColumnAux(Grid, GridLength, NumColumns, CurrentColumnPosition, Block, 
-                          NewBlock-InsertPosition, UpdatedGrid) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-InsertPosition, EffectAferInsert) :-
+  gridLength(GridLength),
+  gridNumOfColumns(NumColumns),
+  currentGrid(Grid),
   LastRowIndex is GridLength - NumColumns,
   CurrentColumnPosition >= LastRowIndex,
   nth0(CurrentColumnPosition, Grid, CurrentBlock),
   CurrentBlock == Block, !,
   NewBlock is Block * 2,
   insertBlockAtPosition(Grid, CurrentColumnPosition, NewBlock, UpdatedGrid),
+  EffectAferInsert = [effect(UpdatedGrid, [newBlock(NewBlock)])],
   InsertPosition is CurrentColumnPosition.
 
-insertBlockIntoColumnAux(Grid, GridLength, NumColumns, CurrentColumnPosition, Block, 
+insertBlockIntoColumn(Grid, GridLength, NumColumns, CurrentColumnPosition, Block, 
                           InsertedBlock-InsertPosition, UpdatedGrid) :-
-  NewColumnPosition is CurrentColumnPosition + NumColumns,
-  insertBlockIntoColumnAux(Grid, GridLength, NumColumns, NewColumnPosition, Block, InsertedBlock-InsertPosition, UpdatedGrid).
+  NewColumnPosition is CurrentColumnPosition + EffectAferInsert,
+  insertBlockIntoColumn(Grid, GridLength, NumColumns, NewColumnPosition, Block, InsertedBlock-InsertPosition, EffectAferInsert).
 
 % ------------------------------------------------------------------------------  
 % insertBlockAtPosition(+Grid: list(number), +CurrentColumnPosition: integer, +Block: number,
@@ -250,3 +259,92 @@ processMerge(Grid, NumColumns, InsertedBlock-InsertPosition, Effects) :-
   applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, [MergePosition | PositionsToApplyGravity], InnerEffects, Effects).
 
 processMerge(_, _, _-_, []).
+
+
+
+
+
+
+
+
+%TODO revisasr estos metodos para utilizar los dinamicos, y ver si se pueden optimizar.
+% ------------------------------------------------------------------------------
+% removeSmallestIfIsANewBlock(+Grid: list(number), +NumColumns: integer, +MaxMerge: number, +AccumulatedEffects: list, -FinalEffects: list, -NewGrid: list)
+% Checks if the maximum merge value is a new block (greater than the current max grid number).
+% If it is a new block, removes the smallest block from the grid and applies gravity.
+% If it is not a new block, returns the accumulated effects and the original grid.
+% ------------------------------------------------------------------------------
+
+removeSmallestIfIsANewBlock(Grid, NumColumns, MaxMerge, AccumulatedEffects, FinalEffects, NewGrid) :-
+  isANewBlock(MaxMerge),!,
+  removeSmallest(Grid, NumColumns, MaxMerge, AccumulatedEffects, FinalEffects, NewGrid).
+
+removeSmallestIfIsANewBlock(Grid, _, _, AccumulatedEffects, AccumulatedEffects, Grid).
+
+%--------------------------------------------------------------------------------
+% isANewBlock(+Block: number)
+% Checks if the block is a new block by comparing it with the current maximum grid number.
+%--------------------------------------------------------------------------------
+
+isANewBlock(Block) :-
+  maxGridNumber(CurrentMax),
+  Block > CurrentMax.
+
+%--------------------------------------------------------------------------------
+
+removeSmallest(Grid, _, MaxBlock, AccumulatedEffects, AccumulatedEffects, Grid):-
+  member(MaxBlock,[2, 4, 8, 16, 32, 64, 128, 256, 512]),!.
+  
+removeSmallest(Grid, NumColumns, MaxBlock, AccumulatedEffects, FinalEffects, LastGrid):-
+  MaxBlock is 1024,
+  BlockToRemove is 2,
+  removeNumberFromGrid(Grid, NumColumns, BlockToRemove, AccumulatedEffects, FinalEffects, LastGrid),!.
+
+removeSmallest(Grid, NumColumns, MaxBlock, AccumulatedEffects, FinalEffects,LastGrid):-
+  MaxBlock is 2048,
+  BlockToRemove is 4,
+  removeNumberFromGrid(Grid, NumColumns, BlockToRemove, AccumulatedEffects, FinalEffects, LastGrid),!.
+
+removeSmallest(Grid, NumColumns, MaxBlock, AccumulatedEffects, FinalEffects,LastGrid):-
+  MaxBlock is 4096,
+  BlockToRemove is 8,
+  removeNumberFromGrid(Grid, NumColumns, BlockToRemove, AccumulatedEffects, FinalEffects, LastGrid),!.
+
+removeSmallest(Grid, _, MaxBlock, AccumulatedEffects, AccumulatedEffects, Grid):-
+  MaxBlock is 8192,!.
+
+removeSmallest(Grid, NumColumns, MaxBlock, AccumulatedEffects, FinalEffects, LastGrid):-
+  getGameBaseNumber(Base),
+  BlockDivisor is Base ** 10,
+  BlockToRemove is MaxBlock // BlockDivisor,
+  removeNumberFromGrid(Grid, NumColumns, BlockToRemove, AccumulatedEffects, FinalEffects, LastGrid),!.
+
+%-------------------------------------------------------------------------------
+% removeNumberFromGrid(+Grid: list(number), +NumColumns: integer, +Number: number, +AccumulatedEffects: list, -FinalEffects: list, -LastGrid: list)
+% Removes the specified number from the grid, clears its positions, applies gravity
+% to the affected columns, and updates the effects list. The LastGrid is extracted
+%-------------------------------------------------------------------------------
+removeNumberFromGrid(Grid, NumColumns, Number, AccumulatedEffects, FinalEffects, LastGrid) :-
+  length(Grid, Length),
+  findall(Position, (nth0(Position, Grid, Number), Position < Length ), Positions),
+  clearPositions(Grid, Positions, ClearedGrid),
+  AccumulatedColumnsToApplyGravity = [],
+  getColumnsToApplyGravity(Positions, NumColumns, AccumulatedColumnsToApplyGravity, UniqueColumns),
+  LastUpdatedPositions = [],
+  append(AccumulatedEffects,[effect(ClearedGrid, [])], NewAccumulatedEffects),
+  applyGravity(ClearedGrid, NumColumns, UniqueColumns, LastUpdatedPositions, NewAccumulatedEffects, FinalEffects),
+  extractLastGridInEffectsList(FinalEffects, LastGrid).
+
+%-------------------------------------------------------------------------------
+% extractLastGridInEffectsList(+Effects: list(effect), -LastGrid: list)
+% Extracts the grid from the last effect in the effect list. Returns an empty listif the effect list is empty.
+% ------------------------------------------------------------------------------Ñ
+
+extractLastGridInEffectsList([], []):-!.
+
+extractLastGridInEffectsList([effect(Grid, _) | []], Grid):-!.
+
+extractLastGridInEffectsList([effect(_, _) | Rest], LastGrid) :- 
+  extractLastGridInEffectsList(Rest, LastGrid), !.
+
+%-------------------------------------------------------------------------------
