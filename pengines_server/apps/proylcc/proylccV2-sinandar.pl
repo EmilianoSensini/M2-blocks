@@ -262,6 +262,7 @@ processMerge(InsertedBlock-InsertPosition, Effects) :-
 
 processMerge(_, _, _-_, []).
 
+%
 % ------------------------------------------------------------------------------
 % getMergePosition(+Grid: list(number), +NumColumns: integer, +InsertPosition: integer, +Block: number, +LastUpdatedPositions: list(number), -MergePosition-PositionsToMerge: pair)
 %
