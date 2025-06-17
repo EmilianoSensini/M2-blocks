@@ -148,9 +148,8 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % ------------------------------------------------------------------------------
 
 
-shoot(Column, Block, [EffectAferInsert | Effects]) :-
-  insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, EffectAferInsert),
-  EffectAferInsert = effect(UpdatedGrid, _),
+shoot(Column, Block, [effect(UpdatedGrid, Payload) | Effects]) :-
+  insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, effect(UpdatedGrid, Payload)),
   updateCurrentGrid(UpdatedGrid),
   updateMaxGridNumber(InsertedBlock),
   processMerge(InsertedBlock-InsertPosition, Effects).
@@ -167,24 +166,24 @@ shoot(Column, Block, [EffectAferInsert | Effects]) :-
 % - Fails if index is out of bounds.
 % ------------------------------------------------------------------------------
 
-insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, EffectAferInsert) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, EffectAfterInsert) :-
   currentGrid(UpdatedGrid),
   gridLength(GridLength),
   CurrentColumnPosition >= GridLength, !,
-  EffectAferInsert = [effect(UpdatedGrid, [])],
+  EffectAfterInsert = effect(UpdatedGrid, []),
   InsertPosition is -1.
 
-insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, EffectAferInsert) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, EffectAfterInsert) :-
   currentGrid(Grid),
   nth0(CurrentColumnPosition, Grid, CurrentBlock),
   CurrentBlock == '-', !,
   insertBlockAtPosition(Grid, CurrentColumnPosition, Block, UpdatedGrid),
-  EffectAferInsert = [effect(UpdatedGrid, [])],
+  EffectAfterInsert = effect(UpdatedGrid, []),
   InsertPosition is CurrentColumnPosition.
 
-insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-InsertPosition, EffectAferInsert) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-InsertPosition, EffectAfterInsert) :-
   gridLength(GridLength),
-  gridNumOfColumns(NumColumns),
+  gridNumColumns(NumColumns),
   currentGrid(Grid),
   LastRowIndex is GridLength - NumColumns,
   CurrentColumnPosition >= LastRowIndex,
@@ -192,13 +191,13 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-InsertPosition, Eff
   CurrentBlock == Block, !,
   NewBlock is Block * 2,
   insertBlockAtPosition(Grid, CurrentColumnPosition, NewBlock, UpdatedGrid),
-  EffectAferInsert = [effect(UpdatedGrid, [newBlock(NewBlock)])],
+  EffectAfterInsert = effect(UpdatedGrid, [newBlock(NewBlock)]),
   InsertPosition is CurrentColumnPosition.
 
 insertBlockIntoColumn(Grid, GridLength, NumColumns, CurrentColumnPosition, Block, 
                           InsertedBlock-InsertPosition, UpdatedGrid) :-
-  NewColumnPosition is CurrentColumnPosition + EffectAferInsert,
-  insertBlockIntoColumn(Grid, GridLength, NumColumns, NewColumnPosition, Block, InsertedBlock-InsertPosition, EffectAferInsert).
+  NewColumnPosition is CurrentColumnPosition + EffectAfterInsert,
+  insertBlockIntoColumn(Grid, GridLength, NumColumns, NewColumnPosition, Block, InsertedBlock-InsertPosition, EffectAfterInsert).
 
 % ------------------------------------------------------------------------------  
 % insertBlockAtPosition(+Grid: list(number), +CurrentColumnPosition: integer, +Block: number,
@@ -400,6 +399,8 @@ calculateAllMergeOptions(AccVisitedPositions, InsertPosition-AdjacentPositions, 
     ), PossibleAdjacentMergePositions),
   append([AmountOfAdjacentPositions-AdjacentPositions-InsertPosition], PossibleAdjacentMergePositions, PossibleMergeOptions).
 
+findBestMergeOptions(PossibleMergeOptions, BestOptions) :-
+  findall(Amount-AdjacentPositions-Position, member(Amount-AdjacentPositions-Position, PossibleMergeOptions), BestOptions).
 
 
 
