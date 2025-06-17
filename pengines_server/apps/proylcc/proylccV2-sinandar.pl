@@ -8,7 +8,7 @@
 :- dynamic maxGridNumber/1.
 :- dynamic currentGrid/1.
 :- dynamic gridLength/1.
-:- dynamic gridNumOfColumns/1. 
+:- dynamic gridNumColumns/1. 
 
 % ------------------------------------------------------------------------------  
 % getGameBaseNumber(-Base: number)
@@ -19,14 +19,14 @@
 
 getGameBaseNumber(2).
 
-%-- ------------------------------------------------------------------------------
+%---------------------------------------------------------------------------------
 
 initGame(Grid, NumColumns) :-
   asserta(maxGridNumber(-1)),
   asserta(currentGrid(Grid)),
   length(Grid, Length),
   asserta(gridLength(Length)),
-  asserta(gridNumOfColumns(NumColumns)).
+  asserta(gridNumColumns(NumColumns)).
 
 % ------------------------------------------------------------------------------  
 % randomBlock(-Block: number)
@@ -147,13 +147,13 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % grid state after each operation.
 % ------------------------------------------------------------------------------
 
-
 shoot(Column, Block, [effect(UpdatedGrid, Payload) | Effects]) :-
   insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, effect(UpdatedGrid, Payload)),
   updateCurrentGrid(UpdatedGrid),
   updateMaxGridNumber(InsertedBlock),
   processMerge(InsertedBlock-InsertPosition, Effects).
 
+  processMerge(InsertedBlock-InsertPosition, Effects).
 
 % ------------------------------------------------------------------------------  
 % insertBlockIntoColumn(+CurrentColumnPosition: integer, 
@@ -243,24 +243,23 @@ updateMaxGridNumber(NewPossibleMaxGridNumber) :-
 % the list of effects describing the grid state after each operation.
 % ------------------------------------------------------------------------------
 
-
-processMerge(InsertedBlock-InsertPosition, Effects) :-
+processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)]) | InnerEffects]) :-
   currentGrid(Grid),
-  gridNumOfColumns(NumColumns),
+  gridNumColumns(NumColumns),
   InsertPosition >= 0,
   LastUpdatedPositions = [],
-  AccVisitedPositions = [],
-  getMergePosition(AccVisitedPositions, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge), %Sacar Grid y numColums
+  VisitedPositions = [],
+  getMergePosition(VisitedPositions, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge), %Sacar Grid y numColums
   calculateMergePoints(PositionsToMerge, Block, Points),
   clearPositions(Grid, PositionsToMerge, ClearedGrid),
   PositionsToMerge \== [],
-  append(AccumulatedEffects, [effect(MergedGrid, [newBlock(Points)])], InnerEffects),
-  updateCurrentGrid(ClearedGrid),
-  PositionsToApplyGravity = [MergePosition|PositionsToMerge],
+  insertBlockAtPosition(ClearedGrid, MergePosition, Points, MergedGrid),
+  updateCurrentGrid(MergedGrid),
+  PositionsToApplyGravity = [MergePosition | PositionsToMerge],
   getColumnsToApplyGravity(PositionsToApplyGravity, NumColumns, AccumulatedColumnsToApplyGravity, ColumnsToApplyGravity), %NumColums
   applyGravity(MergedGrid, NumColumns, ColumnsToApplyGravity, [MergePosition | PositionsToApplyGravity], InnerEffects, Effects). %Sacar Grid y NumsColums
 
-processMerge(_, _, _-_, []).
+processMerge(_, []).
 
 %
 % ------------------------------------------------------------------------------
@@ -270,9 +269,9 @@ processMerge(_, _, _-_, []).
 % same block value, prioritizing merges based on adjacency count and position.
 % ------------------------------------------------------------------------------
 
-getMergePosition(AccVisitedPositions, InsertPosition, Block, LastUpdatedPositions, Merge-Position-PositionsToMerge):-
-  checkAdjacents(AccVisitedPositions, InsertPosition, Block, AdjacentPositions),
-  checkAdjacentsPossibleMerges(AccVisitedPositions, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge).
+getMergePosition(VisitedPositions, InsertPosition, Block, LastUpdatedPositions, Merge-Position-PositionsToMerge):-
+  checkAdjacents(VisitedPositions, InsertPosition, Block, AdjacentPositions),
+  checkAdjacentsPossibleMerges(VisitedPositions, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge).
 
 % ------------------------------------------------------------------------------
 % checkAdjacents(+Grid: list(number), +NumColumns: integer, +Position: integer, +Block: number, -AdjacentPositions: list(number))
@@ -281,13 +280,13 @@ getMergePosition(AccVisitedPositions, InsertPosition, Block, LastUpdatedPosition
 % as the specified block at the given position.
 % ------------------------------------------------------------------------------
 
-checkAdjacents(AccVisitedPositions, Position, Block, AdjacentPositions) :-
+checkAdjacents(VisitedPositions, Position, Block, AdjacentPositions) :-
   currentGrid(Grid),
   findall(Pos, (
     member(Dir, [up, left, right, down]),
     adjPosition(Dir, Position, Pos),
     nth0(Pos, Grid, Value),
-    \+ member(Pos, AccVisitedPositions),
+    \+ member(Pos, VisitedPositions),
     Value == Block
   ), AdjacentPositions).
 
@@ -318,7 +317,7 @@ adjPosition(down, Position, Down) :-
 % ------------------------------------------------------------------------------
 
 getUpperAdjacentPosition(Position, Up) :-
-  gridNumOfColumns(NumColumns),
+  gridNumColumns(NumColumns),
   Up is Position - NumColumns,
   Up >= 0.
 
@@ -330,7 +329,7 @@ getUpperAdjacentPosition(Position, Up) :-
 % ------------------------------------------------------------------------------
 
 getLeftAdjacentPosition(Position, Left) :-
-  gridNumOfColumns(NumColumns),
+  gridNumColumns(NumColumns),
   Position mod NumColumns =\= 0,
   Left is Position - 1.
 
@@ -342,7 +341,7 @@ getLeftAdjacentPosition(Position, Left) :-
 % ------------------------------------------------------------------------------
 
 getRightAdjacentPosition(Position, Right) :-
-  gridNumOfColumns(NumColumns),
+  gridNumColumns(NumColumns),
   (Position + 1) mod NumColumns =\= 0,
   Right is Position + 1.
 
@@ -355,7 +354,7 @@ getRightAdjacentPosition(Position, Right) :-
 
 getDownAdjacentPosition(Position, Down) :-
   currentGrid(Grid),
-  gridNumOfColumns(NumColumns),
+  gridNumColumns(NumColumns),
   length(Grid, Length),
   Down is Position + NumColumns,
   Down < Length.
@@ -399,29 +398,6 @@ calculateAllMergeOptions(AccVisitedPositions, InsertPosition-AdjacentPositions, 
     NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
     ), PossibleAdjacentMergePositions),
   append([AmountOfAdjacentPositions-AdjacentPositions-InsertPosition], PossibleAdjacentMergePositions, PossibleMergeOptions).
-
-findBestMergeOptions(PossibleMergeOptions, BestOptions) :-
-  findall(Amount-AdjacentPositions-Position, member(Amount-AdjacentPositions-Position, PossibleMergeOptions), BestOptions).
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 % ------------------------------------------------------------------------------
