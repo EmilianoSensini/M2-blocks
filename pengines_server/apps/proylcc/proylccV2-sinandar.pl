@@ -250,9 +250,10 @@ processMerge(InsertedBlock-InsertPosition, Effects) :-
   gridNumOfColumns(NumColumns),
   InsertPosition >= 0,
   LastUpdatedPositions = [],
-  getMergePosition([], Grid, NumColumns, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge), %Sacar Grid y numColums
+  AccVisitedPositions = [],
+  getMergePosition(AccVisitedPositions, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge), %Sacar Grid y numColums
   calculateMergePoints(PositionsToMerge, Block, Points),
-  clearPositions(Grid, PositionsToMerge, ClearedGrid),%Sacar Grid
+  clearPositions(Grid, PositionsToMerge, ClearedGrid),
   PositionsToMerge \== [],
   append(AccumulatedEffects, [effect(MergedGrid, [newBlock(Points)])], InnerEffects),
   updateCurrentGrid(ClearedGrid),
@@ -262,11 +263,159 @@ processMerge(InsertedBlock-InsertPosition, Effects) :-
 
 processMerge(_, _, _-_, []).
 
+% ------------------------------------------------------------------------------
+% getMergePosition(+Grid: list(number), +NumColumns: integer, +InsertPosition: integer, +Block: number, +LastUpdatedPositions: list(number), -MergePosition-PositionsToMerge: pair)
+%
+% Identifies the position to merge blocks and the list of adjacent positions with the
+% same block value, prioritizing merges based on adjacency count and position.
+% ------------------------------------------------------------------------------
 
+getMergePosition(AccVisitedPositions, InsertPosition, Block, LastUpdatedPositions, Merge-Position-PositionsToMerge):-
+  checkAdjacents(AccVisitedPositions, InsertPosition, Block, AdjacentPositions),
+  checkAdjacentsPossibleMerges(AccVisitedPositions, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge).
 
+% ------------------------------------------------------------------------------
+% checkAdjacents(+Grid: list(number), +NumColumns: integer, +Position: integer, +Block: number, -AdjacentPositions: list(number))
+%
+% Finds all adjacent positions (up, left, right, down) containing the same block value
+% as the specified block at the given position.
+% ------------------------------------------------------------------------------
 
+checkAdjacents(AccVisitedPositions, Position, Block, AdjacentPositions) :-
+  currentGrid(Grid),
+  findall(Pos, (
+    member(Dir, [up, left, right, down]),
+    adjPosition(Dir, Position, Pos),
+    nth0(Pos, Grid, Value),
+    \+ member(Pos, AccVisitedPositions),
+    Value == Block
+  ), AdjacentPositions).
 
+% ------------------------------------------------------------------------------
+% adjPosition(+Direction: atom, +Position: integer, -AdjacentPosition: integer)
+%
+% Determines the adjacent position in the specified direction (up, left, right, down)
+% based on the current position in the grid.
+% ------------------------------------------------------------------------------
 
+adjPosition(up, Position, Up) :-
+  getUpperAdjacentPosition(Position, Up).
+
+adjPosition(left, Position, Left) :- 
+  getLeftAdjacentPosition(Position, Left).
+
+adjPosition(right, Position, Right) :- 
+  getRightAdjacentPosition(Position, Right).
+
+adjPosition(down, Position, Down) :- 
+  getDownAdjacentPosition(Position, Down).
+
+% ------------------------------------------------------------------------------
+% getUpperAdjacentPosition(+Position: integer, -Up: integer)
+%
+% Calculates the position directly above the given position in the same column,
+% ensuring it is within the grid bounds.
+% ------------------------------------------------------------------------------
+
+getUpperAdjacentPosition(Position, Up) :-
+  gridNumOfColumns(NumColumns),
+  Up is Position - NumColumns,
+  Up >= 0.
+
+% ------------------------------------------------------------------------------
+% getLeftAdjacentPosition(+Position: integer, -Left: integer)
+%
+% Calculates the position to the left of the given position, ensuring it is not at
+% the left edge of the grid.
+% ------------------------------------------------------------------------------
+
+getLeftAdjacentPosition(Position, Left) :-
+  gridNumOfColumns(NumColumns),
+  Position mod NumColumns =\= 0,
+  Left is Position - 1.
+
+% ------------------------------------------------------------------------------
+% getRightAdjacentPosition(+Position: integer, -Right: integer)
+%
+% Calculates the position to the right of the given position, ensuring it is not at
+% the right edge of the grid.
+% ------------------------------------------------------------------------------
+
+getRightAdjacentPosition(Position, Right) :-
+  gridNumOfColumns(NumColumns),
+  (Position + 1) mod NumColumns =\= 0,
+  Right is Position + 1.
+
+% ------------------------------------------------------------------------------
+% getDownAdjacentPosition(+Position: integer, -Down: integer)
+%
+% Calculates the position directly below the given position in the same column,
+% ensuring it is within the grid bounds.
+% ------------------------------------------------------------------------------
+
+getDownAdjacentPosition(Position, Down) :-
+  currentGrid(Grid),
+  gridNumOfColumns(NumColumns),
+  length(Grid, Length),
+  Down is Position + NumColumns,
+  Down < Length.
+
+% ------------------------------------------------------------------------------
+% checkAdjacentsPossibleMerges(+Grid: list(number), +NumColumns: integer, +InsertPosition-AdjacentPositions: pair, +Block: number, +LastUpdatedPositions: list(number), -MergePosition-PositionsToMerge: pair)
+%
+% Evaluates possible merge positions by comparing the number of adjacent blocks.
+% Prioritizes the position with the most adjacent blocks. If multiple positions have
+% the same number of adjacent blocks, prioritizes: (1) the upper position if available,
+% (2) the last updated position, or (3) the current insertion position.
+% ------------------------------------------------------------------------------
+
+checkAdjacentsPossibleMerges(AccVisitedPositions, Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
+  length(AdjacentPositions, AmountOfAdjacentPositions),
+  findall(NewAmountOfAdjacentPositions-NewAdjacentPositions-AdjacentPos, (
+    member(AdjacentPos, AdjacentPositions),
+    checkAdjacents(AccVisitedPositions, Grid, NumColumns, AdjacentPos, Block, NewAdjacentPositions),
+    length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
+    NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
+    ), PossibleMergePositions),
+  append([AmountOfAdjacentPositions-AdjacentPositions-InsertPosition], PossibleMergePositions, NewPossibleMergePositions),
+  max_member(Amount-_-_, NewPossibleMergePositions),
+  append(AdjacentPositions, [InsertPosition], Adjacents),
+  (   getUpperPosition(Adjacents, Adjacents, NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, NewPossibleMergePositions) ->
+      MergePosition = UpperPosition,
+      PositionsToMerge = PosToMerge
+  ;   (   member(Pos, LastUpdatedPositions), member(Amount-PosToMerge-Pos, NewPossibleMergePositions) ->
+          MergePosition = Pos,
+          PositionsToMerge = PosToMerge
+      ;   member(Amount-PosToMerge-MergePos, NewPossibleMergePositions),
+          MergePosition = MergePos,
+          PositionsToMerge = PosToMerge
+      )
+  ).
+
+% ------------------------------------------------------------------------------
+% calculateMergePoints(+AdjacentPositions: list(number), +Block: number, -Points: number)
+%
+% Calculates the points resulting from a merge by multiplying the block value by 2
+% raised to the power of the number of adjacent positions.
+% ------------------------------------------------------------------------------
+
+calculateMergePoints(AdjacentPositions, Block, Points) :-
+  getGameBaseNumber(Base),
+  length(AdjacentPositions, Exponent),
+  Points is Block * (Base ** Exponent).
+
+% ------------------------------------------------------------------------------
+% clearPositions(+Grid: list(number), +Positions: list(number), -ClearedGrid: list(number))
+%
+% Clears the specified positions in the grid by setting them to '-', resulting in an
+% updated grid.
+% ------------------------------------------------------------------------------
+
+clearPositions(Grid, [], Grid).
+
+clearPositions(Grid, [Position | Rest], FinalGrid) :-
+  insertBlockAtPosition(Grid, Position, '-', TempGrid),
+  clearPositions(TempGrid, Rest, FinalGrid).
 
 
 %TODO revisar estos metodos para utilizar los dinamicos, y ver si se pueden optimizar.
