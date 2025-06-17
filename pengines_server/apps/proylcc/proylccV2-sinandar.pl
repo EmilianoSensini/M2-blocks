@@ -153,7 +153,6 @@ shoot(Column, Block, [effect(UpdatedGrid, Payload) | Effects]) :-
   updateMaxGridNumber(InsertedBlock),
   processMerge(InsertedBlock-InsertPosition, Effects).
 
-  processMerge(InsertedBlock-InsertPosition, Effects).
 
 % ------------------------------------------------------------------------------  
 % insertBlockIntoColumn(+CurrentColumnPosition: integer, 
@@ -249,7 +248,7 @@ processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)
   InsertPosition >= 0,
   LastUpdatedPositions = [],
   VisitedPositions = [],
-  getMergePosition(VisitedPositions, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge), %Sacar Grid y numColums
+  getMergePosition(VisitedPositions, InsertPosition, Block, LastUpdatedPositions, MergePosition-PositionsToMerge),
   calculateMergePoints(PositionsToMerge, Block, Points),
   clearPositions(Grid, PositionsToMerge, ClearedGrid),
   PositionsToMerge \== [],
@@ -370,24 +369,15 @@ getDownAdjacentPosition(Position, Down) :-
 
 checkAdjacentsPossibleMerges(AccVisitedPositions, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
   calculateAllMergeOptions(AccVisitedPositions, InsertPosition-AdjacentPositions, Block, PossibleMergeOptions),
-  findBestMergeOptions(MergeOptions, BestOptions),
-  max_member(Amount-_-_, PossibleMergeOptions),
-  append(AdjacentPositions, [InsertPosition], Adjacents),
-  (   getUpperPosition(Adjacents, Adjacents, NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, PossibleMergeOptions) ->
-      MergePosition = UpperPosition,
-      PositionsToMerge = PosToMerge
-  ;   (   member(Pos, LastUpdatedPositions), member(Amount-PosToMerge-Pos, PossibleMergeOptions) ->
-          MergePosition = Pos,
-          PositionsToMerge = PosToMerge
-      ;   member(Amount-PosToMerge-MergePos, PossibleMergeOptions),
-          MergePosition = MergePos,
-          PositionsToMerge = PosToMerge
-      )
-  ).
+  findBestMergeOptions(PossibleMergeOptions, BestOptions),
+  selectMergeByPriority(BestOptions, AdjacentPositions, InsertPosition, LastUpdatedPositions, MergePosition-PositionsToMerge).
 
-  checkAdjacentsPossibleMerges(AccVisitedPositions, Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
-    calculateAllMergeOptions(AccVisitedPositions,InsertPosition-AdjacentPositions),
-
+%--------------------------------------------------------------------------------
+% calculateAllMergeOptions(+AccVisitedPositions: list(number), +InsertPosition-AdjacentPositions: pair, +Block: number, -PossibleMergeOptions: list(pair))
+% Calculates all possible merge options by checking adjacent positions
+% and counting the number of adjacent blocks that can be merged with the given block.
+% The result is a  3-tuple of the form Amount-AdjacentPositions-InsertPosition.
+%--------------------------------------------------------------------------------
 
 calculateAllMergeOptions(AccVisitedPositions, InsertPosition-AdjacentPositions, Block, PossibleMergeOptions):-
   length(AdjacentPositions, AmountOfAdjacentPositions),
@@ -399,6 +389,80 @@ calculateAllMergeOptions(AccVisitedPositions, InsertPosition-AdjacentPositions, 
     ), PossibleAdjacentMergePositions),
   append([AmountOfAdjacentPositions-AdjacentPositions-InsertPosition], PossibleAdjacentMergePositions, PossibleMergeOptions).
 
+%---------------------------------------------------------------------------------
+% findBestMergeOptions(+MergeOptions: list(pair), -BestOptions: list(pair))
+% Finds the best merge options by selecting the ones with the maximum number of adjacent positions.
+%----------------------------------------------------------------------------------
+
+findBestMergeOptions(MergeOptions, BestOptions):-
+  max_member(Amount-_-_, MergeOptions),
+  findall(Amount-_-_,member(Amount-_-_, MergeOptions), BestOptions).
+
+% ------------------------------------------------------------------------------
+% selectMergeByPriority(+BestOptions: list(pair), +AdjacentPositions: list(number), +InsertPosition: integer, +LastUpdatedPositions: list(number), -MergePosition-PositionsToMerge: pair)
+%
+% Selects the merge position based on priority:
+% 1. If there are adjacent positions, selects the upper position if available.
+% 2. If no upper position, selects the last updated position if available.  
+% 3. If neither, selects any valid position from the best options.
+%-------------------------------------------------------------------------------
+
+selectMergeByPriority(BestOptions, AdjacentPositions, InsertPosition, _, UpperPosition-PositionsToMerge) :-
+    append(AdjacentPositions, [InsertPosition], AllAvailablePositions),
+    selectUpperPosition(BestOptions, AllAvailablePositions, UpperPosition-PositionsToMerge), !.
+
+selectMergeByPriority(BestOptions, _, _, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
+    selectLastUpdatedPosition(BestOptions, LastUpdatedPositions, MergePosition-PositionsToMerge), !.
+
+selectMergeByPriority(BestOptions, _AdjacentPositions, _InsertPosition, _LastUpdatedPositions, MergePosition-PositionsToMerge) :-
+    selectFirstPositionInBestOptions(BestOptions, MergePosition-PositionsToMerge).
+
+% ------------------------------------------------------------------------------
+% selectUpperPosition(+BestOptions: list(pair), +AllAvailablePositions: list(number), -UpperPosition-PositionsToMerge: pair)
+%
+% Selects the upper position from the best options if it exists, ensuring that
+% the upper position is adjacent to the positions to merge.
+%-------------------------------------------------------------------------------
+
+selectUpperPosition(BestOptions, AllAvailablePositions, UpperPosition-PositionsToMerge) :-
+    getUpperPosition(AllAvailablePositions, AllAvailablePositions, UpperPosition),
+    member(_-PositionsToMerge-UpperPosition, BestOptions).
+
+% ------------------------------------------------------------------------------
+% selectLastUpdatedPosition(+BestOptions: list(pair), +LastUpdatedPositions: list(number), -Position-PositionsToMerge: pair)
+% Selects the last updated position from the best options if it exists, ensuring that 
+% the position is in the list of last updated positions and is part of the best options.
+%-------------------------------------------------------------------------------
+
+selectLastUpdatedPosition(BestOptions, LastUpdatedPositions, Position-PositionsToMerge) :-
+    member(Position, LastUpdatedPositions),
+    member(_-PositionsToMerge-Position, BestOptions).
+
+% ------------------------------------------------------------------------------
+% selectFirstPositionInBestOptions(+BestOptions: list(pair), -MergePosition-PositionsToMerge: pair)
+% Selects any valid position from the best options, ensuring that the position is part of the best options.
+%--------------------------------------------------------------------------------
+
+selectFirstPositionInBestOptions(BestOptions, MergePosition-PositionsToMerge) :-
+    member(_-PositionsToMerge-MergePosition, BestOptions).
+
+%--------------------------------------------------------------------------------
+% getUpperPosition(+Adjacents: list(number), +Rest: list(number), -UpperPos: integer)
+% Finds the upper position in the list of adjacent positions. If no upper position
+% is found, returns -1.
+%--------------------------------------------------------------------------------
+
+getUpperPosition([], _, -1).  % Base case: no hay adyacente superior.
+
+getUpperPosition([Pos | _], Adjacents, Pos) :-
+  gridNumColumns(NumColumns),
+  % Verificamos si hay una posición en Rest tal que sea Pos + NumColumns,
+  % lo que implicaría que Pos está arriba de ella.
+  member(Down, Adjacents),
+  Down =:= Pos + NumColumns, !.
+
+getUpperPosition([_ | Rest], Adjacents, UpperPos) :-
+  getUpperPosition(Rest, Adjacents, UpperPos).
 
 % ------------------------------------------------------------------------------
 % calculateMergePoints(+AdjacentPositions: list(number), +Block: number, -Points: number)
@@ -411,6 +475,10 @@ calculateMergePoints(AdjacentPositions, Block, Points) :-
   getGameBaseNumber(Base),
   length(AdjacentPositions, Exponent),
   Points is Block * (Base ** Exponent).
+
+findBestMergeOptions(MergeOptions, BestOptions),
+
+
 
 % ------------------------------------------------------------------------------
 % clearPositions(+Grid: list(number), +Positions: list(number), -ClearedGrid: list(number))
