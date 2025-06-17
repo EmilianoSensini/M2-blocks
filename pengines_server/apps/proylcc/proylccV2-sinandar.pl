@@ -153,7 +153,7 @@ shoot(Column, Block, [EffectAferInsert | Effects]) :-
   EffectAferInsert = effect(UpdatedGrid, _),
   updateCurrentGrid(UpdatedGrid),
   updateMaxGridNumber(InsertedBlock),
-  processMerge(InsertedBlock-InsertPosition, Effects).%TODO sacar parametro UpdatedGrid
+  processMerge(InsertedBlock-InsertPosition, Effects).
 
 
 % ------------------------------------------------------------------------------  
@@ -369,28 +369,58 @@ getDownAdjacentPosition(Position, Down) :-
 % (2) the last updated position, or (3) the current insertion position.
 % ------------------------------------------------------------------------------
 
-checkAdjacentsPossibleMerges(AccVisitedPositions, Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
-  length(AdjacentPositions, AmountOfAdjacentPositions),
-  findall(NewAmountOfAdjacentPositions-NewAdjacentPositions-AdjacentPos, (
-    member(AdjacentPos, AdjacentPositions),
-    checkAdjacents(AccVisitedPositions, Grid, NumColumns, AdjacentPos, Block, NewAdjacentPositions),
-    length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
-    NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
-    ), PossibleMergePositions),
-  append([AmountOfAdjacentPositions-AdjacentPositions-InsertPosition], PossibleMergePositions, NewPossibleMergePositions),
-  max_member(Amount-_-_, NewPossibleMergePositions),
+checkAdjacentsPossibleMerges(AccVisitedPositions, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
+  calculateAllMergeOptions(AccVisitedPositions, InsertPosition-AdjacentPositions, Block, PossibleMergeOptions),
+  findBestMergeOptions(MergeOptions, BestOptions),
+  max_member(Amount-_-_, PossibleMergeOptions),
   append(AdjacentPositions, [InsertPosition], Adjacents),
-  (   getUpperPosition(Adjacents, Adjacents, NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, NewPossibleMergePositions) ->
+  (   getUpperPosition(Adjacents, Adjacents, NumColumns, UpperPosition), member(Amount-PosToMerge-UpperPosition, PossibleMergeOptions) ->
       MergePosition = UpperPosition,
       PositionsToMerge = PosToMerge
-  ;   (   member(Pos, LastUpdatedPositions), member(Amount-PosToMerge-Pos, NewPossibleMergePositions) ->
+  ;   (   member(Pos, LastUpdatedPositions), member(Amount-PosToMerge-Pos, PossibleMergeOptions) ->
           MergePosition = Pos,
           PositionsToMerge = PosToMerge
-      ;   member(Amount-PosToMerge-MergePos, NewPossibleMergePositions),
+      ;   member(Amount-PosToMerge-MergePos, PossibleMergeOptions),
           MergePosition = MergePos,
           PositionsToMerge = PosToMerge
       )
   ).
+
+  checkAdjacentsPossibleMerges(AccVisitedPositions, Grid, NumColumns, InsertPosition-AdjacentPositions, Block, LastUpdatedPositions, MergePosition-PositionsToMerge) :-
+    calculateAllMergeOptions(AccVisitedPositions,InsertPosition-AdjacentPositions),
+
+
+calculateAllMergeOptions(AccVisitedPositions, InsertPosition-AdjacentPositions, Block, PossibleMergeOptions):-
+  length(AdjacentPositions, AmountOfAdjacentPositions),
+  findall(NewAmountOfAdjacentPositions-NewAdjacentPositions-AdjacentPos, (
+    member(AdjacentPos, AdjacentPositions),
+    checkAdjacents(AccVisitedPositions, AdjacentPos, Block, NewAdjacentPositions),
+    length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
+    NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
+    ), PossibleAdjacentMergePositions),
+  append([AmountOfAdjacentPositions-AdjacentPositions-InsertPosition], PossibleAdjacentMergePositions, PossibleMergeOptions).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 % ------------------------------------------------------------------------------
 % calculateMergePoints(+AdjacentPositions: list(number), +Block: number, -Points: number)
