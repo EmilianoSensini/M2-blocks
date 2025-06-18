@@ -13,19 +13,19 @@
 :- dynamic currentColumnsToApplyGravity/1.
 :- dynamic lastUpdatedPositionsInNextRender/1.
 :- dynamic columnsToApplyGravityInNextRender/1.
-:- dynamic draftGrid/1.
+:- dynamic tempGrid/1.
 
 %REVISAR: LAST UPDATED POSITIONS CONTIENE POSICIONES QUE CONTIENEN POTENCIALMENTE -
 %REVISAR QUE NO AFECTE EN NADA
 
 initListsForNextRender() :-
   currentGrid(Grid),
-  retractall(draftGrid(_)),
+  retractall(tempGrid(_)),
   retractall(lastUpdatedPositionsInNextRender(_)),
   retractall(columnsToApplyGravityInNextRender(_)),
   asserta(lastUpdatedPositionsInNextRender([])),
   asserta(columnsToApplyGravityInNextRender([])),
-  asserta(draftGrid(Grid)).
+  asserta(tempGrid(Grid)).
 
 initListsCurrentRender(CurrentLastUpdatedPositions, CurrentColumnsToApplyGravity) :-
   retractall(currentLastUpdatedPositions(_)),
@@ -179,7 +179,6 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % ------------------------------------------------------------------------------
 
 shoot(Column, Block, [InitialEffect | Effects]) :-
-  currentGrid(Grid),
   insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, InitialEffect),
   updateMaxGridNumber(InsertedBlock),
   processMerge(InsertedBlock-InsertPosition, Effects).
@@ -205,7 +204,7 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, Block-CurrentColumnPosition,
   currentGrid(Grid),
   nth0(CurrentColumnPosition, Grid, CurrentBlock),
   CurrentBlock == '-', !,
-  insertBlockAtPosition(CurrentColumnPosition, Block),
+  insertBlockAtPositionInCurrentGrid(CurrentColumnPosition, Block),
   currentGrid(UpdatedGrid).
 
 insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPosition, effect(UpdatedGrid, [])) :-
@@ -217,7 +216,7 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPositi
   nth0(CurrentColumnPosition, Grid, CurrentBlock),
   CurrentBlock == Block, !,
   NewBlock is Block * 2,
-  insertBlockAtPosition(CurrentColumnPosition, NewBlock),
+  insertBlockAtPositionInCurrentGrid(CurrentColumnPosition, NewBlock),
   currentGrid(UpdatedGrid).
 
 insertBlockIntoColumn(CurrentColumnPosition, Block, InsertedBlock-InsertPosition, EffectAfterInsert) :-
@@ -226,14 +225,14 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, InsertedBlock-InsertPosition
   insertBlockIntoColumn(NewColumnPosition, Block, InsertedBlock-InsertPosition, EffectAfterInsert).
 
 % ------------------------------------------------------------------------------  
-% insertBlockAtPosition(+Grid: list(number), +CurrentColumnPosition: integer, +Block: number,
+% insertBlockAtPositionInCurrentGrid(+Grid: list(number), +CurrentColumnPosition: integer, +Block: number,
 %                        -UpdatedGrid: list(number))
 %
 % Replaces the element at the specified CurrentColumnPosition in the grid with the new block value,
 % returning the updated grid.
 % ------------------------------------------------------------------------------
 
-insertBlockAtPosition(Position, Block) :-
+insertBlockAtPositionInCurrentGrid(Position, Block) :-
   currentGrid(Grid),
   length(Left, Position),
   append(Left, [_ | Right], Grid),
@@ -281,9 +280,9 @@ updateColumnsToApplyGravityInNextRender(NewColumnsToApplyGravityInNextRender) :-
   retractall(columnsToApplyGravityInNextRender(_PrevColumnsToApplyGravityInNextRender)),
   asserta(columnsToApplyGravityInNextRender(NewColumnsToApplyGravityInNextRender)).
 
-updateDraftGrid(NewDraftGrid) :-
-  retractall(draftGrid(_DraftGrid)),
-  asserta(draftGrid(NewDraftGrid)).
+updateTempGrid(NewTempGrid) :-
+  retractall(tempGrid(_TempGrid)),
+  asserta(tempGrid(NewTempGrid)).
 
 % ------------------------------------------------------------------------------
 % processMerge(+Grid: list(number), +NumColumns: integer, +Block: number, +InsertPosition: integer, +AccumulatedColumnsToApplyGravity: list(number), +AccumulatedEffects: list, -Effects: list)
@@ -300,7 +299,7 @@ processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)
   PositionsToMerge \== [], !,
   calculateMergePoints(PositionsToMerge, InsertedBlock, Points),
   clearPositions(PositionsToMerge),
-  insertBlockAtPosition(MergePosition, Points),
+  insertBlockAtPositionInCurrentGrid(MergePosition, Points),
   currentGrid(MergedGrid),
   PositionsToApplyGravity = [MergePosition | PositionsToMerge],
   getColumnsToApplyGravity(PositionsToApplyGravity, ColumnsToApplyGravity),
@@ -535,7 +534,7 @@ calculateMergePoints(AdjacentPositions, Block, Points) :-
 clearPositions(Positions) :-
   forall(
     member(Pos, Positions), 
-    insertBlockAtPosition(Pos, '-')
+    insertBlockAtPositionInCurrentGrid(Pos, '-')
   ).
 
 %TODO revisar estos metodos para utilizar los dinamicos, y ver si se pueden optimizar.
@@ -663,7 +662,7 @@ applyGravity([effect(MovedUpGrid, []) | Effects]) :-
   currentGrid(MovedUpGrid),
   initListsForNextRender(),
   checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges),
-  draftGrid(NewCurrentGrid),
+  tempGrid(NewCurrentGrid),
   updateMaxGridNumber(MaxMerge),
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   updateCurrentGrid(NewCurrentGrid),
@@ -735,13 +734,13 @@ insertBlocks(InsertPosition, _Blocks) :-
 
 insertBlocks(InsertPosition, []) :- 
   gridNumColumns(NumColumns),
-  insertBlockAtPosition(InsertPosition, '-'),
+  insertBlockAtPositionInCurrentGrid(InsertPosition, '-'),
   NewInsertPosition is InsertPosition + NumColumns,
   insertBlocks(NewInsertPosition, []).
 
 insertBlocks(InsertPosition, [Block | RestOfBlocks]) :-
   gridNumColumns(NumColumns),
-  insertBlockAtPosition(InsertPosition, Block),
+  insertBlockAtPositionInCurrentGrid(InsertPosition, Block),
   NewInsertPosition is InsertPosition + NumColumns,
   insertBlocks(NewInsertPosition, RestOfBlocks).
 
@@ -799,7 +798,7 @@ checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints) :-
   getMergePosition(LastUpdatedPositionsInNextRender, Column, Block, MergePosition-PositionsToMerge),
   calculateMergePoints(PositionsToMerge, Block, MergePoints),
   clearTempPositions(PositionsToMerge),
-  buildTempGrid(MergePosition, MergePoints),
+  insertBlockAtPositionInTempGrid(MergePosition, MergePoints),
   length(PositionsToMerge, CantPositionsToMerge),
   (   CantPositionsToMerge > 0 ->
       PositionsToApplyGravity = [MergePosition | PositionsToMerge],
@@ -824,17 +823,17 @@ checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints) :-
 
 % ------------------------------------------------------------------------------
 
-buildTempGrid(Position, Block) :-
-  draftGrid(DraftGrid),
+insertBlockAtPositionInTempGrid(Position, Block) :-
+  tempGrid(TempGrid),
   length(Left, Position),
-  append(Left, [_ | Right], DraftGrid),
-  append(Left, [Block | Right], UpdatedDraftGrid),
-  updateDraftGrid(UpdatedDraftGrid).
+  append(Left, [_ | Right], TempGrid),
+  append(Left, [Block | Right], UpdatedTempGrid),
+  updateTempGrid(UpdatedTempGrid).
 
 %------------------------------------------------------------------------------
 
 clearTempPositions(Positions) :-
   forall(
     member(Pos, Positions), 
-    buildTempGrid(Pos, '-')
+    insertBlockAtPositionInTempGrid(Pos, '-')
   ).
