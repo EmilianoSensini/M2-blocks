@@ -294,8 +294,7 @@ updateTempGrid(NewTempGrid) :-
 
 processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)]) | Effects]) :-
   InsertPosition >= 0,
-  currentLastUpdatedPositions(LastUpdatedPositions),
-  getMergePosition(LastUpdatedPositions, InsertPosition, InsertedBlock, MergePosition-PositionsToMerge),
+  getMergePosition([], InsertPosition, InsertedBlock, MergePosition-PositionsToMerge),
   PositionsToMerge \== [], !,
   calculateMergePoints(PositionsToMerge, InsertedBlock, Points),
   clearPositions(PositionsToMerge),
