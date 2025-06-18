@@ -27,9 +27,10 @@ const Game = () => {
     if (!pengine) return;
 
     try {
-      const queryS = "init(Grid, NumOfColumns), randomBlock(Grid, Block), randomBlock(Grid, NextRandomBlock)";
-      //const queryS = "asserta(maxGridNumber(-1)), init(Grid, NumOfColumns), randomBlock(Block), randomBlock(NextRandomBlock)";
+      //const queryS = "init(Grid, NumOfColumns), randomBlock(Grid, Block), randomBlock(Grid, NextRandomBlock)";
+      const queryS = "init(Grid, NumOfColumns), initGame(Grid, NumOfColumns), randomBlock(Block), randomBlock(NextRandomBlock)";
       const response = await pengine.query(queryS);
+
 
       setGrid(response["Grid"]!);
       setShootBlock(response["Block"]!);
@@ -68,13 +69,10 @@ const Game = () => {
       if (waiting || !pengine || !grid || !numOfColumns || shootBlock === null || nextRandomBlock === null)
         return;
 
-      const gridS = `[${grid
-        .map((cell) => (cell === "-" ? "-" : cell))
-        .join(",")}]`;
-      const queryS = `shoot(${gridS}, ${numOfColumns}, ${
-        lane - 1
-      }, ${shootBlock}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, NextRandomBlock)`;
-      //}, ${shootBlock}, Effects), last(Effects, effect(RGrid,_)), randomBlock(NextRandomBlock)`;
+      console.log(grid);
+
+      const queryS = `shoot(${lane - 1}, ${shootBlock}, Effects), randomBlock(NextRandomBlock)`;
+      //const queryS = `shoot(${lane - 1}, ${shootBlock}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, NextRandomBlock)`;
 
       try {
         setWaiting(true);
@@ -110,6 +108,8 @@ const Game = () => {
 
   if (grid === null || numOfColumns === null || shootBlock === null || nextRandomBlock === null)
     return null;
+
+  console.log(grid);
 
   return (
     <section className="flex flex-col items-center bg-black min-h-screen">
