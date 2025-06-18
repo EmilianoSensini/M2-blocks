@@ -45,12 +45,15 @@ getGameBaseNumber(2).
 %---------------------------------------------------------------------------------
 
 initGame(Grid, NumColumns) :-
+  retractall(maxGridNumber(_)),
   retractall(currentGrid(_)), %DUDA POR QUE TUVE QUE AGREGAR ESTO PARA QUE ANDE BIEN??
-  asserta(maxGridNumber(-1)),
   retractall(currentLastUpdatedPositions(_)),
   retractall(currentColumnsToApplyGravity(_)),
+  retractall(gridLength(_)),
+  retractall(gridNumColumns(_)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
+  asserta(maxGridNumber(-1)),
   asserta(currentGrid(Grid)),
   length(Grid, Length),
   asserta(gridLength(Length)),
@@ -656,10 +659,10 @@ getColumn(Position, Column) :-
 applyGravity([effect(MovedUpGrid, []) | Effects]) :-
   currentColumnsToApplyGravity(CurrentColumnsToApplyGravity),
   CurrentColumnsToApplyGravity \== [], !,
-  moveColumnsUp(ColumnsToApplyGravity),
+  moveColumnsUp(CurrentColumnsToApplyGravity),
   currentGrid(MovedUpGrid),
   initListsForNextRender(),
-  checkCollisions(ColumnsToApplyGravity, MaxMerge-CumulativeMerges),
+  checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges),
   draftGrid(NewCurrentGrid),
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   updateCurrentGrid(NewCurrentGrid),
