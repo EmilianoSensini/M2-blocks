@@ -18,6 +18,10 @@
 %REVISAR: LAST UPDATED POSITIONS CONTIENE POSICIONES QUE CONTIENEN POTENCIALMENTE -
 %REVISAR QUE NO AFECTE EN NADA
 
+
+%%% TODO
+% CAMBIAR EL NOMBRE DE LAST UPDATED POSITIONS, GET MERGE POSITION LO USA COMO LOS YA VISITADOS
+
 initListsForNextRender() :-
   currentGrid(Grid),
   retractall(tempGrid(_)),
@@ -294,7 +298,8 @@ updateTempGrid(NewTempGrid) :-
 
 processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)]) | Effects]) :-
   InsertPosition >= 0,
-  getMergePosition([], InsertPosition, InsertedBlock, MergePosition-PositionsToMerge),
+  CurrentlyVisitedPositions = [],
+  getMergePosition(CurrentlyVisitedPositions, InsertPosition, InsertedBlock, MergePosition-PositionsToMerge),
   PositionsToMerge \== [], !,
   calculateMergePoints(PositionsToMerge, InsertedBlock, Points),
   clearPositions(PositionsToMerge),
@@ -314,9 +319,9 @@ processMerge(_InsertedBlock-_InsertPosition, []).
 % same block value, prioritizing merges based on adjacency count and position.
 % ------------------------------------------------------------------------------
 
-getMergePosition(LastUpdatedPositions, InsertPosition, Block, MergePosition-PositionsToMerge) :-
-  checkAdjacents(LastUpdatedPositions, InsertPosition, Block, AdjacentPositions),
-  checkAdjacentsPossibleMerges(LastUpdatedPositions, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge).
+getMergePosition(CurrentlyVisitedPositions, InsertPosition, Block, MergePosition-PositionsToMerge) :-
+  checkAdjacents(CurrentlyVisitedPositions, InsertPosition, Block, AdjacentPositions),
+  checkAdjacentsPossibleMerges(CurrentlyVisitedPositions, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge).
 
 % ------------------------------------------------------------------------------
 % checkAdjacents(+Grid: list(number), +NumColumns: integer, +Position: integer, +Block: number, -AdjacentPositions: list(number))
@@ -325,13 +330,13 @@ getMergePosition(LastUpdatedPositions, InsertPosition, Block, MergePosition-Posi
 % as the specified block at the given position.
 % ------------------------------------------------------------------------------
 
-checkAdjacents(LastUpdatedPositions, Position, Block, AdjacentPositions) :-
+checkAdjacents(CurrentlyVisitedPositions, Position, Block, AdjacentPositions) :-
   currentGrid(Grid),
   findall(Pos, (
     member(Dir, [up, left, right, down]),
     adjPosition(Dir, Position, Pos),
     nth0(Pos, Grid, Value),
-    \+ member(Pos, LastUpdatedPositions),
+    \+ member(Pos, CurrentlyVisitedPositions),
     Value == Block
   ), AdjacentPositions).
 
@@ -412,8 +417,8 @@ getDownAdjacentPosition(Position, Down) :-
 % (2) the last updated position, or (3) the current insertion position.
 % ------------------------------------------------------------------------------
 
-checkAdjacentsPossibleMerges(VisitedPositions, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge) :-
-  calculateAllMergeOptions(VisitedPositions, InsertPosition-AdjacentPositions, Block, PossibleMergeOptions),
+checkAdjacentsPossibleMerges(CurrentlyVisitedPositions, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge) :-
+  calculateAllMergeOptions(CurrentlyVisitedPositions, InsertPosition-AdjacentPositions, Block, PossibleMergeOptions),
   findBestMergeOptions(PossibleMergeOptions, BestOptions),
   selectMergeByPriority(BestOptions, AdjacentPositions, InsertPosition, MergePosition-PositionsToMerge).
 
@@ -424,11 +429,11 @@ checkAdjacentsPossibleMerges(VisitedPositions, InsertPosition-AdjacentPositions,
 % The result is a  3-tuple of the form Amount-AdjacentPositions-InsertPosition.
 %--------------------------------------------------------------------------------
 
-calculateAllMergeOptions(VisitedPositions, InsertPosition-AdjacentPositions, Block, PossibleMergeOptions) :-
+calculateAllMergeOptions(CurrentlyVisitedPositions, InsertPosition-AdjacentPositions, Block, PossibleMergeOptions) :-
   length(AdjacentPositions, AmountOfAdjacentPositions),
   findall(NewAmountOfAdjacentPositions-NewAdjacentPositions-AdjacentPos, (
     member(AdjacentPos, AdjacentPositions),
-    checkAdjacents(VisitedPositions, AdjacentPos, Block, NewAdjacentPositions),
+    checkAdjacents(CurrentlyVisitedPositions, AdjacentPos, Block, NewAdjacentPositions),
     length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
     NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
   ), PossibleAdjacentMergePositions),
