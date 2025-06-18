@@ -295,7 +295,8 @@ updateDraftGrid(NewDraftGrid) :-
 
 processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)]) | Effects]) :-
   InsertPosition >= 0,
-  getMergePosition(InsertPosition, InsertedBlock, MergePosition-PositionsToMerge),
+  currentLastUpdatedPositions(LastUpdatedPositions),
+  getMergePosition(LastUpdatedPositions, InsertPosition, InsertedBlock, MergePosition-PositionsToMerge),
   PositionsToMerge \== [], !,
   calculateMergePoints(PositionsToMerge, InsertedBlock, Points),
   clearPositions(PositionsToMerge),
@@ -315,8 +316,7 @@ processMerge(_InsertedBlock-_InsertPosition, []).
 % same block value, prioritizing merges based on adjacency count and position.
 % ------------------------------------------------------------------------------
 
-getMergePosition(InsertPosition, Block, MergePosition-PositionsToMerge) :-
-  currentLastUpdatedPositions(LastUpdatedPositions),
+getMergePosition(LastUpdatedPositions, InsertPosition, Block, MergePosition-PositionsToMerge) :-
   checkAdjacents(LastUpdatedPositions, InsertPosition, Block, AdjacentPositions),
   checkAdjacentsPossibleMerges(LastUpdatedPositions, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge).
 
@@ -664,6 +664,7 @@ applyGravity([effect(MovedUpGrid, []) | Effects]) :-
   initListsForNextRender(),
   checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges),
   draftGrid(NewCurrentGrid),
+  updateMaxGridNumber(MaxMerge),
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   updateCurrentGrid(NewCurrentGrid),
   updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity),
@@ -752,10 +753,19 @@ insertBlocks(InsertPosition, [Block | RestOfBlocks]) :-
 % ------------------------------------------------------------------------------
 
 checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints) :-
-  maplist(checkColumnBlocksCollisions, ColumnsToApplyGravity, MergesAndPoints),
+  checkCollisionsAux(ColumnsToApplyGravity, MergesAndPoints),
   pairs_keys_values(MergesAndPoints, Maxes, Points),
   max_list(Maxes, MaxMerge),
   sum_list(Points, FinalPoints).
+
+% ------------------------------------------------------------------------------
+
+checkCollisionsAux([], []).
+
+checkCollisionsAux([Column | Rest], [MaxMerge-Points | Result]) :-
+  updateCurrentColumnsToApplyGravity(Rest),
+  checkColumnBlocksCollisions(Column, MaxMerge-Points),
+  checkCollisionsAux(Rest, Result).
 
 % ------------------------------------------------------------------------------
 % checkColumnBlocksCollisions(+OriginalGrid: list(number), +AccumulatedGrid: list(number), +NumColumns: integer, +Position: integer, +CurrentColumnsToApplyGravity: list(number), +AccumulatedColumnsToApplyGravity: list(number), -NewColumnsToApplyGravity: list(number), -FinalGrid: list(number), +LastUpdatedPositions: list(number), +AccumulatedUpdatedPositions: list(number), -NewUpdatedPositions: list(number))
@@ -770,11 +780,11 @@ checkColumnBlocksCollisions(Column, 0-0) :-
 
 checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints) :-
   currentGrid(CurrentGrid),
-  currentLastUpdatedPositions(LastUpdatedPositions),
+  lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   gridNumColumns(NumColumns),
   nth0(Column, CurrentGrid, Block),
   number(Block), 
-  member(Column, LastUpdatedPositions), !,
+  member(Column, LastUpdatedPositionsInNextRender), !,
   NextPosition is Column + NumColumns,
   checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints).
 
@@ -786,9 +796,9 @@ checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints) :-
   gridNumColumns(NumColumns),
   nth0(Column, CurrentGrid, Block),
   number(Block), !,
-  getMergePosition(Column, Block, MergePosition-PositionsToMerge),
+  getMergePosition(LastUpdatedPositionsInNextRender, Column, Block, MergePosition-PositionsToMerge),
   calculateMergePoints(PositionsToMerge, Block, MergePoints),
-  clearPositions(PositionsToMerge),
+  clearTempPositions(PositionsToMerge),
   buildTempGrid(MergePosition, MergePoints),
   length(PositionsToMerge, CantPositionsToMerge),
   (   CantPositionsToMerge > 0 ->
@@ -820,3 +830,11 @@ buildTempGrid(Position, Block) :-
   append(Left, [_ | Right], DraftGrid),
   append(Left, [Block | Right], UpdatedDraftGrid),
   updateDraftGrid(UpdatedDraftGrid).
+
+%------------------------------------------------------------------------------
+
+clearTempPositions(Positions) :-
+  forall(
+    member(Pos, Positions), 
+    buildTempGrid(Pos, '-')
+  ).
