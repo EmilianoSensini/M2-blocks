@@ -563,12 +563,11 @@ clearPositions(Positions) :-
 % If it is not a new block, returns the accumulated effects and the original grid.
 % ------------------------------------------------------------------------------
 
-removeSmallestIfIsANewBlock(MaxMerge, AccumulatedEffects, FinalEffects, NewGrid) :-
+removeSmallestIfIsANewBlock(MaxMerge, FinalEffects) :-
   isANewBlock(MaxMerge), !,
-  removeSmallest(MaxMerge, AccumulatedEffects, FinalEffects, NewGrid).
+  removeSmallest(MaxMerge, FinalEffects).
 
-removeSmallestIfIsANewBlock(_MaxMerge, AccumulatedEffects, AccumulatedEffects, Grid):-
-  currentGrid(Grid).
+removeSmallestIfIsANewBlock(_MaxMerge, []).
 
 %--------------------------------------------------------------------------------
 % isANewBlock(+Block: number)
@@ -581,67 +580,53 @@ isANewBlock(Block) :-
 
 %--------------------------------------------------------------------------------
 
-removeSmallest(MaxBlock, AccumulatedEffects, AccumulatedEffects, Grid) :-
-  member(MaxBlock,[2, 4, 8, 16, 32, 64, 128, 256, 512]), !,
-  currentGrid(Grid).
+removeSmallest(MaxBlock, []) :-
+  member(MaxBlock,[2, 4, 8, 16, 32, 64, 128, 256, 512]), !.
   
-removeSmallest(MaxBlock, AccumulatedEffects, FinalEffects, LastGrid) :-
+removeSmallest(MaxBlock, Effects) :-
   MaxBlock is 1024,
   BlockToRemove is 2,
-  removeNumberFromGrid(BlockToRemove, AccumulatedEffects, FinalEffects, LastGrid), !.
+  removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
-removeSmallest(MaxBlock, AccumulatedEffects, FinalEffects,LastGrid) :-
+removeSmallest(MaxBlock, Effects) :-
   MaxBlock is 2048,
   BlockToRemove is 4,
-  removeNumberFromGrid(BlockToRemove, AccumulatedEffects, FinalEffects, LastGrid), !.
+  removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
-removeSmallest(MaxBlock, AccumulatedEffects, FinalEffects,LastGrid) :-
+removeSmallest(MaxBlock, Effects) :-
   MaxBlock is 4096,
   BlockToRemove is 8,
-  removeNumberFromGrid(BlockToRemove, AccumulatedEffects, FinalEffects, LastGrid), !.
+  removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
-removeSmallest(MaxBlock, AccumulatedEffects, AccumulatedEffects, Grid) :-
-  MaxBlock is 8192, !,
-  currentGrid(Grid).
+removeSmallest(MaxBlock, []) :-
+  MaxBlock is 8192, !.
 
-removeSmallest(MaxBlock, AccumulatedEffects, FinalEffects, LastGrid) :-
+removeSmallest(MaxBlock, Effects) :-
   getGameBaseNumber(Base),
   BlockDivisor is Base ** 10,
   BlockToRemove is MaxBlock // BlockDivisor,
-  removeNumberFromGrid(BlockToRemove, AccumulatedEffects, FinalEffects, LastGrid), !.
+  removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
 %-------------------------------------------------------------------------------
-% removeNumberFromGrid(+Grid: list(number), +NumColumns: integer, +Number: number, +AccumulatedEffects: list, -FinalEffects: list, -LastGrid: list)
+% removeNumberFromGridAndApplyGravity(++Number: number,-FinalEffects: list, )
 % Removes the specified number from the grid, clears its positions, applies gravity
-% to the affected columns, and updates the effects list. The LastGrid is extracted
+% to the affected columns, and updates the effects list.
 %-------------------------------------------------------------------------------
 
-removeNumberFromGrid(Number, AccumulatedEffects, FinalEffects, LastGrid) :-
+removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
+  %Primero obtengo la girlla original para ver las posiciones a limpiar
   currentGrid(Grid),
   gridLength(Length),
-  findall(Position, (nth0(Position, Grid, Number), Position < Length ), Positions),
-  clearPositions(Positions),
-  currentGrid(ClearedGrid),
-  LastUpdatedPositions = [],
-  AccumulatedColumnsToApplyGravity = [],
-  getColumnsToApplyGravity(Positions, NumColumns, AccumulatedColumnsToApplyGravity, UniqueColumns),
-  append(AccumulatedEffects,[effect(ClearedGrid, [])], NewAccumulatedEffects),
-  applyGravity(UniqueColumns, LastUpdatedPositions, NewAccumulatedEffects, FinalEffects),
-  %TODO hay que ver si hace falta el parametro lastGrid, ahora con el predicado dinamico currentGrid
-  %Hay que ver si se puede sacar el acomulatedEffects.
-  extractLastGridInEffectsList(FinalEffects, LastGrid).
-
-%-------------------------------------------------------------------------------
-% extractLastGridInEffectsList(+Effects: list(effect), -LastGrid: list)
-% Extracts the grid from the last effect in the effect list. Returns an empty listif the effect list is empty.
-% ------------------------------------------------------------------------------Ñ
-
-extractLastGridInEffectsList([], []) :- !.
-
-extractLastGridInEffectsList([effect(Grid, _) | []], Grid) :- !.
-
-extractLastGridInEffectsList([effect(_, _) | Rest], LastGrid) :- 
-  extractLastGridInEffectsList(Rest, LastGrid), !.
+  findall(Position, (nth0(Position, Grid, Number), Position < Length ), PositionsToClear),
+  %Limpio las posiciones de la grilla, y este metodo actualiza la grilla actual
+  clearPositions(PositionsToClear),
+  getColumnsToApplyGravity(PositionsToClear, UniqueColumnsToApplyGravity),
+  %Entoces ahora obtengo nuevamente la grilla acutal, pero corresponde a la grilla actualizada
+  currentGrid(GridAfterClearing),
+  ClearGridEffect = effect(GridAfterClearing, []),
+  updateCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity),
+  applyGravity(GravityEffects),
+  FinalEffects = [ClearGridEffect | GravityEffects].
 
 % ------------------------------------------------------------------------------  
 % getColumnsToApplyGravity(+PositionsToMerge: list(number), -ColumnsToApplyGravity: list(number))
@@ -682,12 +667,13 @@ applyGravity([effect(MovedUpGrid, []) | Effects]) :-
   tempGrid(NewCurrentGrid),
   updateCurrentGrid(NewCurrentGrid),
   updateMaxGridNumber(MaxMerge),
+  %removeSmallestIfIsANewBlock(MaxMerge, EffectsIfThereIsANewBlock),
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity),
   updateCurrentLastUpdatedPositions(LastUpdatedPositionsInNextRender),
   Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)]) | RestOfEffects],
-  %removeSmallestIfIsANewBlock(GridAfterMovingColumnsUp, MovedUpGrid, NumColumns, MaxMerge, RestOfEffects, NewAccumulatedEffects, NewGrid),
+  %append([effect(NewCurrentGrid, [newBlock(CumulativeMerges)])|EffectsIfThereIsANewBlock],RestOfEffects, Effects),
   applyGravity(RestOfEffects).
 
 applyGravity([]).
