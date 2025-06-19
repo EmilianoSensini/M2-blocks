@@ -57,7 +57,7 @@ initGame(Grid, NumColumns) :-
   retractall(gridNumColumns(_)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
-  asserta(maxGridNumber(-1)),
+  asserta(maxGridNumber(64)),
   asserta(currentGrid(Grid)),
   length(Grid, Length),
   asserta(gridLength(Length)),
@@ -332,13 +332,16 @@ getMergePosition(CurrentlyVisitedPositions, InsertPosition, Block, MergePosition
 
 checkAdjacents(CurrentlyVisitedPositions, Position, Block, AdjacentPositions) :-
   currentGrid(Grid),
-  findall(Pos, (
-    member(Dir, [up, left, right, down]),
-    adjPosition(Dir, Position, Pos),
-    nth0(Pos, Grid, Value),
-    \+ member(Pos, CurrentlyVisitedPositions),
-    Value == Block
-  ), AdjacentPositions).
+  findall(Pos, 
+    (
+      member(Dir, [up, left, right, down]),
+      adjPosition(Dir, Position, Pos),
+      nth0(Pos, Grid, Value),
+      \+ member(Pos, CurrentlyVisitedPositions),
+      Value == Block
+    ), 
+    AdjacentPositions
+  ).
 
 % ------------------------------------------------------------------------------
 % adjPosition(+Direction: atom, +Position: integer, -AdjacentPosition: integer)
@@ -669,14 +672,14 @@ applyGravity([effect(MovedUpGrid, []) | Effects]) :-
   tempGrid(NewCurrentGrid),
   updateCurrentGrid(NewCurrentGrid),
   updateMaxGridNumber(MaxMerge),
-  %removeSmallestIfIsANewBlock(MaxMerge, EffectsIfThereIsANewBlock),
+  removeSmallestIfIsANewBlock(MaxMerge, EffectsIfThereIsANewBlock),
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity),
   updateCurrentLastUpdatedPositions(LastUpdatedPositionsInNextRender),
-  Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)]) | RestOfEffects],
-  %append([effect(NewCurrentGrid, [newBlock(CumulativeMerges)])|EffectsIfThereIsANewBlock],RestOfEffects, Effects),
-  applyGravity(RestOfEffects).
+  applyGravity(RestOfEffects),
+  append(EffectsIfThereIsANewBlock, RestOfEffects, TempEffects),
+  Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)]) | TempEffects].
 
 applyGravity([]).
 
