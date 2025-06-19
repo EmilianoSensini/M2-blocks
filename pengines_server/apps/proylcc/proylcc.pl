@@ -57,7 +57,7 @@ initGame(Grid, NumColumns) :-
   retractall(gridNumColumns(_)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
-  asserta(maxGridNumber(8)),
+  asserta(maxGridNumber(-1)),
   asserta(currentGrid(Grid)),
   length(Grid, Length),
   asserta(gridLength(Length)),
@@ -309,6 +309,8 @@ processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)
   getColumnsToApplyGravity(PositionsToApplyGravity, ColumnsToApplyGravity),
   initListsCurrentRender(PositionsToApplyGravity, ColumnsToApplyGravity),
   applyGravity(Effects).
+
+processMerge(_InsertedBlock-_InsertPosition, []).
 
 % ------------------------------------------------------------------------------
 % getMergePosition(+Grid: list(number), +NumColumns: integer, +InsertPosition: integer, +Block: number, +LastUpdatedPositions: list(number), -MergePosition-PositionsToMerge: pair)
