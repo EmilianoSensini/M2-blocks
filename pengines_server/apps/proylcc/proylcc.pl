@@ -57,7 +57,7 @@ initGame(Grid, NumColumns) :-
   retractall(gridNumColumns(_)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
-  asserta(maxGridNumber(-1)),
+  asserta(maxGridNumber(8)),
   asserta(currentGrid(Grid)),
   length(Grid, Length),
   asserta(gridLength(Length)),
@@ -184,6 +184,7 @@ calculatePowerExponent(Base, Value, Exponent) :-
 
 shoot(Column, Block, [InitialEffect | Effects]) :-
   insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, InitialEffect),
+  InsertPosition >= 0,
   updateMaxGridNumber(InsertedBlock),
   processMerge(InsertedBlock-InsertPosition, Effects).
 
@@ -297,7 +298,6 @@ updateTempGrid(NewTempGrid) :-
 % ------------------------------------------------------------------------------
 
 processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)]) | Effects]) :-
-  InsertPosition >= 0,
   CurrentlyVisitedPositions = [],
   getMergePosition(CurrentlyVisitedPositions, InsertPosition, InsertedBlock, MergePosition-PositionsToMerge),
   PositionsToMerge \== [], !,
@@ -309,8 +309,6 @@ processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)
   getColumnsToApplyGravity(PositionsToApplyGravity, ColumnsToApplyGravity),
   initListsCurrentRender(PositionsToApplyGravity, ColumnsToApplyGravity),
   applyGravity(Effects).
-
-processMerge(_InsertedBlock-_InsertPosition, []).
 
 % ------------------------------------------------------------------------------
 % getMergePosition(+Grid: list(number), +NumColumns: integer, +InsertPosition: integer, +Block: number, +LastUpdatedPositions: list(number), -MergePosition-PositionsToMerge: pair)
