@@ -59,7 +59,7 @@ const Game = () => {
             0
           )
       );
-      await delay(300);
+      await delay(200);
     }
     setWaiting(false);
   }, []);
