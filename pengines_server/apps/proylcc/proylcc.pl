@@ -676,12 +676,12 @@ applyGravity([effect(MovedUpGrid, []) | Effects]) :-
   initListsForNextRender(),
   checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges),
   tempGrid(NewCurrentGrid),
+  updateCurrentGrid(NewCurrentGrid),
   updateMaxGridNumber(MaxMerge),
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
-  updateCurrentGrid(NewCurrentGrid),
-  updateCurrentLastUpdatedPositions(LastUpdatedPositionsInNextRender),
   updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity),
+  updateCurrentLastUpdatedPositions(LastUpdatedPositionsInNextRender),
   Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)]) | RestOfEffects],
   %removeSmallestIfIsANewBlock(GridAfterMovingColumnsUp, MovedUpGrid, NumColumns, MaxMerge, RestOfEffects, NewAccumulatedEffects, NewGrid),
   applyGravity(RestOfEffects).
@@ -803,7 +803,6 @@ checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints) :-
   checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints).
 
 checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints) :- 
-  currentColumnsToApplyGravity(CurrentColumnsToApplyGravity),
   columnsToApplyGravityInNextRender(ColumnsToApplyGravityInNextRender),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   currentGrid(CurrentGrid),
@@ -821,8 +820,7 @@ checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints) :-
       updateLastUpdatedPositionsInNextRender(FinalLastUpdatedPositionsInNextRender),
       Points is MergePoints,
       getColumnsToApplyGravity(PositionsToApplyGravity, ColumnsToApplyGravity),
-      exclude({CurrentColumnsToApplyGravity}/[X]>>member(X, CurrentColumnsToApplyGravity), ColumnsToApplyGravity, FilteredColumnsToApplyGravityInNextRender),
-      ord_union(ColumnsToApplyGravityInNextRender, FilteredColumnsToApplyGravityInNextRender, FinalColumnsToApplyGravityInNextRender),
+      ord_union(ColumnsToApplyGravityInNextRender, ColumnsToApplyGravity, FinalColumnsToApplyGravityInNextRender),
       updateColumnsToApplyGravityInNextRender(FinalColumnsToApplyGravityInNextRender)
   ;   Points is 0
   ),
