@@ -671,8 +671,9 @@ applyGravity([effect(MovedUpGrid, []) | Effects]) :-
   checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges),
   tempGrid(NewCurrentGrid),
   updateCurrentGrid(NewCurrentGrid),
-  updateMaxGridNumber(MaxMerge),
   removeSmallestIfIsANewBlock(MaxMerge, EffectsIfThereIsANewBlock),
+  updateMaxGridNumber(MaxMerge),
+  %removeSmallestIfIsANewBlock(MaxMerge, EffectsIfThereIsANewBlock),
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity),
@@ -680,8 +681,7 @@ applyGravity([effect(MovedUpGrid, []) | Effects]) :-
   applyGravity(RestOfEffects),
   append(EffectsIfThereIsANewBlock, RestOfEffects, TempEffects),
   Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)]) | TempEffects].
-
-applyGravity([]).
+  applyGravity([]).
 
 % ------------------------------------------------------------------------------
 % moveColumnsUp(+Grid: list(number), +NumColumns: integer, +ColumnsToMoveUp: list(number), -FinalGrid: list(number))
