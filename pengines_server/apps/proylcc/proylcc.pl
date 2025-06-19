@@ -431,13 +431,21 @@ checkAdjacentsPossibleMerges(CurrentlyVisitedPositions, InsertPosition-AdjacentP
 
 calculateAllMergeOptions(CurrentlyVisitedPositions, InsertPosition-AdjacentPositions, Block, PossibleMergeOptions) :-
   length(AdjacentPositions, AmountOfAdjacentPositions),
-  findall(NewAmountOfAdjacentPositions-NewAdjacentPositions-AdjacentPos, (
-    member(AdjacentPos, AdjacentPositions),
-    checkAdjacents(CurrentlyVisitedPositions, AdjacentPos, Block, NewAdjacentPositions),
-    length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
-    NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
-  ), PossibleAdjacentMergePositions),
-  append([AmountOfAdjacentPositions-AdjacentPositions-InsertPosition], PossibleAdjacentMergePositions, PossibleMergeOptions).
+  findall(
+      NewAmountOfAdjacentPositions-NewAdjacentPositions-AdjacentPos,
+      (
+          member(AdjacentPos, AdjacentPositions),
+          checkAdjacents(CurrentlyVisitedPositions, AdjacentPos, Block, NewAdjacentPositions),
+          length(NewAdjacentPositions, NewAmountOfAdjacentPositions),
+          NewAmountOfAdjacentPositions >= AmountOfAdjacentPositions
+      ),
+      PossibleAdjacentMergePositions
+  ),
+  append(
+      [AmountOfAdjacentPositions-AdjacentPositions-InsertPosition],
+      PossibleAdjacentMergePositions,
+      PossibleMergeOptions
+  ).
 
 %---------------------------------------------------------------------------------
 % findBestMergeOptions(+MergeOptions: list(pair), -BestOptions: list(pair))
@@ -445,11 +453,12 @@ calculateAllMergeOptions(CurrentlyVisitedPositions, InsertPosition-AdjacentPosit
 %----------------------------------------------------------------------------------
 
 findBestMergeOptions(MergeOptions, BestOptions) :-
-  max_member(Amount-_AdjacentPositions-_InsertPosition, MergeOptions),
+  max_member(Amount-_-_, MergeOptions),
   findall(
-    Amount-_AdjacentPositions-_InsertPosition, 
-    member(Amount-_AdjacentPositions-_InsertPosition, MergeOptions
-  ), BestOptions).
+    Amount-AdjacentPositions-MergePosition, 
+    member(Amount-AdjacentPositions-MergePosition, MergeOptions),
+    BestOptions
+  ).
 
 % ------------------------------------------------------------------------------
 % selectMergeByPriority(+BestOptions: list(pair), +AdjacentPositions: list(number), +InsertPosition: integer, +LastUpdatedPositions: list(number), -MergePosition-PositionsToMerge: pair)
