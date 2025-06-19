@@ -57,7 +57,7 @@ initGame(Grid, NumColumns) :-
   retractall(gridNumColumns(_)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
-  asserta(maxGridNumber(8)),
+  asserta(maxGridNumber(-1)),
   asserta(currentGrid(Grid)),
   length(Grid, Length),
   asserta(gridLength(Length)),
@@ -498,22 +498,14 @@ selectUpperPosition(BestOptions, AllAvailablePositions, UpperPosition-PositionsT
 
 selectLastUpdatedPosition(BestOptions, Position-PositionsToMerge) :-
   currentLastUpdatedPositions(LastUpdatedPositions),
-  filterLastUpdatedPositions(LastUpdatedPositions, FilteredList),
+  currentGrid(Grid),
+  include(isGridPositionWithNumber(Grid), LastUpdatedPositions, FilteredList),
   member(Position, FilteredList),
   member(_Amount-PositionsToMerge-Position, BestOptions).
 
-%CHEQUEAR SI ESTA BIEN
-
-filterLastUpdatedPositions(LastUpdatedPositions, FilteredList) :-
-  currentGrid(Grid),
-  findall(
-    member(Pos, LastUpdatedPositions),
-    (
-      nth0(Pos, Grid, Block),
-      number(Block)
-    ),
-    FilteredList
-  ).
+isGridPositionWithNumber(Grid, Pos) :-
+  nth0(Pos, Grid, Block),
+  number(Block).
 
 % ------------------------------------------------------------------------------
 % selectFirstPositionInBestOptions(+BestOptions: list(pair), -MergePosition-PositionsToMerge: pair)
