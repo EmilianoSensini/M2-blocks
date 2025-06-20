@@ -673,7 +673,6 @@ applyGravity([effect(MovedUpGrid, []) | Effects]) :-
   updateCurrentGrid(NewCurrentGrid),
   removeSmallestIfIsANewBlock(MaxMerge, EffectsIfThereIsANewBlock),
   updateMaxGridNumber(MaxMerge),
-  %removeSmallestIfIsANewBlock(MaxMerge, EffectsIfThereIsANewBlock),
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity),
