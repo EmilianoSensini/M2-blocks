@@ -13,6 +13,8 @@ const Game = () => {
   const [shootBlock, setShootBlock] = useState<number | null>(null);
   const [nextRandomBlock, setNextRandomBlock] = useState<number | null>(null);
   const [waiting, setWaiting] = useState(false);
+  const [combo, setCombo] = useState<number>(0);
+  const [maxNumber, setMaxNumber] = useState<number>(0);
 
   const connectToPenginesServer = useCallback(async () => {
     try {
@@ -28,9 +30,9 @@ const Game = () => {
 
     try {
       //const queryS = "init(Grid, NumOfColumns), randomBlock(Grid, Block), randomBlock(Grid, NextRandomBlock)";
-      const queryS = "init(Grid, NumOfColumns), initGame(Grid, NumOfColumns), randomBlock(Block), randomBlock(NextRandomBlock)";
+      const queryS =
+        "init(Grid, NumOfColumns), initGame(Grid, NumOfColumns), randomBlock(Block), randomBlock(NextRandomBlock)";
       const response = await pengine.query(queryS);
-
 
       setGrid(response["Grid"]!);
       setShootBlock(response["Block"]!);
@@ -48,8 +50,13 @@ const Game = () => {
     }
 
     for (const effect of effects) {
-      const [effectGrid, effectInfo] = effect.args;
+      console.log(effect);
+      
+      const [effectGrid, effectInfo, currentCombo, maxNumber] = effect.args;
+
       setGrid(effectGrid);
+
+      // Actualizar el puntaje
       setScore(
         (prevScore) =>
           prevScore +
@@ -59,19 +66,35 @@ const Game = () => {
             0
           )
       );
+
+      // NUEVO: Guardar el combo actual y el número máximo alcanzado
+      setCombo(currentCombo);
+      setMaxNumber(maxNumber);
+
       await delay(200);
     }
+
     setWaiting(false);
   }, []);
 
+  console.log("Combo: " + combo);
+  console.log("MaxNumber: " + maxNumber);
+
   const handleLaneClick = useCallback(
     async (lane: number) => {
-      if (waiting || !pengine || !grid || !numOfColumns || shootBlock === null || nextRandomBlock === null)
+      if (
+        waiting ||
+        !pengine ||
+        !grid ||
+        !numOfColumns ||
+        shootBlock === null ||
+        nextRandomBlock === null
+      )
         return;
 
-      console.log(grid);
-
-      const queryS = `shoot(${lane - 1}, ${shootBlock}, Effects), randomBlock(NextRandomBlock)`;
+      const queryS = `shoot(${
+        lane - 1
+      }, ${shootBlock}, Effects), randomBlock(NextRandomBlock)`;
       //const queryS = `shoot(${lane - 1}, ${shootBlock}, Effects), last(Effects, effect(RGrid,_)), randomBlock(RGrid, NextRandomBlock)`;
 
       try {
@@ -93,7 +116,15 @@ const Game = () => {
         setWaiting(false);
       }
     },
-    [grid, numOfColumns, shootBlock, nextRandomBlock, waiting, pengine, animateEffect]
+    [
+      grid,
+      numOfColumns,
+      shootBlock,
+      nextRandomBlock,
+      waiting,
+      pengine,
+      animateEffect,
+    ]
   );
 
   useEffect(() => {
@@ -106,10 +137,13 @@ const Game = () => {
     }
   }, [pengine, initGame]);
 
-  if (grid === null || numOfColumns === null || shootBlock === null || nextRandomBlock === null)
+  if (
+    grid === null ||
+    numOfColumns === null ||
+    shootBlock === null ||
+    nextRandomBlock === null
+  )
     return null;
-
-  console.log(grid);
 
   return (
     <section className="flex flex-col items-center bg-black min-h-screen">
