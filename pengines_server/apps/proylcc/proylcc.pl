@@ -14,6 +14,9 @@
 :- dynamic lastUpdatedPositionsInNextRender/1.
 :- dynamic columnsToApplyGravityInNextRender/1.
 :- dynamic tempGrid/1.
+:- dynamic currentCombo/1.
+:- dynamic actualMaxMerge/1.
+
 
 %REVISAR: LAST UPDATED POSITIONS CONTIENE POSICIONES QUE CONTIENEN POTENCIALMENTE -
 %REVISAR QUE NO AFECTE EN NADA
@@ -183,6 +186,7 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % ------------------------------------------------------------------------------
 
 shoot(Column, Block, [InitialEffect | Effects]) :-
+  resetComboAndActualMaxMerge,
   insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, InitialEffect),
   InsertPosition >= 0,
   updateMaxGridNumber(InsertedBlock),
@@ -199,20 +203,24 @@ shoot(Column, Block, [InitialEffect | Effects]) :-
 % - Fails if index is out of bounds.
 % ------------------------------------------------------------------------------
 
-insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, effect(Grid, [])) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, effect(Grid, [], Combo, MaxMerge)) :-
   currentGrid(Grid),
   gridLength(GridLength),
   CurrentColumnPosition >= GridLength, !,
+  currentCombo(Combo),
+  actualMaxMerge(MaxMerge),
   InsertPosition is -1.
 
-insertBlockIntoColumn(CurrentColumnPosition, Block, Block-CurrentColumnPosition, effect(UpdatedGrid, [])) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, Block-CurrentColumnPosition, effect(UpdatedGrid, [], Combo, MaxMerge)) :-
   currentGrid(Grid),
   nth0(CurrentColumnPosition, Grid, CurrentBlock),
   CurrentBlock == '-', !,
   insertBlockAtPositionInCurrentGrid(CurrentColumnPosition, Block),
+  currentCombo(Combo),
+  actualMaxMerge(MaxMerge),
   currentGrid(UpdatedGrid).
 
-insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPosition, effect(UpdatedGrid, [])) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPosition, effect(UpdatedGrid, [], UpdatedCombo, UpdatedActualMaxMerge)) :-
   gridLength(GridLength),
   gridNumColumns(NumColumns),
   currentGrid(Grid),
@@ -222,6 +230,7 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPositi
   CurrentBlock == Block, !,
   NewBlock is Block * 2,
   insertBlockAtPositionInCurrentGrid(CurrentColumnPosition, NewBlock),
+  incrementComboAndUpdateActualMaxMerge(NewBlock, UpdatedCombo, UpdatedActualMaxMerge),
   currentGrid(UpdatedGrid).
 
 insertBlockIntoColumn(CurrentColumnPosition, Block, InsertedBlock-InsertPosition, EffectAfterInsert) :-
@@ -266,6 +275,7 @@ updateMaxGridNumber(NewPossibleMaxGridNumber) :-
   NewMaxGridNumber is max(CurrentMaxGridNumber, NewPossibleMaxGridNumber),
   asserta(maxGridNumber(NewMaxGridNumber)).
 
+
 % ------------------------------------------------------------------------------
 %TODO: REVISAR NOMBRES
 
@@ -289,6 +299,39 @@ updateTempGrid(NewTempGrid) :-
   retractall(tempGrid(_TempGrid)),
   asserta(tempGrid(NewTempGrid)).
 
+
+incrementCombo(Number) :-
+  retract(currentCombo(CurrentCombo)),
+  NewCombo is CurrentCombo + Number,
+  asserta(currentCombo(NewCombo)).
+
+updateActualMaxMerge(MaxMerge) :-
+  retract(actualMaxMerge(CurrentActualMaxMerge)),
+  NewActualMaxMerge is max(CurrentActualMaxMerge, MaxMerge),
+  asserta(actualMaxMerge(NewActualMaxMerge)).
+
+resetComboAndActualMaxMerge :-
+  retractall(currentCombo(_)),
+  asserta(currentCombo(0)),
+  retractall(actualMaxMerge(_)),
+  asserta(actualMaxMerge(0)).
+
+%--------------------------------------------------------------------------------
+% TODO paul te parece bien esto, lo hago para reducir codigo cada vez que se hace un merge, 
+% pero estoy devolviendo dinamicos que se podrian obtener directamente en el meotodo invocador.
+%--------------------------------------------------------------------------------
+% incrementComboAndUpdateActualMaxMerge(+Block: number, -UpdatedCombo: integer, -UpdatedActualMaxMerge: integer)
+% This method is called when a merge is performed, and it increments the combo and update the max merge.
+% It returns them as parameters so that the calling method doesn't need to access the dynamic predicates.
+% This reduces three lines of code in the method that invokes it.
+%--------------------------------------------------------------------------------
+
+incrementComboAndUpdateActualMaxMerge(Block, NewCombo, NewActualMaxMerge):-
+  incrementCombo(1),
+  updateActualMaxMerge(Block),
+  currentCombo(NewCombo),
+  actualMaxMerge(NewActualMaxMerge).
+
 % ------------------------------------------------------------------------------
 % processMerge(+Grid: list(number), +NumColumns: integer, +Block: number, +InsertPosition: integer, +AccumulatedColumnsToApplyGravity: list(number), +AccumulatedEffects: list, -Effects: list)
 %
@@ -297,7 +340,7 @@ updateTempGrid(NewTempGrid) :-
 % the list of effects describing the grid state after each operation.
 % ------------------------------------------------------------------------------
 
-processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)]) | Effects]) :-
+processMerge(InsertedBlock-InsertPosition, Effects) :-
   CurrentlyVisitedPositions = [],
   getMergePosition(CurrentlyVisitedPositions, InsertPosition, InsertedBlock, MergePosition-PositionsToMerge),
   PositionsToMerge \== [], !,
@@ -305,10 +348,16 @@ processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)
   clearPositions(PositionsToMerge),
   insertBlockAtPositionInCurrentGrid(MergePosition, Points),
   currentGrid(MergedGrid),
+  incrementComboAndUpdateActualMaxMerge(Points, UpdatedCombo, UpdatedActualMaxMerge),
+  removeSmallestIfIsANewBlock(Points, EffectsIfThereIsANewBlock),
+  updateMaxGridNumber(Points),
   PositionsToApplyGravity = [MergePosition | PositionsToMerge],
   getColumnsToApplyGravity(PositionsToApplyGravity, ColumnsToApplyGravity),
   initListsCurrentRender(PositionsToApplyGravity, ColumnsToApplyGravity),
-  applyGravity(Effects).
+  applyGravity(RestOfEffects),
+  append(EffectsIfThereIsANewBlock, RestOfEffects, TempEffects),
+  Effects = [effect(MergedGrid, [newBlock(Points)], UpdatedCombo, UpdatedActualMaxMerge) | TempEffects].
+
 
 processMerge(_InsertedBlock-_InsertPosition, []).
 
@@ -628,7 +677,9 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
   getColumnsToApplyGravity(PositionsToClear, UniqueColumnsToApplyGravity),
   %Entoces ahora obtengo nuevamente la grilla acutal, pero corresponde a la grilla actualizada
   currentGrid(GridAfterClearing),
-  ClearGridEffect = effect(GridAfterClearing, []),
+  currentCombo(ActualCombo),
+  actualMaxMerge(ActualMaxMerge),
+  ClearGridEffect = effect(GridAfterClearing, [], ActualCombo, ActualMaxMerge),
   updateCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity),
   applyGravity(GravityEffects),
   FinalEffects = [ClearGridEffect | GravityEffects].
@@ -662,26 +713,34 @@ getColumn(Position, Column) :-
 % and checks for new collisions, accumulating effects for each operation.
 % ------------------------------------------------------------------------------
 
-applyGravity([effect(MovedUpGrid, []) | Effects]) :-
+applyGravity([effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge) | Effects]) :-
   currentColumnsToApplyGravity(CurrentColumnsToApplyGravity),
   CurrentColumnsToApplyGravity \== [], !,
   moveColumnsUp(CurrentColumnsToApplyGravity),
   currentGrid(MovedUpGrid),
+  currentCombo(ActualCombo),
+  actualMaxMerge(ActualMaxMerge),
   initListsForNextRender(),
-  checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges),
+  checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges-TotalCombo),
   tempGrid(NewCurrentGrid),
   updateCurrentGrid(NewCurrentGrid),
-  updateMaxGridNumber(MaxMerge),
+  updateActualMaxMerge(MaxMerge),
+  incrementCombo(TotalCombo),
+  %Han sido actualizados los dinamicos, currentCombo y ActualMaxMerge
+  currentCombo(UpdatedCombo),
+  actualMaxMerge(UpdatedActualMaxMerge),
   removeSmallestIfIsANewBlock(MaxMerge, EffectsIfThereIsANewBlock),
+  updateMaxGridNumber(MaxMerge),
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity),
   updateCurrentLastUpdatedPositions(LastUpdatedPositionsInNextRender),
   applyGravity(RestOfEffects),
   append(EffectsIfThereIsANewBlock, RestOfEffects, TempEffects),
-  Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)]) | TempEffects].
-
-applyGravity([]).
+  Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)], UpdatedCombo, UpdatedActualMaxMerge) | TempEffects].
+  
+  
+  applyGravity([]).
 
 % ------------------------------------------------------------------------------
 % moveColumnsUp(+Grid: list(number), +NumColumns: integer, +ColumnsToMoveUp: list(number), -FinalGrid: list(number))
@@ -761,12 +820,12 @@ insertBlocks(InsertPosition, [Block | RestOfBlocks]) :-
 % grid and affected columns for further gravity application.
 % ------------------------------------------------------------------------------
 
-checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints) :-
+checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints-NumCombo) :-
   checkCollisionsAux(ColumnsToApplyGravity, MergesAndPoints),
   pairs_keys_values(MergesAndPoints, Maxes, Points),
   max_list(Maxes, MaxMerge),
-  sum_list(Points, FinalPoints).
-
+  sum_list(Points, FinalPoints),
+  length(MergesAndPoints, NumCombo).
 % ------------------------------------------------------------------------------
 
 checkCollisionsAux([], []).
@@ -839,7 +898,6 @@ insertBlockAtPositionInTempGrid(Position, Block) :-
   updateTempGrid(UpdatedTempGrid).
 
 %------------------------------------------------------------------------------
-
 clearTempPositions(Positions) :-
   forall(
     member(Pos, Positions), 
