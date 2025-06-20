@@ -60,7 +60,7 @@ initGame(Grid, NumColumns) :-
   retractall(gridNumColumns(_)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
-  asserta(maxGridNumber(-1)),
+  asserta(maxGridNumber(128)),
   asserta(currentGrid(Grid)),
   length(Grid, Length),
   asserta(gridLength(Length)),
@@ -186,7 +186,7 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % ------------------------------------------------------------------------------
 
 shoot(Column, Block, [InitialEffect | Effects]) :-
-  resetComboAndActualMaxMerge,
+  resetComboAndActualMaxMerge(),
   insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, InitialEffect),
   InsertPosition >= 0,
   updateMaxGridNumber(InsertedBlock),
@@ -310,7 +310,7 @@ updateActualMaxMerge(MaxMerge) :-
   NewActualMaxMerge is max(CurrentActualMaxMerge, MaxMerge),
   asserta(actualMaxMerge(NewActualMaxMerge)).
 
-resetComboAndActualMaxMerge :-
+resetComboAndActualMaxMerge() :-
   retractall(currentCombo(_)),
   asserta(currentCombo(0)),
   retractall(actualMaxMerge(_)),
@@ -825,7 +825,12 @@ checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints-NumCombo) :-
   pairs_keys_values(MergesAndPoints, Maxes, Points),
   max_list(Maxes, MaxMerge),
   sum_list(Points, FinalPoints),
-  length(MergesAndPoints, NumCombo).
+  include(hasPoints, MergesAndPoints, Filtered),
+  length(Filtered, NumCombo).
+
+hasPoints(_-Points) :-
+  Points > 0.
+
 % ------------------------------------------------------------------------------
 
 checkCollisionsAux([], []).
