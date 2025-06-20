@@ -297,7 +297,7 @@ updateTempGrid(NewTempGrid) :-
 % the list of effects describing the grid state after each operation.
 % ------------------------------------------------------------------------------
 
-processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)]) | Effects]) :-
+processMerge(InsertedBlock-InsertPosition, Effects) :-
   CurrentlyVisitedPositions = [],
   getMergePosition(CurrentlyVisitedPositions, InsertPosition, InsertedBlock, MergePosition-PositionsToMerge),
   PositionsToMerge \== [], !,
@@ -305,10 +305,15 @@ processMerge(InsertedBlock-InsertPosition, [effect(MergedGrid, [newBlock(Points)
   clearPositions(PositionsToMerge),
   insertBlockAtPositionInCurrentGrid(MergePosition, Points),
   currentGrid(MergedGrid),
+  removeSmallestIfIsANewBlock(Points, EffectsIfThereIsANewBlock),
+  updateMaxGridNumber(Points),
   PositionsToApplyGravity = [MergePosition | PositionsToMerge],
   getColumnsToApplyGravity(PositionsToApplyGravity, ColumnsToApplyGravity),
   initListsCurrentRender(PositionsToApplyGravity, ColumnsToApplyGravity),
-  applyGravity(Effects).
+  applyGravity(RestOfEffects),
+  append(EffectsIfThereIsANewBlock, RestOfEffects, TempEffects),
+  Effects = [effect(MergedGrid, [newBlock(Points)]) | TempEffects].
+
 
 processMerge(_InsertedBlock-_InsertPosition, []).
 
@@ -680,6 +685,8 @@ applyGravity([effect(MovedUpGrid, []) | Effects]) :-
   applyGravity(RestOfEffects),
   append(EffectsIfThereIsANewBlock, RestOfEffects, TempEffects),
   Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)]) | TempEffects].
+  
+  
   applyGravity([]).
 
 % ------------------------------------------------------------------------------
