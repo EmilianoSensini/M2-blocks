@@ -846,10 +846,12 @@ checkCollisionsAux([Column | Rest], [MaxMerge-Points | Result]) :-
 % Checks for collisions in a single column, processing merges for blocks with the
 % same value, updating the grid, and accumulating new columns and positions affected.
 % ------------------------------------------------------------------------------
-
+%Fuera de la grilla, no hay colisiones, por lo tanto no hay que procesar nada.
 checkColumnBlocksCollisions(Column, 0-0) :-  
   gridLength(GridLength),
   Column >= GridLength, !.
+
+%Caso posición ya visitada, no hay que procesar nada.
 
 checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints) :-
   currentGrid(CurrentGrid),
@@ -861,46 +863,60 @@ checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints) :-
   NextPosition is Column + NumColumns,
   checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints).
 
+%Caso principal, se procesa bloque en la posición actual.
 checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints) :- 
-  columnsToApplyGravityInNextRender(ColumnsToApplyGravityInNextRender),
-  lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   currentGrid(CurrentGrid),
   gridNumColumns(NumColumns),
   nth0(Column, CurrentGrid, Block),
   number(Block), !,
-  getMergePosition(LastUpdatedPositionsInNextRender, Column, Block, MergePosition-PositionsToMerge),
-  calculateMergePoints(PositionsToMerge, Block, MergePoints),
-  clearTempPositions(PositionsToMerge),
-  insertBlockAtPositionInTempGrid(MergePosition, MergePoints),
-  length(PositionsToMerge, CantPositionsToMerge),
-  (   CantPositionsToMerge > 0 ->
-      PositionsToApplyGravity = [MergePosition | PositionsToMerge],
-      ord_union(LastUpdatedPositionsInNextRender, PositionsToApplyGravity, FinalLastUpdatedPositionsInNextRender),
-      updateLastUpdatedPositionsInNextRender(FinalLastUpdatedPositionsInNextRender),
-      Points is MergePoints,
-      getColumnsToApplyGravity(PositionsToApplyGravity, ColumnsToApplyGravity),
-      ord_union(ColumnsToApplyGravityInNextRender, ColumnsToApplyGravity, FinalColumnsToApplyGravityInNextRender),
-      updateColumnsToApplyGravityInNextRender(FinalColumnsToApplyGravityInNextRender)
-  ;   Points is 0
-  ),
+  processBlockAtPosition(Column, Block, CurrentMaxMerge-Points),
   NextPosition is Column + NumColumns,
-  checkColumnBlocksCollisions(NextPosition, InnerMaxMerge-InnerPoints),
-  FinalPoints is Points + InnerPoints,
-  FinalMaxMerge is max(InnerMaxMerge, MergePoints).
+  checkColumnBlocksCollisions(NextPosition, RestMaxMerge-RestPoints),
+  FinalPoints is Points + RestPoints,
+  FinalMaxMerge is max(CurrentMaxMerge, RestMaxMerge).
 
+%Caso se termina de procesar columna, se llega a '-'.
 checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints) :-
   gridLength(GridLength),
   NextPosition is Column + GridLength,
   checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints).
 
+
+% ------------------------------------------------------------------------------
+% processBlockAtPosition(+Position: integer, +Block: number, -MaxMerge-Points: pair)
+% Processes a block at the specified position, checking for possible merges with
+% adjacent blocks of the same value. If merges are found, performs them and updates
+% the grid and state lists accordingly. Returns the maximum merge value and points
 % ------------------------------------------------------------------------------
 
-insertBlockAtPositionInTempGrid(Position, Block) :-
-  tempGrid(TempGrid),
-  length(Left, Position),
-  append(Left, [_ | Right], TempGrid),
-  append(Left, [Block | Right], UpdatedTempGrid),
-  updateTempGrid(UpdatedTempGrid).
+processBlockAtPosition(Position, Block, MaxMerge-Points) :-
+  lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
+  getMergePosition(LastUpdatedPositionsInNextRender, Position, Block, MergePosition-PositionsToMerge),
+  PositionsToMerge\==[], !,
+  performMerge(Block, MergePosition, PositionsToMerge, MaxMerge-Points).
+
+processBlockAtPosition(_, _, 0-0).
+
+% ------------------------------------------------------------------------------
+% performMerge(+Block: number, +MergePosition: integer, +PositionsToMerge: list(number), -MaxMerge-Points: pair)
+% Performs the merge operation by calculating the merge points, updating the temporary grid,
+% and updating the state lists for the merge. Returns the maximum merge value and points.
+% ------------------------------------------------------------------------------
+
+performMerge(Block, MergePosition, PositionsToMerge, MergePoints-MergePoints) :-
+  calculateMergePoints(PositionsToMerge, Block, MergePoints),
+  updateTempGridForMerge(MergePosition, PositionsToMerge, MergePoints),
+  updateStateListsForMerge(MergePosition, PositionsToMerge).
+
+% ------------------------------------------------------------------------------
+% updateTempGridForMerge(+MergePosition: integer, +PositionsToMerge: list(number), +MergePoints: number)
+% Updates the temporary grid by clearing the positions to merge and inserting the merged block
+% at the merge position. This prepares the grid for the next render.
+% ------------------------------------------------------------------------------
+
+updateTempGridForMerge(MergePosition, PositionsToMerge, MergePoints) :-
+  clearTempPositions(PositionsToMerge),
+  insertBlockAtPositionInTempGrid(MergePosition, MergePoints).
 
 %------------------------------------------------------------------------------
 clearTempPositions(Positions) :-
@@ -908,3 +924,37 @@ clearTempPositions(Positions) :-
     member(Pos, Positions), 
     insertBlockAtPositionInTempGrid(Pos, '-')
   ).
+%------------------------------------------------------------------------------
+insertBlockAtPositionInTempGrid(Position, Block) :-
+  tempGrid(TempGrid),
+  length(Left, Position),
+  append(Left, [_ | Right], TempGrid),
+  append(Left, [Block | Right], UpdatedTempGrid),
+  updateTempGrid(UpdatedTempGrid).
+
+% ------------------------------------------------------------------------------
+% updateStateListsForMerge(+MergePosition: integer, +PositionsToMerge: list(number))
+% Updates the state lists for the merge operation by updating the last updated positions
+% and the columns that need gravity applied after the merge. This ensures that the
+% grid state is correctly reflected in the next render.
+% ------------------------------------------------------------------------------
+
+updateStateListsForMerge(MergePosition, PositionsToMerge) :-
+  %Actualizar posiciones que fueron modificadas
+  updateLastUpdatedPositionsForMerge(MergePosition, PositionsToMerge),
+  % Actualizar columnas que necesitan gravedad
+  updateColumnsForGravityAfterMerge(MergePosition, PositionsToMerge).
+% ------------------------------------------------------------------------------
+
+updateLastUpdatedPositionsForMerge(MergePosition, PositionsToMerge) :-
+  lastUpdatedPositionsInNextRender(CurrentLastUpdated),
+  PositionsToApplyGravity = [MergePosition | PositionsToMerge],
+  ord_union(CurrentLastUpdated, PositionsToApplyGravity, UpdatedLastUpdated),
+  updateLastUpdatedPositionsInNextRender(UpdatedLastUpdated).
+
+updateColumnsForGravityAfterMerge(MergePosition, PositionsToMerge) :-
+  columnsToApplyGravityInNextRender(CurrentColumns),
+  PositionsToApplyGravity = [MergePosition | PositionsToMerge],
+  getColumnsToApplyGravity(PositionsToApplyGravity, NewColumns),
+  ord_union(CurrentColumns, NewColumns, UpdatedColumns),
+  updateColumnsToApplyGravityInNextRender(UpdatedColumns).
