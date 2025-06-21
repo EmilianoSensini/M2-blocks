@@ -192,6 +192,47 @@ shoot(Column, Block, [InitialEffect | Effects]) :-
   updateMaxGridNumber(InsertedBlock),
   processMerge(InsertedBlock-InsertPosition, Effects).
 
+hintShoot(Column, Block, Combo, MaxMerge) :-
+  storeDynamicPredicates(Context),
+  shoot(Column, Block, Effects),
+  getComboAndMaxMerge(Effects, Combo, MaxMerge),
+  restoreDynamicPredicates(Context).
+
+getComboAndMaxMerge(Effects, Combo, MaxMerge) :-
+  last(Effects, effect(_, _, Combo, MaxMerge)).
+
+storeDynamicPredicates(Context):-
+  PredicadosExistentes = [maxGridNumber, currentGrid, gridLength, gridNumColumns, 
+             currentLastUpdatedPositions, currentColumnsToApplyGravity,
+             lastUpdatedPositionsInNextRender, columnsToApplyGravityInNextRender,
+             tempGrid, currentCombo, actualMaxMerge],
+  storeExistingDynamicPredicates(PredicadosExistentes, Context).
+
+storeExistingDynamicPredicates([], []).
+
+storeExistingDynamicPredicates([PredicateName|Rest], Context) :-
+  %Goal constructs PredicateName/1 dynamically, in this case it will be PredicateName(Value).
+  Goal =.. [PredicateName, Value],
+  %Try to call the goal, if it succeeds, means the predicate exists, so is stored in Context.
+  (   call(Goal)
+    ->  storeExistingDynamicPredicates(Rest, RestContext),
+        Context = [PredicateName-Value|RestContext]
+    ;   storeExistingDynamicPredicates(Rest, Context)
+    ).
+
+restoreDynamicPredicates(Context) :-
+  %Iterate over the context, restoring each dynamic predicate.
+  forall(member(PredicateName-Value, Context), 
+    (   %Retract the old value of the dynamic predicate.
+        OldValue =.. [PredicateName, _],
+        retractall(OldValue),
+        %Construct the goal dynamically, in this case it will be PredicateName(Value).
+        Goal =.. [PredicateName, Value],
+        %Assert the goal to restore the dynamic predicate.
+        asserta(Goal)
+    )
+  ).
+
 % ------------------------------------------------------------------------------  
 % insertBlockIntoColumn(+CurrentColumnPosition: integer, 
 %                           +Block: number, -InsertPosition: integer, 
