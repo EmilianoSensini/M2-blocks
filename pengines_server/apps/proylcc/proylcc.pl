@@ -220,7 +220,7 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, Block-CurrentColumnPosition,
   actualMaxMerge(MaxMerge),
   currentGrid(UpdatedGrid).
 
-insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPosition, effect(UpdatedGrid, [], UpdatedCombo, UpdatedActualMaxMerge)) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPosition, effect(UpdatedGrid, [newBlock(NewBlock)], UpdatedCombo, UpdatedActualMaxMerge)) :-
   gridLength(GridLength),
   gridNumColumns(NumColumns),
   currentGrid(Grid),

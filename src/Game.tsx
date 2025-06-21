@@ -73,7 +73,7 @@ const Game = () => {
         setCombo(currentCombo);
         setMaxNumber(maxNumber);
 
-        await delay(300);
+        await delay(200);
       }
 
       setWaiting(false);
