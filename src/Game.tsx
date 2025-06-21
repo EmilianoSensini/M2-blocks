@@ -15,6 +15,7 @@ const Game = () => {
   const [waiting, setWaiting] = useState(false);
   const [combo, setCombo] = useState<number>(0);
   const [maxNumber, setMaxNumber] = useState<number>(0);
+  const [previousGrid, setPreviousGrid] = useState<Grid | null>(null);
 
   const connectToPenginesServer = useCallback(async () => {
     try {
@@ -43,39 +44,42 @@ const Game = () => {
     }
   }, [pengine]);
 
-  const animateEffect = useCallback(async (effects: EffectTerm[]) => {
-    if (effects.length === 0) {
+  const animateEffect = useCallback(
+    async (effects: EffectTerm[]) => {
+      if (effects.length === 0) {
+        setWaiting(false);
+        return;
+      }
+
+      for (const effect of effects) {
+        console.log(effect);
+
+        const [effectGrid, effectInfo, currentCombo, maxNumber] = effect.args;
+
+        setPreviousGrid(grid); // Guardar el estado anterior
+        setGrid(effectGrid); // Actualizar el grid al nuevo
+        // Actualizar el puntaje
+        setScore(
+          (prevScore) =>
+            prevScore +
+            effectInfo.reduce(
+              (acc, { functor, args }) =>
+                functor === "newBlock" ? acc + args[0] : acc,
+              0
+            )
+        );
+
+        // NUEVO: Guardar el combo actual y el número máximo alcanzado
+        setCombo(currentCombo);
+        setMaxNumber(maxNumber);
+
+        await delay(300);
+      }
+
       setWaiting(false);
-      return;
-    }
-
-    for (const effect of effects) {
-      console.log(effect);
-      
-      const [effectGrid, effectInfo, currentCombo, maxNumber] = effect.args;
-
-      setGrid(effectGrid);
-
-      // Actualizar el puntaje
-      setScore(
-        (prevScore) =>
-          prevScore +
-          effectInfo.reduce(
-            (acc, { functor, args }) =>
-              functor === "newBlock" ? acc + args[0] : acc,
-            0
-          )
-      );
-
-      // NUEVO: Guardar el combo actual y el número máximo alcanzado
-      setCombo(currentCombo);
-      setMaxNumber(maxNumber);
-
-      await delay(200);
-    }
-
-    setWaiting(false);
-  }, []);
+    },
+    [grid]
+  );
 
   console.log("Combo: " + combo);
   console.log("MaxNumber: " + maxNumber);
@@ -155,6 +159,7 @@ const Game = () => {
         <div className="h-full w-full max-w-full sm-mas-h-[70vh] md:max-w-[60vw] lg:max-w-[30vw] xl:max-w-[25vw] mx-auto">
           <Board
             grid={grid}
+            previousGrid={previousGrid}
             numOfColumns={numOfColumns}
             onLaneClick={handleLaneClick}
           />
