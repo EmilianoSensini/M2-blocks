@@ -212,6 +212,7 @@ storeExistingDynamicPredicates([], []).
 
 storeExistingDynamicPredicates([PredicateName|Rest], Context) :-
   %Goal constructs PredicateName/1 dynamically, in this case it will be PredicateName(Value).
+  %Example: if PredicateName is maxGridNumber, then Goal will be maxGridNumber(Value).
   Goal =.. [PredicateName, Value],
   %Try to call the goal, if it succeeds, means the predicate exists, so is stored in Context.
   (   call(Goal)
