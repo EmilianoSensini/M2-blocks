@@ -193,19 +193,19 @@ shoot(Column, Block, [InitialEffect | Effects]) :-
   processMerge(InsertedBlock-InsertPosition, Effects).
 
 hintShoot(Column, Block, Combo, MaxMerge) :-
-  storeDynamicPredicates(Context),
-  shoot(Column, Block, Effects),
-  getComboAndMaxMerge(Effects, Combo, MaxMerge),
-  restoreDynamicPredicates(Context).
-
-getComboAndMaxMerge(Effects, Combo, MaxMerge) :-
-  last(Effects, effect(_, _, Combo, MaxMerge)).
-
-storeDynamicPredicates(Context):-
   PredicadosExistentes = [maxGridNumber, currentGrid, gridLength, gridNumColumns, 
              currentLastUpdatedPositions, currentColumnsToApplyGravity,
              lastUpdatedPositionsInNextRender, columnsToApplyGravityInNextRender,
              tempGrid, currentCombo, actualMaxMerge],
+  storeDynamicPredicates(PredicadosExistentes, Context),
+  shoot(Column, Block, Effects),
+  getComboAndMaxMerge(Effects, Combo, MaxMerge),
+  restoreDynamicPredicates(PredicadosExistentes, Context).
+
+getComboAndMaxMerge(Effects, Combo, MaxMerge) :-
+  last(Effects, effect(_, _, Combo, MaxMerge)).
+
+storeDynamicPredicates(PredicadosExistentes, Context):-
   storeExistingDynamicPredicates(PredicadosExistentes, Context).
 
 storeExistingDynamicPredicates([], []).
@@ -220,13 +220,17 @@ storeExistingDynamicPredicates([PredicateName|Rest], Context) :-
         Context = [PredicateName-Value|RestContext]
     ;   storeExistingDynamicPredicates(Rest, Context)
     ).
+  
 
-restoreDynamicPredicates(Context) :-
-  %Iterate over the context, restoring each dynamic predicate.
+restoreDynamicPredicates(PredicadosExistentes, Context) :-
+  forall(member(PredicateName, PredicadosExistentes),
+    ( %Retract all the predicates, even if they don´t beleng to the context.
+      OldValue =.. [PredicateName, _],
+      retractall(OldValue)
+    )
+  ),
   forall(member(PredicateName-Value, Context), 
-    (   %Retract the old value of the dynamic predicate.
-        OldValue =.. [PredicateName, _],
-        retractall(OldValue),
+    (% Restore the dynamic predicates with the value stored in Context.      
         %Construct the goal dynamically, in this case it will be PredicateName(Value).
         Goal =.. [PredicateName, Value],
         %Assert the goal to restore the dynamic predicate.
