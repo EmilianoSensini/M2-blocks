@@ -203,7 +203,7 @@ shoot(Column, Block, [InitialEffect | Effects]) :-
 % - Fails if index is out of bounds.
 % ------------------------------------------------------------------------------
 
-insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, effect(Grid, [], Combo, MaxMerge)) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, effect(Grid, [], Combo, MaxMerge, [], InsertPosition, [])) :-
   currentGrid(Grid),
   gridLength(GridLength),
   CurrentColumnPosition >= GridLength, !,
@@ -211,7 +211,7 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, Block-InsertPosition, effect
   actualMaxMerge(MaxMerge),
   InsertPosition is -1.
 
-insertBlockIntoColumn(CurrentColumnPosition, Block, Block-CurrentColumnPosition, effect(UpdatedGrid, [], Combo, MaxMerge)) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, Block-CurrentColumnPosition, effect(UpdatedGrid, [], Combo, MaxMerge, [], CurrentColumnPosition, [])) :-
   currentGrid(Grid),
   nth0(CurrentColumnPosition, Grid, CurrentBlock),
   CurrentBlock == '-', !,
@@ -220,7 +220,7 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, Block-CurrentColumnPosition,
   actualMaxMerge(MaxMerge),
   currentGrid(UpdatedGrid).
 
-insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPosition, effect(UpdatedGrid, [], UpdatedCombo, UpdatedActualMaxMerge)) :-
+insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPosition, effect(UpdatedGrid, [], UpdatedCombo, UpdatedActualMaxMerge, [], CurrentColumnPosition, [CurrentColumnPosition])) :-
   gridLength(GridLength),
   gridNumColumns(NumColumns),
   currentGrid(Grid),
@@ -356,7 +356,7 @@ processMerge(InsertedBlock-InsertPosition, Effects) :-
   initListsCurrentRender(PositionsToApplyGravity, ColumnsToApplyGravity),
   applyGravity(RestOfEffects),
   append(EffectsIfThereIsANewBlock, RestOfEffects, TempEffects),
-  Effects = [effect(MergedGrid, [newBlock(Points)], UpdatedCombo, UpdatedActualMaxMerge) | TempEffects].
+  Effects = [effect(MergedGrid, [newBlock(Points)], UpdatedCombo, UpdatedActualMaxMerge, [], -1, [MergePosition]) | TempEffects].
 
 
 processMerge(_InsertedBlock-_InsertPosition, []).
@@ -679,7 +679,7 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
   currentGrid(GridAfterClearing),
   currentCombo(ActualCombo),
   actualMaxMerge(ActualMaxMerge),
-  ClearGridEffect = effect(GridAfterClearing, [], ActualCombo, ActualMaxMerge),
+  ClearGridEffect = effect(GridAfterClearing, [], ActualCombo, ActualMaxMerge, [], -1, []),
   updateCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity),
   applyGravity(GravityEffects),
   FinalEffects = [ClearGridEffect | GravityEffects].
@@ -713,7 +713,7 @@ getColumn(Position, Column) :-
 % and checks for new collisions, accumulating effects for each operation.
 % ------------------------------------------------------------------------------
 
-applyGravity([effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge) | Effects]) :-
+applyGravity([effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge, CurrentColumnsToApplyGravity, -1, []) | Effects]) :-
   currentColumnsToApplyGravity(CurrentColumnsToApplyGravity),
   CurrentColumnsToApplyGravity \== [], !,
   moveColumnsUp(CurrentColumnsToApplyGravity),
@@ -721,7 +721,7 @@ applyGravity([effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge) | Effects]) :
   currentCombo(ActualCombo),
   actualMaxMerge(ActualMaxMerge),
   initListsForNextRender(),
-  checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges-TotalCombo),
+  checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges-TotalCombo, MergedPositions),
   tempGrid(NewCurrentGrid),
   updateCurrentGrid(NewCurrentGrid),
   updateActualMaxMerge(MaxMerge),
@@ -737,7 +737,7 @@ applyGravity([effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge) | Effects]) :
   updateCurrentLastUpdatedPositions(LastUpdatedPositionsInNextRender),
   applyGravity(RestOfEffects),
   append(EffectsIfThereIsANewBlock, RestOfEffects, TempEffects),
-  Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)], UpdatedCombo, UpdatedActualMaxMerge) | TempEffects].
+  Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)], UpdatedCombo, UpdatedActualMaxMerge, [], -1, MergedPositions) | TempEffects].
   
   
   applyGravity([]).
@@ -820,8 +820,8 @@ insertBlocks(InsertPosition, [Block | RestOfBlocks]) :-
 % grid and affected columns for further gravity application.
 % ------------------------------------------------------------------------------
 
-checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints-NumCombo) :-
-  checkCollisionsAux(ColumnsToApplyGravity, MergesAndPoints),
+checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints-NumCombo, MergedPositions) :-
+  checkCollisionsAux(ColumnsToApplyGravity, MergesAndPoints, MergedPositions),
   pairs_keys_values(MergesAndPoints, Maxes, Points),
   max_list(Maxes, MaxMerge),
   sum_list(Points, FinalPoints),
@@ -833,12 +833,13 @@ hasPoints(_-Points) :-
 
 % ------------------------------------------------------------------------------
 
-checkCollisionsAux([], []).
+checkCollisionsAux([], [], []).
 
-checkCollisionsAux([Column | Rest], [MaxMerge-Points | Result]) :-
+checkCollisionsAux([Column | Rest], [MaxMerge-Points | Result], FinalMergedPositions) :-
   updateCurrentColumnsToApplyGravity(Rest),
-  checkColumnBlocksCollisions(Column, MaxMerge-Points),
-  checkCollisionsAux(Rest, Result).
+  checkColumnBlocksCollisions(Column, MaxMerge-Points, InnerMergedPositions),
+  checkCollisionsAux(Rest, Result, MergedPositions),
+  append(InnerMergedPositions, MergedPositions, FinalMergedPositions).
 
 % ------------------------------------------------------------------------------
 % checkColumnBlocksCollisions(+OriginalGrid: list(number), +AccumulatedGrid: list(number), +NumColumns: integer, +Position: integer, +CurrentColumnsToApplyGravity: list(number), +AccumulatedColumnsToApplyGravity: list(number), -NewColumnsToApplyGravity: list(number), -FinalGrid: list(number), +LastUpdatedPositions: list(number), +AccumulatedUpdatedPositions: list(number), -NewUpdatedPositions: list(number))
@@ -847,11 +848,11 @@ checkCollisionsAux([Column | Rest], [MaxMerge-Points | Result]) :-
 % same value, updating the grid, and accumulating new columns and positions affected.
 % ------------------------------------------------------------------------------
 
-checkColumnBlocksCollisions(Column, 0-0) :-  
+checkColumnBlocksCollisions(Column, 0-0, []) :-  
   gridLength(GridLength),
   Column >= GridLength, !.
 
-checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints) :-
+checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, MergedPositions) :-
   currentGrid(CurrentGrid),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   gridNumColumns(NumColumns),
@@ -859,9 +860,9 @@ checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints) :-
   number(Block), 
   member(Column, LastUpdatedPositionsInNextRender), !,
   NextPosition is Column + NumColumns,
-  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints).
+  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, MergedPositions).
 
-checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints) :- 
+checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints, MergedPositions) :- 
   columnsToApplyGravityInNextRender(ColumnsToApplyGravityInNextRender),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   currentGrid(CurrentGrid),
@@ -874,6 +875,7 @@ checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints) :-
   insertBlockAtPositionInTempGrid(MergePosition, MergePoints),
   length(PositionsToMerge, CantPositionsToMerge),
   (   CantPositionsToMerge > 0 ->
+      PositionsJustMerged = [MergePosition],
       PositionsToApplyGravity = [MergePosition | PositionsToMerge],
       ord_union(LastUpdatedPositionsInNextRender, PositionsToApplyGravity, FinalLastUpdatedPositionsInNextRender),
       updateLastUpdatedPositionsInNextRender(FinalLastUpdatedPositionsInNextRender),
@@ -881,17 +883,19 @@ checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints) :-
       getColumnsToApplyGravity(PositionsToApplyGravity, ColumnsToApplyGravity),
       ord_union(ColumnsToApplyGravityInNextRender, ColumnsToApplyGravity, FinalColumnsToApplyGravityInNextRender),
       updateColumnsToApplyGravityInNextRender(FinalColumnsToApplyGravityInNextRender)
-  ;   Points is 0
+  ;   Points is 0,
+      PositionsJustMerged = []
   ),
   NextPosition is Column + NumColumns,
-  checkColumnBlocksCollisions(NextPosition, InnerMaxMerge-InnerPoints),
+  checkColumnBlocksCollisions(NextPosition, InnerMaxMerge-InnerPoints, InnerMergedPositions),
+  append(PositionsJustMerged, InnerMergedPositions, MergedPositions),
   FinalPoints is Points + InnerPoints,
   FinalMaxMerge is max(InnerMaxMerge, MergePoints).
 
-checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints) :-
+checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, MergedPositions) :-
   gridLength(GridLength),
   NextPosition is Column + GridLength,
-  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints).
+  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, MergedPositions).
 
 % ------------------------------------------------------------------------------
 

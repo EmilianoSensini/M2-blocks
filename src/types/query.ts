@@ -33,6 +33,7 @@ export interface QueryBindings {
   NextRandomBlock?: number;
   NumOfColumns?: number;
   Effects?: EffectTerm[];
+  InsertPosition?: number;
 }
 
 export interface RawQueryResponse extends QueryBindings {
