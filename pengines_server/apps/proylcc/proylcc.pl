@@ -185,13 +185,24 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % grid state after each operation.
 % ------------------------------------------------------------------------------
 
-shoot(Column, Block, [InitialEffect | Effects]) :-
+shoot(Column, Block, [InitialEffect | FinalEffects]) :-
   resetComboAndActualMaxMerge(),
   insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, InitialEffect),
   InsertPosition >= 0,
   updateMaxGridNumber(InsertedBlock),
-  processMerge(InsertedBlock-InsertPosition, Effects).
+  processMerge(InsertedBlock-InsertPosition, Effects),
+  getComboAndMaxMerge(Effects, _, MaxMerge),
+  removeSmallestAcordingToMaxMerge(MaxMerge, EffectsAfterRemoveSmallest),
+  appendIfNotEmpty(EffectsAfterRemoveSmallest, Effects, FinalEffects).
 
+ 
+
+% ------------------------------------------------------------------------------
+% hintShoot(+Column: integer, +Block: number, -Combo: integer, -MaxMerge: integer)
+% Provides a hint for shooting a block into a specified column, simulating the
+% insertion and calculating the resulting combo and maximum merge without modifying
+% the actual game state. Returns the combo and maximum merge values as output parameters.
+%-- ------------------------------------------------------------------------------
 hintShoot(Column, Block, Combo, MaxMerge) :-
   PredicadosExistentes = [maxGridNumber, currentGrid, gridLength, gridNumColumns, 
              currentLastUpdatedPositions, currentColumnsToApplyGravity,
@@ -395,14 +406,12 @@ processMerge(InsertedBlock-InsertPosition, Effects) :-
   insertBlockAtPositionInCurrentGrid(MergePosition, Points),
   currentGrid(MergedGrid),
   incrementComboAndUpdateActualMaxMerge(Points, UpdatedCombo, UpdatedActualMaxMerge),
-  removeSmallestIfIsANewBlock(Points, EffectsIfThereIsANewBlock),
   updateMaxGridNumber(Points),
   PositionsToApplyGravity = [MergePosition | PositionsToMerge],
   getColumnsToApplyGravity(PositionsToApplyGravity, ColumnsToApplyGravity),
   initListsCurrentRender(PositionsToApplyGravity, ColumnsToApplyGravity),
   applyGravity(RestOfEffects),
-  append(EffectsIfThereIsANewBlock, RestOfEffects, TempEffects),
-  Effects = [effect(MergedGrid, [newBlock(Points)], UpdatedCombo, UpdatedActualMaxMerge) | TempEffects].
+  Effects = [effect(MergedGrid, [newBlock(Points)], UpdatedCombo, UpdatedActualMaxMerge) | RestOfEffects].
 
 
 processMerge(_InsertedBlock-_InsertPosition, []).
@@ -654,57 +663,37 @@ clearPositions(Positions) :-
     insertBlockAtPositionInCurrentGrid(Pos, '-')
   ).
 
-%TODO revisar estos metodos para utilizar los dinamicos, y ver si se pueden optimizar.
-%Antes de borrar el parametro grid hay que ver si se 
 % ------------------------------------------------------------------------------
-% removeSmallestIfIsANewBlock(+Grid: list(number), +NumColumns: integer, +MaxMerge: number, +AccumulatedEffects: list, -FinalEffects: list, -NewGrid: list)
-% Checks if the maximum merge value is a new block (greater than the current max grid number).
-% If it is a new block, removes the smallest block from the grid and applies gravity.
-% If it is not a new block, returns the accumulated effects and the original grid.
-% ------------------------------------------------------------------------------
+% removeSmallestAcordingToMaxMerge(+MaxBlock: number, -Effects: list)
+% Removes the smallest block according to the maximum merge value, updating the grid
+% and applying gravity effects. The block to remove is determined based on the
+% maximum block value in the grid.
 
-removeSmallestIfIsANewBlock(MaxMerge, FinalEffects) :-
-  isANewBlock(MaxMerge), !,
-  removeSmallest(MaxMerge, FinalEffects).
-
-removeSmallestIfIsANewBlock(_MaxMerge, []).
-
-%--------------------------------------------------------------------------------
-% isANewBlock(+Block: number)
-% Checks if the block is a new block by comparing it with the current maximum grid number.
-%--------------------------------------------------------------------------------
-
-isANewBlock(Block) :-
-  maxGridNumber(CurrentMax),
-  Block > CurrentMax.
-
-%--------------------------------------------------------------------------------
-
-removeSmallest(MaxBlock, []) :-
-  member(MaxBlock,[2, 4, 8, 16, 32, 64, 128, 256, 512]), !.
+removeSmallestAcordingToMaxMerge(MaxMerge, []) :-
+  member(MaxMerge,[2, 4, 8, 16, 32, 64, 128, 256, 512]), !.
   
-removeSmallest(MaxBlock, Effects) :-
-  MaxBlock is 1024,
+removeSmallestAcordingToMaxMerge(MaxMerge, Effects) :-
+  MaxMerge is 1024,
   BlockToRemove is 2,
   removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
-removeSmallest(MaxBlock, Effects) :-
-  MaxBlock is 2048,
+removeSmallestAcordingToMaxMerge(MaxMerge, Effects) :-
+  MaxMerge is 2048,
   BlockToRemove is 4,
   removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
-removeSmallest(MaxBlock, Effects) :-
-  MaxBlock is 4096,
+removeSmallestAcordingToMaxMerge(MaxMerge, Effects) :-
+  MaxMerge is 4096,
   BlockToRemove is 8,
   removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
-removeSmallest(MaxBlock, []) :-
-  MaxBlock is 8192, !.
+removeSmallestAcordingToMaxMerge(MaxMerge, []) :-
+  MaxMerge is 8192, !.
 
-removeSmallest(MaxBlock, Effects) :-
+removeSmallestAcordingToMaxMerge(MaxMerge, Effects) :-
   getGameBaseNumber(Base),
   BlockDivisor is Base ** 10,
-  BlockToRemove is MaxBlock // BlockDivisor,
+  BlockToRemove is MaxMerge // BlockDivisor,
   removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
 %-------------------------------------------------------------------------------
@@ -724,6 +713,8 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
       number(Value),
       Value =< Number
       ), PositionsToClear),
+  %Si no hay posiciones a limpiar, entonces no hago nada
+  PositionsToClear \== [], !,
   %Limpio las posiciones de la grilla, y este metodo actualiza la grilla actual
   clearPositions(PositionsToClear),
   getColumnsToApplyGravity(PositionsToClear, UniqueColumnsToApplyGravity),
@@ -732,20 +723,21 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
   currentCombo(ActualCombo),
   actualMaxMerge(ActualMaxMerge),
   ClearGridEffect = effect(GridAfterClearing, [], ActualCombo, ActualMaxMerge),
-  addColumnsToApplyGravityInNextRender(UniqueColumnsToApplyGravity),
+  addCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity),
   applyGravity(GravityEffects),
   FinalEffects = [ClearGridEffect | GravityEffects].
-
+  
+  removeNumberFromGridAndApplyGravity(_, []).
 % ------------------------------------------------------------------------------  
-% addColumnsToApplyGravityInNextRender(+UniqueColumnsToApplyGravity: list(number))
-% Adds unique columns to the list of columns that will have gravity applied in the next render.
-% This ensures that the columns are not duplicated and only unique columns are stored.
+% addCurrentColumnsToApplyGravity(+UniqueColumnsToApplyGravity: list(number))
+% Adds unique columns to the list of current columns to apply gravity.
+% If the columns already exist, they are not added again to avoid duplicates.
 % ------------------------------------------------------------------------------
-  addColumnsToApplyGravityInNextRender(UniqueColumnsToApplyGravity):-
-    columnsToApplyGravityInNextRender(CurrentColumnsToApplyGravity),
+  addCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity):-
+    currentColumnsToApplyGravity(CurrentColumnsToApplyGravity),
     append(CurrentColumnsToApplyGravity, UniqueColumnsToApplyGravity, NewColumnsToApplyGravity),
     list_to_set(NewColumnsToApplyGravity, UniqueNewColumnsToApplyGravity),
-    updateColumnsToApplyGravityInNextRender(UniqueNewColumnsToApplyGravity).
+    updateCurrentColumnsToApplyGravity(UniqueNewColumnsToApplyGravity).
 
 % ------------------------------------------------------------------------------  
 % getColumnsToApplyGravity(+PositionsToMerge: list(number), -ColumnsToApplyGravity: list(number))
@@ -792,15 +784,13 @@ applyGravity([effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge) | Effects]) :
   %Han sido actualizados los dinamicos, currentCombo y ActualMaxMerge
   currentCombo(UpdatedCombo),
   actualMaxMerge(UpdatedActualMaxMerge),
-  removeSmallestIfIsANewBlock(MaxMerge, EffectsIfThereIsANewBlock),
   updateMaxGridNumber(MaxMerge),
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity),
   updateCurrentLastUpdatedPositions(LastUpdatedPositionsInNextRender),
   applyGravity(RestOfEffects),
-  append(EffectsIfThereIsANewBlock, RestOfEffects, TempEffects),
-  Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)], UpdatedCombo, UpdatedActualMaxMerge) | TempEffects].
+  Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)], UpdatedCombo, UpdatedActualMaxMerge) | RestOfEffects].
   
   
   applyGravity([]).
@@ -1021,3 +1011,14 @@ updateColumnsForGravityAfterMerge(MergePosition, PositionsToMerge) :-
   getColumnsToApplyGravity(PositionsToApplyGravity, NewColumns),
   ord_union(CurrentColumns, NewColumns, UpdatedColumns),
   updateColumnsToApplyGravityInNextRender(UpdatedColumns).
+
+%--------------------------------------------------------------------------------
+% appendIfNotEmpty(+L1: list, +L2: list, -Result: list)
+% Appends two lists if the first list is not empty. If the first list is empty
+% it simply returns the second list.
+%--------------------------------------------------------------------------------
+appendIfNotEmpty(L1, L2, Result) :- 
+  L1 \== [], !,
+  append(L2, L1, Result).
+
+appendIfNotEmpty([], L, L).
