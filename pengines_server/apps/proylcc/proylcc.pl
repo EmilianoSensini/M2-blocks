@@ -717,7 +717,13 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
   %Primero obtengo la girlla original para ver las posiciones a limpiar
   currentGrid(Grid),
   gridLength(Length),
-  findall(Position, (nth0(Position, Grid, Number), Position < Length ), PositionsToClear),
+  findall(Position, 
+    (
+      nth0(Position, Grid, Value), 
+      Position < Length,
+      number(Value),
+      Value =< Number
+      ), PositionsToClear),
   %Limpio las posiciones de la grilla, y este metodo actualiza la grilla actual
   clearPositions(PositionsToClear),
   getColumnsToApplyGravity(PositionsToClear, UniqueColumnsToApplyGravity),
@@ -726,9 +732,20 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
   currentCombo(ActualCombo),
   actualMaxMerge(ActualMaxMerge),
   ClearGridEffect = effect(GridAfterClearing, [], ActualCombo, ActualMaxMerge),
-  updateCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity),
+  addColumnsToApplyGravityInNextRender(UniqueColumnsToApplyGravity),
   applyGravity(GravityEffects),
   FinalEffects = [ClearGridEffect | GravityEffects].
+
+% ------------------------------------------------------------------------------  
+% addColumnsToApplyGravityInNextRender(+UniqueColumnsToApplyGravity: list(number))
+% Adds unique columns to the list of columns that will have gravity applied in the next render.
+% This ensures that the columns are not duplicated and only unique columns are stored.
+% ------------------------------------------------------------------------------
+  addColumnsToApplyGravityInNextRender(UniqueColumnsToApplyGravity):-
+    columnsToApplyGravityInNextRender(CurrentColumnsToApplyGravity),
+    append(CurrentColumnsToApplyGravity, UniqueColumnsToApplyGravity, NewColumnsToApplyGravity),
+    list_to_set(NewColumnsToApplyGravity, UniqueNewColumnsToApplyGravity),
+    updateColumnsToApplyGravityInNextRender(UniqueNewColumnsToApplyGravity).
 
 % ------------------------------------------------------------------------------  
 % getColumnsToApplyGravity(+PositionsToMerge: list(number), -ColumnsToApplyGravity: list(number))
