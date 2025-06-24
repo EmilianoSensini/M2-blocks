@@ -184,7 +184,7 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % and subsequent merges or gravity effects. Returns a list of effects describing the
 % grid state after each operation.
 % ------------------------------------------------------------------------------
-
+/*
 shoot(Column, Block, [InitialEffect | FinalEffects]) :-
   resetComboAndActualMaxMerge(),
   insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, InitialEffect),
@@ -193,9 +193,14 @@ shoot(Column, Block, [InitialEffect | FinalEffects]) :-
   processMerge(InsertedBlock-InsertPosition, Effects),
   getComboAndMaxMerge(Effects, _, MaxMerge),
   removeSmallestAcordingToMaxMerge(MaxMerge, EffectsAfterRemoveSmallest),
-  appendIfNotEmpty(EffectsAfterRemoveSmallest, Effects, FinalEffects).
-
- 
+  appendIfNotEmpty(Effects, EffectsAfterRemoveSmallest, FinalEffects).
+*/
+ shoot(Column, Block, [InitialEffect | Effects]) :-
+  resetComboAndActualMaxMerge(),
+  insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, InitialEffect),
+  InsertPosition >= 0,
+  updateMaxGridNumber(InsertedBlock),
+  processMerge(InsertedBlock-InsertPosition, Effects).
 
 % ------------------------------------------------------------------------------
 % hintShoot(+Column: integer, +Block: number, -Combo: integer, -MaxMerge: integer)
@@ -357,9 +362,9 @@ updateTempGrid(NewTempGrid) :-
   asserta(tempGrid(NewTempGrid)).
 
 
-incrementCombo(Number) :-
+incrementCombo() :-
   retract(currentCombo(CurrentCombo)),
-  NewCombo is CurrentCombo + Number,
+  NewCombo is CurrentCombo + 1,
   asserta(currentCombo(NewCombo)).
 
 updateActualMaxMerge(MaxMerge) :-
@@ -384,7 +389,7 @@ resetComboAndActualMaxMerge() :-
 %--------------------------------------------------------------------------------
 
 incrementComboAndUpdateActualMaxMerge(Block, NewCombo, NewActualMaxMerge):-
-  incrementCombo(1),
+  incrementCombo(),
   updateActualMaxMerge(Block),
   currentCombo(NewCombo),
   actualMaxMerge(NewActualMaxMerge).
@@ -768,32 +773,55 @@ getColumn(Position, Column) :-
 % and checks for new collisions, accumulating effects for each operation.
 % ------------------------------------------------------------------------------
 
-applyGravity([effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge) | Effects]) :-
+applyGravity(Effects):-
+  shouldApplyGravity(), !,
+  executeGravityStep(GravityEffects),
+  prepareNextRender(),
+  applyGravity(RestOfEffects),
+  %Uso append y como GravityEffects va a tener 0 o un efecto entonces es eficiente
+  append(GravityEffects, RestOfEffects, Effects).
+    
+applyGravity([]).
+
+shouldApplyGravity():-
+  currentColumnsToApplyGravity(Columns),
+  Columns \== [].
+
+executeGravityStep(Effects):-
   currentColumnsToApplyGravity(CurrentColumnsToApplyGravity),
-  CurrentColumnsToApplyGravity \== [], !,
-  moveColumnsUp(CurrentColumnsToApplyGravity),
-  currentGrid(MovedUpGrid),
-  currentCombo(ActualCombo),
-  actualMaxMerge(ActualMaxMerge),
+  moveColumnsUpAndGetEffect(MovedUpGridEffect),
+  %Preparo y chequeo colisiones
   initListsForNextRender(),
-  checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges-TotalCombo),
+  checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges),
+  %Actualizo estado
   tempGrid(NewCurrentGrid),
   updateCurrentGrid(NewCurrentGrid),
   updateActualMaxMerge(MaxMerge),
-  incrementCombo(TotalCombo),
-  %Han sido actualizados los dinamicos, currentCombo y ActualMaxMerge
-  currentCombo(UpdatedCombo),
+  %Han sido actualizados los dinamicos
   actualMaxMerge(UpdatedActualMaxMerge),
   updateMaxGridNumber(MaxMerge),
+  %Creo el efecto
+  (CumulativeMerges > 0 ->
+    incrementCombo(),
+    currentCombo(UpdatedCombo),
+    Effects = [MovedUpGridEffect|[effect(NewCurrentGrid, [newBlock(CumulativeMerges)], UpdatedCombo, UpdatedActualMaxMerge)]]
+    ;
+    currentCombo(ActualCombo),
+    Effects =[MovedUpGridEffect|[effect(NewCurrentGrid, [newBlock(CumulativeMerges)], ActualCombo, UpdatedActualMaxMerge)]]
+  ).
+
+moveColumnsUpAndGetEffect(effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge)):-
+  currentColumnsToApplyGravity(CurrentColumnsToApplyGravity),
+  moveColumnsUp(CurrentColumnsToApplyGravity),
+  currentGrid(MovedUpGrid),
+  currentCombo(ActualCombo),
+  actualMaxMerge(ActualMaxMerge).
+
+prepareNextRender():-
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity),
-  updateCurrentLastUpdatedPositions(LastUpdatedPositionsInNextRender),
-  applyGravity(RestOfEffects),
-  Effects = [effect(NewCurrentGrid, [newBlock(CumulativeMerges)], UpdatedCombo, UpdatedActualMaxMerge) | RestOfEffects].
-  
-  
-  applyGravity([]).
+  updateCurrentLastUpdatedPositions(LastUpdatedPositionsInNextRender).
 
 % ------------------------------------------------------------------------------
 % moveColumnsUp(+Grid: list(number), +NumColumns: integer, +ColumnsToMoveUp: list(number), -FinalGrid: list(number))
@@ -873,13 +901,11 @@ insertBlocks(InsertPosition, [Block | RestOfBlocks]) :-
 % grid and affected columns for further gravity application.
 % ------------------------------------------------------------------------------
 
-checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints-NumCombo) :-
+checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints) :-
   checkCollisionsAux(ColumnsToApplyGravity, MergesAndPoints),
   pairs_keys_values(MergesAndPoints, Maxes, Points),
   max_list(Maxes, MaxMerge),
-  sum_list(Points, FinalPoints),
-  include(hasPoints, MergesAndPoints, Filtered),
-  length(Filtered, NumCombo).
+  sum_list(Points, FinalPoints).
 
 hasPoints(_-Points) :-
   Points > 0.
