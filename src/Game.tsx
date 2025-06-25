@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import PengineClient from "./services/PengineClient";
 import Board from "./components/Board";
 import Block from "./components/Block";
@@ -23,6 +23,8 @@ const Game = () => {
   const [gameOver, setGameOver] = useState(false);
   const [lastEliminated, setLastEliminated] = useState<number | null>(null);
   const [eliminatedPopup, setEliminatedPopup] = useState<{ value: number; max: number } | null>(null);
+
+  const eliminatedChanged = useRef(false); // Ref para cambio por eliminación especial
 
   const connectToPenginesServer = useCallback(async () => {
     try {
@@ -64,7 +66,6 @@ const Game = () => {
       for (const effect of effects) {
         const [effectGrid, effectInfo, currentCombo, shootMaxNumber, movedUpCols, insertPosition, mergedPos] = effect.args;
 
-        // Mostrar combo si cambia y es > 0
         if (currentCombo !== lastCombo && currentCombo > 0) {
           lastCombo = currentCombo;
 
@@ -98,7 +99,6 @@ const Game = () => {
           )
         );
 
-        // Control de eliminacion segun maxNumber y lastEliminated
         if (shootMaxNumber > maxNumber) {
           let removed: number | null = null;
 
@@ -111,6 +111,7 @@ const Game = () => {
           if (removed !== null) {
             pendingElimination = { value: removed, max: shootMaxNumber };
             setLastEliminated(removed);
+            eliminatedChanged.current = true; // Usar ref en lugar de state
           }
 
           setMaxNumber(shootMaxNumber);
@@ -125,55 +126,11 @@ const Game = () => {
 
       setWaiting(false);
 
-      // Mostrar modal eliminado después de procesar efectos
       if (pendingElimination) {
         setEliminatedPopup(pendingElimination);
       }
-
-      // --- Lógica especial para el random "2" ---
-      if (pendingElimination) {
-        // Solo actuamos si hubo eliminación y si shootBlock y nextRandomBlock existen
-        if (shootBlock !== null && nextRandomBlock !== null) {
-          if (shootBlock === 2 && nextRandomBlock !== 2) {
-            // Actualizar shootBlock con nextRandomBlock
-
-            console.log("S: " + shootBlock);
-            console.log("N: " + nextRandomBlock);
-
-            setShootBlock(nextRandomBlock);
-            // Consultar un nuevo nextRandomBlock
-            if (pengine) {
-              try {
-                const response = await pengine.query("randomBlock(NextRandomBlock)");
-                if (response && response["NextRandomBlock"]) {
-                  setNextRandomBlock(response["NextRandomBlock"]);
-                }
-              } catch (err) {
-                console.error("Error querying new nextRandomBlock", err);
-              }
-            }
-          } else if (shootBlock !== 2 && nextRandomBlock === 2) {
-            // Solo actualizar nextRandomBlock
-
-            console.log("SH: " + shootBlock);
-            console.log("NB: " + nextRandomBlock);
-
-            if (pengine) {
-              try {
-                const response = await pengine.query("randomBlock(NextRandomBlock)");
-                if (response && response["NextRandomBlock"]) {
-                  setNextRandomBlock(response["NextRandomBlock"]);
-                }
-              } catch (err) {
-                console.error("Error querying new nextRandomBlock", err);
-              }
-            }
-          }
-          // Si ninguno es 2 no hacemos nada
-        }
-      }
     },
-    [grid, maxNumber, lastEliminated, shootBlock, nextRandomBlock, pengine]
+    [grid, maxNumber, lastEliminated]
   );
 
   const restartGame = () => {
@@ -191,6 +148,7 @@ const Game = () => {
     setGameOver(false);
     setLastEliminated(null);
     setEliminatedPopup(null);
+    eliminatedChanged.current = false;
     initGame();
   };
 
@@ -215,7 +173,31 @@ const Game = () => {
         if (response) {
           setShootBlock(nextRandomBlock);
           setNextRandomBlock(response["NextRandomBlock"]!);
+
           await animateEffect(response["Effects"]!);
+
+          if (eliminatedChanged.current) {
+            eliminatedChanged.current = false;
+
+            if (nextRandomBlock !== null && response["NextRandomBlock"] !== null) {
+              if (nextRandomBlock === 2 && response["NextRandomBlock"] !== 2) {
+                setShootBlock(response["NextRandomBlock"]!);
+                try {
+                  const res = await pengine.query("randomBlock(NextRandomBlock)");
+                  if (res?.["NextRandomBlock"]) setNextRandomBlock(res["NextRandomBlock"]);
+                } catch (err) {
+                  console.error("Error querying nextRandomBlock", err);
+                }
+              } else if (nextRandomBlock !== 2 && response["NextRandomBlock"] === 2) {
+                try {
+                  const res = await pengine.query("randomBlock(NextRandomBlock)");
+                  if (res?.["NextRandomBlock"]) setNextRandomBlock(res["NextRandomBlock"]);
+                } catch (err) {
+                  console.error("Error querying nextRandomBlock", err);
+                }
+              }
+            }
+          }
 
           const queryN = `isGridFull(${nextRandomBlock})`;
           const responseN = await pengine.query(queryN);
@@ -245,8 +227,6 @@ const Game = () => {
 
   if (grid === null || numOfColumns === null || shootBlock === null || nextRandomBlock === null)
     return null;
-
-  console.log("SHOOT BLOCK: " + shootBlock);
 
   return (
     <section className="flex flex-col items-center bg-black min-h-screen">

@@ -20,7 +20,7 @@ const Board = ({
   movedUpColumns,
   mergedPositions,
 }: BoardProps) => {
-  
+
   const numOfRows = grid.length / numOfColumns;
 
   const animatedIndices = new Set<number>();
