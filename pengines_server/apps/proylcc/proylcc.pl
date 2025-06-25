@@ -61,7 +61,7 @@ initGame(Grid, NumColumns) :-
   retractall(gridNumColumns(_)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
-  asserta(maxGridNumber(-1)),
+  asserta(maxGridNumber(0)),
   asserta(currentGrid(Grid)),
   length(Grid, Length),
   asserta(gridLength(Length)),
@@ -76,7 +76,7 @@ initGame(Grid, NumColumns) :-
 % ------------------------------------------------------------------------------
 
 randomBlock(2) :-
-  maxGridNumber(-1), !. 
+  maxGridNumber(0), !. 
 
 randomBlock(Block) :-
   maxGridNumber(MaxGridNumber),
@@ -684,6 +684,7 @@ clearPositions(Positions) :-
 % Removes the smallest block according to the maximum merge value, updating the grid
 % and applying gravity effects. The block to remove is determined based on the
 % maximum block value in the grid.
+% ------------------------------------------------------------------------------
 
 removeSmallestAcordingToMaxMerge(MaxMerge, []) :-
   member(MaxMerge,[0, 2, 4, 8, 16, 32, 64, 128, 256, 512]), !.
@@ -916,9 +917,6 @@ checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints, MergedPositions) :-
   pairs_keys_values(MergesAndPoints, Maxes, Points),
   max_list(Maxes, MaxMerge),
   sum_list(Points, FinalPoints).
-
-hasPoints(_-Points) :-
-  Points > 0.
 
 % ------------------------------------------------------------------------------
 
