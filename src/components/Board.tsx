@@ -22,10 +22,6 @@ const Board = ({
 }: BoardProps) => {
   const numOfRows = grid.length / numOfColumns;
 
-  console.log(mergedPositions);
-
-  mergedPositions.forEach(e => console.log(e));
-
   const animatedIndices = new Set<number>();
 
   // Set para quick lookup de mergedPositions
@@ -103,7 +99,7 @@ const Board = ({
 
           return (
             <Block
-              key={i}
+              key={`${i}-${num}`}
               value={num}
               position={pos}
               style={{ pointerEvents: "none" }}

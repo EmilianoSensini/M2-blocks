@@ -1,7 +1,8 @@
 :- module(proylcc, 
   [  
     randomBlock/1,
-    shoot/3
+    shoot/3,
+    isGridFull/1
   ]
 ).
 
@@ -1057,19 +1058,20 @@ appendIfNotEmpty(L1, L2, Result) :-
 
 appendIfNotEmpty(L, [], L).
 
-isGridFull :-
+isGridFull(ShootBlock) :-
   currentGrid(Grid),
   gridNumColumns(NumOfColumns),
   gridLength(GridLength),
   StartIndex is GridLength - NumOfColumns,
-  checkLastRow(StartIndex, Grid).
+  checkLastRow(StartIndex, ShootBlock, Grid).
 
-checkLastRow(Index, Grid) :-
+checkLastRow(Index, _ShootBlock, _Grid) :-
   gridLength(GridLength),
   Index == GridLength, !.
 
-checkLastRow(Index, Grid) :-
+checkLastRow(Index, ShootBlock, Grid) :-
   nth0(Index, Grid, Block),
   number(Block),
+  Block \== ShootBlock,
   NextIndex is Index + 1,
-  checkLastRow(NextIndex, Grid).
+  checkLastRow(NextIndex, ShootBlock, Grid).

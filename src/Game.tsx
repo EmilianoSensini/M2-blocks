@@ -36,7 +36,6 @@ const Game = () => {
     if (!pengine) return;
 
     try {
-      //const queryS = "init(Grid, NumOfColumns), randomBlock(Grid, Block), randomBlock(Grid, NextRandomBlock)";
       const queryS =
         "init(Grid, NumOfColumns), initGame(Grid, NumOfColumns), randomBlock(Block), randomBlock(NextRandomBlock)";
       const response = await pengine.query(queryS);
@@ -60,8 +59,6 @@ const Game = () => {
       let lastGrid = grid; // ← esta es la clave
 
       for (const effect of effects) {
-        console.log(effect);
-
         const [effectGrid, effectInfo, currentCombo, maxNumber, movedUpColumns, insertPosition, mergedPositions] = effect.args;
 
         setPreviousGrid(lastGrid); // Guardar el estado anterior
@@ -94,10 +91,19 @@ const Game = () => {
     [grid]
   );
 
-  console.log("Combo: " + combo);
-  console.log("MaxNumber: " + maxNumber);
-
   const restartGame = () => {
+    setGrid(null);
+    setNumOfColumns(null);
+    setScore(0);
+    setShootBlock(null);
+    setNextRandomBlock(null);
+    setWaiting(false);
+    setCombo(0);
+    setMaxNumber(0);
+    setPreviousGrid(null);
+    setShotPosition(-1);
+    setMovedUpColumns([]);
+    setMergedPositions([]);
     setGameOver(false);
     initGame();
   }
@@ -123,20 +129,18 @@ const Game = () => {
         setWaiting(true);
         const response = await pengine.query(queryS);
 
-        console.log("RESPONSE: " + response);
-
         if (response) {
           await animateEffect(response["Effects"]!);
           setShootBlock(nextRandomBlock);
           setNextRandomBlock(response["NextRandomBlock"]!);
-        } else {
-          const queryN = `isGridFull()`;
+          const queryN = `isGridFull(${nextRandomBlock})`;
           const responseN = await pengine.query(queryN);
           if (responseN) {
             setGameOver(true);
-          } 
+          }
+        } else {
           setWaiting(false);
-        }
+        } 
       } catch (error) {
         console.error("Error handling lane click:", error);
         setWaiting(false);
