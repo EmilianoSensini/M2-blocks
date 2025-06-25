@@ -195,13 +195,29 @@ shoot(Column, Block, [InitialEffect | FinalEffects]) :-
   removeSmallestAcordingToMaxMerge(MaxMerge, EffectsAfterRemoveSmallest),
   appendIfNotEmpty(Effects, EffectsAfterRemoveSmallest, FinalEffects).
 
+
+hintShoot(Block, ComboAndMaxMergeInColumns):-
+  hintShootAux(0, Block, ComboAndMaxMergeInColumns).
+
+hintShootAux(ActualColumn, Block, [ComboInColumn-MaxMergeInColumn|Rest]):-
+  gridNumColumns(NumColumns),
+  ActualColumn < NumColumns, !,
+  hintShootInColumn(ActualColumn, Block, ComboInColumn-MaxMergeInColumn),
+  NextColumn is ActualColumn + 1,
+  hintShootAux(NextColumn, Block, Rest).
+
+hintShootAux(ActualColumn, _, []):-
+  gridNumColumns(NumColumns),
+  ActualColumn >= NumColumns, !.
+
+
 % ------------------------------------------------------------------------------
-% hintShoot(+Column: integer, +Block: number, -Combo: integer, -MaxMerge: integer)
+% hintShootInColumn(+Column: integer, +Block: number, -Combo: integer, -MaxMerge: integer)
 % Provides a hint for shooting a block into a specified column, simulating the
 % insertion and calculating the resulting combo and maximum merge without modifying
 % the actual game state. Returns the combo and maximum merge values as output parameters.
 %-- ------------------------------------------------------------------------------
-hintShoot(Column, Block, Combo, MaxMerge) :-
+hintShootInColumn(Column, Block, Combo-MaxMerge) :-
   PredicadosExistentes = [maxGridNumber, currentGrid, gridLength, gridNumColumns, 
              currentLastUpdatedPositions, currentColumnsToApplyGravity,
              lastUpdatedPositionsInNextRender, columnsToApplyGravityInNextRender,
@@ -801,8 +817,7 @@ executeGravityStep(Effects):-
     currentCombo(UpdatedCombo),
     Effects = [MovedUpGridEffect|[effect(NewCurrentGrid, [newBlock(CumulativeMerges)], UpdatedCombo, UpdatedActualMaxMerge)]]
     ;
-    currentCombo(ActualCombo),
-    Effects =[MovedUpGridEffect|[effect(NewCurrentGrid, [newBlock(CumulativeMerges)], ActualCombo, UpdatedActualMaxMerge)]]
+    Effects =[MovedUpGridEffect]
   ).
 
 moveColumnsUpAndGetEffect(effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge)):-
