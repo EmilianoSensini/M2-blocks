@@ -184,7 +184,7 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % and subsequent merges or gravity effects. Returns a list of effects describing the
 % grid state after each operation.
 % ------------------------------------------------------------------------------
-/*
+
 shoot(Column, Block, [InitialEffect | FinalEffects]) :-
   resetComboAndActualMaxMerge(),
   insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, InitialEffect),
@@ -194,13 +194,6 @@ shoot(Column, Block, [InitialEffect | FinalEffects]) :-
   getComboAndMaxMerge(Effects, _, MaxMerge),
   removeSmallestAcordingToMaxMerge(MaxMerge, EffectsAfterRemoveSmallest),
   appendIfNotEmpty(Effects, EffectsAfterRemoveSmallest, FinalEffects).
-*/
- shoot(Column, Block, [InitialEffect | Effects]) :-
-  resetComboAndActualMaxMerge(),
-  insertBlockIntoColumn(Column, Block, InsertedBlock-InsertPosition, InitialEffect),
-  InsertPosition >= 0,
-  updateMaxGridNumber(InsertedBlock),
-  processMerge(InsertedBlock-InsertPosition, Effects).
 
 % ------------------------------------------------------------------------------
 % hintShoot(+Column: integer, +Block: number, -Combo: integer, -MaxMerge: integer)
@@ -219,7 +212,9 @@ hintShoot(Column, Block, Combo, MaxMerge) :-
   restoreDynamicPredicates(PredicadosExistentes, Context).
 
 getComboAndMaxMerge(Effects, Combo, MaxMerge) :-
-  last(Effects, effect(_, _, Combo, MaxMerge)).
+  last(Effects, effect(_, _, Combo, MaxMerge)), !.
+
+getComboAndMaxMerge([], 0, 0).
 
 storeDynamicPredicates(PredicadosExistentes, Context):-
   storeExistingDynamicPredicates(PredicadosExistentes, Context).
@@ -675,7 +670,7 @@ clearPositions(Positions) :-
 % maximum block value in the grid.
 
 removeSmallestAcordingToMaxMerge(MaxMerge, []) :-
-  member(MaxMerge,[2, 4, 8, 16, 32, 64, 128, 256, 512]), !.
+  member(MaxMerge,[0, 2, 4, 8, 16, 32, 64, 128, 256, 512]), !.
   
 removeSmallestAcordingToMaxMerge(MaxMerge, Effects) :-
   MaxMerge is 1024,
@@ -1044,7 +1039,7 @@ updateColumnsForGravityAfterMerge(MergePosition, PositionsToMerge) :-
 % it simply returns the second list.
 %--------------------------------------------------------------------------------
 appendIfNotEmpty(L1, L2, Result) :- 
-  L1 \== [], !,
-  append(L2, L1, Result).
+  L2 \== [], !,
+  append(L1, L2, Result).
 
-appendIfNotEmpty([], L, L).
+appendIfNotEmpty(L, [], L).
