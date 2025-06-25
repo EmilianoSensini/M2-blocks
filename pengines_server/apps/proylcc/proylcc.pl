@@ -60,7 +60,7 @@ initGame(Grid, NumColumns) :-
   retractall(gridNumColumns(_)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
-  asserta(maxGridNumber(128)),
+  asserta(maxGridNumber(-1)),
   asserta(currentGrid(Grid)),
   length(Grid, Length),
   asserta(gridLength(Length)),
@@ -200,7 +200,7 @@ shoot(Column, Block, [InitialEffect | FinalEffects]) :-
 % Provides a hint for shooting a block into a specified column, simulating the
 % insertion and calculating the resulting combo and maximum merge without modifying
 % the actual game state. Returns the combo and maximum merge values as output parameters.
-%-- ------------------------------------------------------------------------------
+%---------------------------------------------------------------------------------
 hintShoot(Column, Block, Combo, MaxMerge) :-
   PredicadosExistentes = [maxGridNumber, currentGrid, gridLength, gridNumColumns, 
              currentLastUpdatedPositions, currentColumnsToApplyGravity,
@@ -1040,3 +1040,20 @@ appendIfNotEmpty(L1, L2, Result) :-
   append(L1, L2, Result).
 
 appendIfNotEmpty(L, [], L).
+
+isGridFull :-
+  currentGrid(Grid),
+  gridNumColumns(NumOfColumns),
+  gridLength(GridLength),
+  StartIndex is GridLength - NumOfColumns,
+  checkLastRow(StartIndex, Grid).
+
+checkLastRow(Index, Grid) :-
+  gridLength(GridLength),
+  Index == GridLength, !.
+
+checkLastRow(Index, Grid) :-
+  nth0(Index, Grid, Block),
+  number(Block),
+  NextIndex is Index + 1,
+  checkLastRow(NextIndex, Grid).

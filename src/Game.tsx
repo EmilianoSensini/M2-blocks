@@ -4,6 +4,8 @@ import Board from "./components/Board";
 import Block from "./components/Block";
 import { delay } from "./utils/util";
 import { EffectTerm, Grid } from "./types/game";
+import EndGameModal from "./components/EndGameModal";
+
 
 const Game = () => {
   const [pengine, setPengine] = useState<PengineClient | null>(null);
@@ -19,6 +21,7 @@ const Game = () => {
   const [shotPosition, setShotPosition] = useState<number>(-1);
   const [movedUpColumns, setMovedUpColumns] = useState<number[]>([]);
   const [mergedPositions, setMergedPositions] = useState<number[]>([]);
+  const [gameOver, setGameOver] = useState(false);
 
   const connectToPenginesServer = useCallback(async () => {
     try {
@@ -94,6 +97,11 @@ const Game = () => {
   console.log("Combo: " + combo);
   console.log("MaxNumber: " + maxNumber);
 
+  const restartGame = () => {
+    setGameOver(false);
+    initGame();
+  }
+
   const handleLaneClick = useCallback(
     async (lane: number) => {
       if (
@@ -113,16 +121,20 @@ const Game = () => {
 
       try {
         setWaiting(true);
-        const start = performance.now();
         const response = await pengine.query(queryS);
-        const queryTime = performance.now() - start;
-        console.log(`Query time: ${queryTime}ms`);
+
+        console.log("RESPONSE: " + response);
 
         if (response) {
           await animateEffect(response["Effects"]!);
           setShootBlock(nextRandomBlock);
           setNextRandomBlock(response["NextRandomBlock"]!);
         } else {
+          const queryN = `isGridFull()`;
+          const responseN = await pengine.query(queryN);
+          if (responseN) {
+            setGameOver(true);
+          } 
           setWaiting(false);
         }
       } catch (error) {
@@ -187,6 +199,8 @@ const Game = () => {
           </div>
         </div>
       </footer>
+
+      <EndGameModal visible={gameOver} onRestart={restartGame} />
     </section>
   );
 };
