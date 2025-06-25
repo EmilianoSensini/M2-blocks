@@ -680,7 +680,9 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
   currentCombo(ActualCombo),
   actualMaxMerge(ActualMaxMerge),
   ClearGridEffect = effect(GridAfterClearing, [], ActualCombo, ActualMaxMerge, [], -1, []),
-  updateCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity),
+  columnsToApplyGravityInNextRender(CurrentColumnsToApplyGravity),
+  append(UniqueColumnsToApplyGravity, CurrentColumnsToApplyGravity, FG),
+  updateCurrentColumnsToApplyGravity(FG),
   applyGravity(GravityEffects),
   FinalEffects = [ClearGridEffect | GravityEffects].
 
