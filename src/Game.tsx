@@ -16,6 +16,9 @@ const Game = () => {
   const [combo, setCombo] = useState<number>(0);
   const [maxNumber, setMaxNumber] = useState<number>(0);
   const [previousGrid, setPreviousGrid] = useState<Grid | null>(null);
+  const [shotPosition, setShotPosition] = useState<number>(-1);
+  const [movedUpColumns, setMovedUpColumns] = useState<number[]>([]);
+  const [mergedPositions, setMergedPositions] = useState<number[]>([]);
 
   const connectToPenginesServer = useCallback(async () => {
     try {
@@ -51,13 +54,17 @@ const Game = () => {
         return;
       }
 
+      let lastGrid = grid; // ← esta es la clave
+
       for (const effect of effects) {
         console.log(effect);
 
-        const [effectGrid, effectInfo, currentCombo, maxNumber] = effect.args;
+        const [effectGrid, effectInfo, currentCombo, maxNumber, movedUpColumns, insertPosition, mergedPositions] = effect.args;
 
-        setPreviousGrid(grid); // Guardar el estado anterior
+        setPreviousGrid(lastGrid); // Guardar el estado anterior
         setGrid(effectGrid); // Actualizar el grid al nuevo
+        lastGrid = effectGrid;        // guardamos esta para la próxima iteración
+
         // Actualizar el puntaje
         setScore(
           (prevScore) =>
@@ -72,8 +79,11 @@ const Game = () => {
         // NUEVO: Guardar el combo actual y el número máximo alcanzado
         setCombo(currentCombo);
         setMaxNumber(maxNumber);
+        setMovedUpColumns(movedUpColumns);
+        setShotPosition(insertPosition);
+        setMergedPositions(mergedPositions);
 
-        await delay(400);
+        await delay(375);
       }
 
       setWaiting(false);
@@ -162,6 +172,9 @@ const Game = () => {
             previousGrid={previousGrid}
             numOfColumns={numOfColumns}
             onLaneClick={handleLaneClick}
+            shotPosition={shotPosition}
+            movedUpColumns={movedUpColumns}
+            mergedPositions={mergedPositions}
           />
         </div>
       </main>

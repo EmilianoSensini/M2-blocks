@@ -5,7 +5,7 @@ const colors: string[] = [
   "#ff4081", // 3 - rosa brillante
   "#4caf50", // 4 - verde vivo
   "#9c27b0", // 5 - violeta energético
-  "#ffeb3b", // 6 - amarillo brillante
+  "#fbc02d", // 6 - mostaza suave (nuevo amarillo)
   "#f44336", // 7 - rojo cálido
   "#ff9800", // 8 - naranja quemado
 ];
