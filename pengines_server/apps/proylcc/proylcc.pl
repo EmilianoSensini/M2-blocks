@@ -803,6 +803,7 @@ executeGravityStep(Effects):-
   %Preparo y chequeo colisiones
   initListsForNextRender(),
   checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges, MergedPositions),
+  %Actualizo estado
   tempGrid(NewCurrentGrid),
   updateCurrentGrid(NewCurrentGrid),
   updateActualMaxMerge(MaxMerge),
@@ -924,7 +925,7 @@ checkCollisionsAux([], [], []).
 
 checkCollisionsAux([Column | Rest], [MaxMerge-Points | Result], FinalMergedPositions) :-
   updateCurrentColumnsToApplyGravity(Rest),
-  checkColumnBlocksCollisions(Column, MaxMerge-Points, InnerMergedPositions),
+  checkColumnBlocksCollisions(Column, MaxMerge-Points, [], InnerMergedPositions),
   checkCollisionsAux(Rest, Result, MergedPositions),
   append(InnerMergedPositions, MergedPositions, FinalMergedPositions).
 
@@ -935,11 +936,11 @@ checkCollisionsAux([Column | Rest], [MaxMerge-Points | Result], FinalMergedPosit
 % same value, updating the grid, and accumulating new columns and positions affected.
 % ------------------------------------------------------------------------------
 
-checkColumnBlocksCollisions(Column, 0-0, []) :-  
+checkColumnBlocksCollisions(Column, 0-0, AccumulatedMergedPositions, AccumulatedMergedPositions) :-  
   gridLength(GridLength),
   Column >= GridLength, !.
 
-checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, MergedPositions) :-
+checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions) :-
   currentGrid(CurrentGrid),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   gridNumColumns(NumColumns),
@@ -947,24 +948,24 @@ checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, MergedPositions) :-
   number(Block), 
   member(Column, LastUpdatedPositionsInNextRender), !,
   NextPosition is Column + NumColumns,
-  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, MergedPositions).
+  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions).
 
-checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints, MergedPositions) :- 
+checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions) :- 
   currentGrid(CurrentGrid),
   gridNumColumns(NumColumns),
   nth0(Column, CurrentGrid, Block),
   number(Block), !,
-  processBlockAtPosition(Column, Block, CurrentMaxMerge-Points, MergedPositions, UpdatedMergedPositions),
+  processBlockAtPosition(Column, Block, CurrentMaxMerge-Points, AccumulatedMergedPositions, UpdatedAccumulatedMergedPositions),
   NextPosition is Column + NumColumns,
-  checkColumnBlocksCollisions(NextPosition, RestMaxMerge-RestPoints, UpdatedMergedPositions),
+  checkColumnBlocksCollisions(NextPosition, RestMaxMerge-RestPoints, UpdatedAccumulatedMergedPositions, FinalMergedPositions),
   FinalPoints is Points + RestPoints,
   FinalMaxMerge is max(CurrentMaxMerge, RestMaxMerge).
 
 %Caso se termina de procesar columna, se llega a '-'.
-checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, MergedPositions) :-
+checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions) :-
   gridLength(GridLength),
   NextPosition is Column + GridLength,
-  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, MergedPositions).
+  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions).
 
 
 % ------------------------------------------------------------------------------
