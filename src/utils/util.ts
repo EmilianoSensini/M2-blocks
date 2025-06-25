@@ -1,17 +1,19 @@
 const colors: string[] = [
-  "#ffca28", // 0 - ámbar cálido
-  "#4a90e2", // 1 - azul más opaco
-  "#ff6d00", // 2 - naranja fluorescente brillante
-  "#ff4081", // 3 - rosa brillante
-  "#4caf50", // 4 - verde vivo
-  "#9c27b0", // 5 - violeta energético
-  "#fbc02d", // 6 - mostaza suave (nuevo amarillo)
-  "#f44336", // 7 - rojo cálido
-  "#ff9800", // 8 - naranja quemado
+  "#ffc100", // 2^11
+  "#006eec", // 2^1
+  "#ff6d00", // 2^2
+  "#ff00a2", // 2^3
+  "#3aee00", // 2^4
+  "#c500ff", // 2^5
+  "#1fd0d8", // 2^6
+  "#ff1c1c", // 2^7
+  "#ff7b42", // 2^8
+  "#2eda6c", // 2^9
+  '#e00055', // 2^10
 ];
 
 export const numberToColor = (num: number): string => {
-  const index = Math.floor(Math.log2(num)) % colors.length; // Circularidad con módulo
+  const index = Math.floor(Math.log2(num)) % colors.length;
   return colors[index];
 };
 
