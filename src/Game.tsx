@@ -175,6 +175,9 @@ const Game = () => {
   )
     return null;
 
+  console.log("COMBO: " + combo);
+  console.log("MAX NUMBER: " + maxNumber);
+
   return (
     <section className="flex flex-col items-center bg-black min-h-screen">
       <nav className="w-full flex items-center justify-center border-b border-gray-300 h-[15vh]">

@@ -11,7 +11,7 @@ const backdrop = {
 };
 
 const modal = {
-  hidden: { y: "-100vh", opacity: 0 },
+  hidden: { y: "100vh", opacity: 0 },
   visible: { y: "0", opacity: 1, transition: { type: "spring" as const, damping: 20, stiffness: 120 } },
 };
 
@@ -31,12 +31,12 @@ const EndGameModal = ({ visible, onRestart }: EndGameModalProps) => {
             variants={modal}
           >
             <h2 className="text-3xl font-bold mb-4">¡Fin del juego!</h2>
-            <p className="text-lg mb-6">Has alcanzado el final. ¿Te gustaría intentarlo de nuevo?</p>
+            <p className="text-lg mb-6">No tienes más movimientos. ¿Te gustaría intentarlo de nuevo?</p>
             <button
               onClick={onRestart}
-              className="bg-blue-600 hover:bg-blue-700 transition px-6 py-2 rounded-full font-semibold"
+              className="bg-blue-600 hover:bg-blue-800 transition px-6 py-2 rounded-full font-semibold text-lg"
             >
-              Reiniciar juego
+              Volver a jugar
             </button>
           </motion.div>
         </motion.div>
