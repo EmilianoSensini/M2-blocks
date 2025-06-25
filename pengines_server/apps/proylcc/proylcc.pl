@@ -195,13 +195,29 @@ shoot(Column, Block, [InitialEffect | FinalEffects]) :-
   removeSmallestAcordingToMaxMerge(MaxMerge, EffectsAfterRemoveSmallest),
   appendIfNotEmpty(Effects, EffectsAfterRemoveSmallest, FinalEffects).
 
+
+hintShoot(Block, ComboAndMaxMergeInColumns):-
+  hintShootAux(0, Block, ComboAndMaxMergeInColumns).
+
+hintShootAux(ActualColumn, Block, [ComboInColumn-MaxMergeInColumn|Rest]):-
+  gridNumColumns(NumColumns),
+  ActualColumn < NumColumns, !,
+  hintShootInColumn(ActualColumn, Block, ComboInColumn-MaxMergeInColumn),
+  NextColumn is ActualColumn + 1,
+  hintShootAux(NextColumn, Block, Rest).
+
+hintShootAux(ActualColumn, _, []):-
+  gridNumColumns(NumColumns),
+  ActualColumn >= NumColumns, !.
+
+
 % ------------------------------------------------------------------------------
-% hintShoot(+Column: integer, +Block: number, -Combo: integer, -MaxMerge: integer)
+% hintShootInColumn(+Column: integer, +Block: number, -Combo: integer, -MaxMerge: integer)
 % Provides a hint for shooting a block into a specified column, simulating the
 % insertion and calculating the resulting combo and maximum merge without modifying
 % the actual game state. Returns the combo and maximum merge values as output parameters.
-%---------------------------------------------------------------------------------
-hintShoot(Column, Block, Combo, MaxMerge) :-
+%-- ------------------------------------------------------------------------------
+hintShootInColumn(Column, Block, Combo-MaxMerge) :-
   PredicadosExistentes = [maxGridNumber, currentGrid, gridLength, gridNumColumns, 
              currentLastUpdatedPositions, currentColumnsToApplyGravity,
              lastUpdatedPositionsInNextRender, columnsToApplyGravityInNextRender,
@@ -787,6 +803,7 @@ executeGravityStep(Effects):-
   %Preparo y chequeo colisiones
   initListsForNextRender(),
   checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges, MergedPositions),
+  %Actualizo estado
   tempGrid(NewCurrentGrid),
   updateCurrentGrid(NewCurrentGrid),
   updateActualMaxMerge(MaxMerge),
@@ -799,8 +816,7 @@ executeGravityStep(Effects):-
     currentCombo(UpdatedCombo),
     Effects = [MovedUpGridEffect | [effect(NewCurrentGrid, [newBlock(CumulativeMerges)], UpdatedCombo, UpdatedActualMaxMerge, [], -1, MergedPositions)]]
     ;
-    currentCombo(ActualCombo),
-    Effects =[MovedUpGridEffect | [effect(NewCurrentGrid, [newBlock(CumulativeMerges)], ActualCombo, UpdatedActualMaxMerge, [], -1, MergedPositions)]]
+    Effects =[MovedUpGridEffect]
   ).
 
 moveColumnsUpAndGetEffect(effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge, CurrentColumnsToApplyGravity, -1, [])) :-
@@ -909,7 +925,7 @@ checkCollisionsAux([], [], []).
 
 checkCollisionsAux([Column | Rest], [MaxMerge-Points | Result], FinalMergedPositions) :-
   updateCurrentColumnsToApplyGravity(Rest),
-  checkColumnBlocksCollisions(Column, MaxMerge-Points, InnerMergedPositions),
+  checkColumnBlocksCollisions(Column, MaxMerge-Points, [], InnerMergedPositions),
   checkCollisionsAux(Rest, Result, MergedPositions),
   append(InnerMergedPositions, MergedPositions, FinalMergedPositions).
 
@@ -920,11 +936,11 @@ checkCollisionsAux([Column | Rest], [MaxMerge-Points | Result], FinalMergedPosit
 % same value, updating the grid, and accumulating new columns and positions affected.
 % ------------------------------------------------------------------------------
 
-checkColumnBlocksCollisions(Column, 0-0, []) :-  
+checkColumnBlocksCollisions(Column, 0-0, AccumulatedMergedPositions, AccumulatedMergedPositions) :-  
   gridLength(GridLength),
   Column >= GridLength, !.
 
-checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, MergedPositions) :-
+checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions) :-
   currentGrid(CurrentGrid),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   gridNumColumns(NumColumns),
@@ -932,24 +948,24 @@ checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, MergedPositions) :-
   number(Block), 
   member(Column, LastUpdatedPositionsInNextRender), !,
   NextPosition is Column + NumColumns,
-  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, MergedPositions).
+  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions).
 
-checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints, MergedPositions) :- 
+checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions) :- 
   currentGrid(CurrentGrid),
   gridNumColumns(NumColumns),
   nth0(Column, CurrentGrid, Block),
   number(Block), !,
-  processBlockAtPosition(Column, Block, CurrentMaxMerge-Points, MergedPositions, UpdatedMergedPositions),
+  processBlockAtPosition(Column, Block, CurrentMaxMerge-Points, AccumulatedMergedPositions, UpdatedAccumulatedMergedPositions),
   NextPosition is Column + NumColumns,
-  checkColumnBlocksCollisions(NextPosition, RestMaxMerge-RestPoints, UpdatedMergedPositions),
+  checkColumnBlocksCollisions(NextPosition, RestMaxMerge-RestPoints, UpdatedAccumulatedMergedPositions, FinalMergedPositions),
   FinalPoints is Points + RestPoints,
   FinalMaxMerge is max(CurrentMaxMerge, RestMaxMerge).
 
 %Caso se termina de procesar columna, se llega a '-'.
-checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, MergedPositions) :-
+checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions) :-
   gridLength(GridLength),
   NextPosition is Column + GridLength,
-  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, MergedPositions).
+  checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions).
 
 
 % ------------------------------------------------------------------------------
