@@ -45,11 +45,11 @@ const EliminatedNotice = ({ visible, value, max, onClose }: Props) => {
             exit="exit"
           >
             <h2 className="text-2xl font-bold mb-4">¡Nuevo récord!</h2>
-            <p className="text-lg mb-3">
+            <p className="text-xl mb-3">
               Alcanzaste el número máximo <strong>{max}</strong>.
             </p>
             <p className="text-lg mb-6">
-              Se eliminó el <strong>{value}</strong> para dejar espacio.
+              Se eliminó el bloque <strong>{value}</strong> del juego actual.
             </p>
             <button
               onClick={onClose}
