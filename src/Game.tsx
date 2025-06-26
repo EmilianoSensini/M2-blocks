@@ -23,10 +23,7 @@ const Game = ({ base }: { base: number }) => {
   const [mergedPositions, setMergedPositions] = useState<number[]>([]);
   const [gameOver, setGameOver] = useState(false);
 
-  // Estado para el popup de eliminación con retraso
-  const [pendingEliminatedPopup, setPendingEliminatedPopup] = useState<{ value: number; max: number } | null>(null);
   const [eliminatedPopup, setEliminatedPopup] = useState<{ value: number; max: number } | null>(null);
-
   const [comboToShow, setComboToShow] = useState<number | null>(null);
 
   const eliminatedChanged = useRef(false);
@@ -74,7 +71,7 @@ const Game = ({ base }: { base: number }) => {
 
         if (currentCombo !== lastCombo && currentCombo > 2) {
           lastCombo = currentCombo;
-          comboDetected = currentCombo; // Guardar combo para mostrar al final
+          comboDetected = currentCombo;
         }
 
         setPreviousGrid(lastGrid);
@@ -113,18 +110,13 @@ const Game = ({ base }: { base: number }) => {
 
       setWaiting(false);
 
-      // Primero mostramos combo si existe
       if (comboDetected !== null) {
         setComboToShow(comboDetected);
-        // Mostramos el combo por 1.5s
         await new Promise((resolve) => setTimeout(resolve, 750));
         setComboToShow(null);
       }
 
-      // Luego mostramos el popup de eliminación (si hubo)
       if (pendingElimination) {
-        setPendingEliminatedPopup(pendingElimination);
-        // Para que se muestre, actualizamos el estado visible:
         setEliminatedPopup(pendingElimination);
       }
     },
@@ -145,7 +137,6 @@ const Game = ({ base }: { base: number }) => {
     setMergedPositions([]);
     setGameOver(false);
     setEliminatedPopup(null);
-    setPendingEliminatedPopup(null);
     eliminatedChanged.current = false;
     initGame();
   };
@@ -274,11 +265,11 @@ const Game = ({ base }: { base: number }) => {
 const ComboPopup = ({ combo }: { combo: number }) => {
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.8, y: 20 }}
+      initial={{ opacity: 0, scale: 0.7, y: 10 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.8, y: -20 }}
-      transition={{ duration: 0.25, ease: "easeOut" }}
-      className="pointer-events-none fixed top-1/2 text-white font-bold text-4xl select-none drop-shadow-lg"
+      exit={{ opacity: 0, scale: 0.7, y: -10 }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      className="pointer-events-none fixed top-[40%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-white font-extrabold text-2xl select-none drop-shadow-lg"
     >
       ¡Combo x{combo}!
     </motion.div>
