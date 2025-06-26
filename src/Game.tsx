@@ -100,7 +100,7 @@ const Game = () => {
 
         console.log("SM: " + shootMaxNumber);
 
-        if (shootMaxNumber > maxNumber) {
+        if (shootMaxNumber > maxNumber && shootMaxNumber >= 1024) {
           let removed: number = 0;
 
           if (shootMaxNumber === 1024) removed = 2;
