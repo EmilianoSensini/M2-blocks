@@ -61,13 +61,14 @@ initGame(Grid, NumColumns) :-
 % ------------------------------------------------------------------------------  
 % randomBlock(-Block: number)
 %
-% Generates a random block based on the maximum value in the grid. Returns 2 if the
-% grid contains no numbers (i.e., only has '-'). Otherwise, selects a random
-% block from a calculated power-of-two range using efficient exponentiation.
+% Generates a random block based on the maximum value in the grid. Returns the base number 
+% if the grid contains no numbers (i.e., only has '-'). Otherwise, selects a random
+% block from a calculated power-of-base range using efficient exponentiation.
 % ------------------------------------------------------------------------------
 
-randomBlock(2) :-
-  maxGridNumber(0), !. 
+randomBlock(Block) :-
+  maxGridNumber(0), !,
+  getGameBaseNumber(Block).
 
 randomBlock(Block) :-
   maxGridNumber(MaxGridNumber),
@@ -82,25 +83,10 @@ randomBlock(Block) :-
 % calculated ranges for others.
 % ------------------------------------------------------------------------------
 
-randomBlockRangeLimits(MaxGridNumber, 2, 4) :- 
-  member(MaxGridNumber, [2, 4, 8]), !.
-
-randomBlockRangeLimits(16, 2, 8) :- !.
-randomBlockRangeLimits(32, 2, 16) :- !.
-randomBlockRangeLimits(64, 2, 32) :- !.
-
-randomBlockRangeLimits(MaxGridNumber, 2, 64) :- 
-  member(MaxGridNumber, [128, 256, 512]), !.
-
-randomBlockRangeLimits(1024, 4, 128) :- !.
-randomBlockRangeLimits(2048, 8, 256) :- !.
-
-randomBlockRangeLimits(MaxGridNumber, 16, 512) :- 
-  member(MaxGridNumber, [4096, 8192]), !.
-
 randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange) :-
-  calculateMaxRangeLimit(MaxGridNumber, MaxRange),
-  calculateMinRangeLimit(MaxRange, MinRange).
+  getGameBaseNumber(Base),
+  calculatePowerExponent(Base, MaxGridNumber, Exponent),
+  determineRangeLimitsByExponent(Exponent, MinRange, MaxRange).
 
 % ------------------------------------------------------------------------------  
 % generateRandomBlockValue(+Start: number, +End: number, -Block: number)
@@ -116,62 +102,60 @@ generateRandomBlockValue(Start, End, Block) :-
   Block is Base ** RandomExponent.
 
 % ------------------------------------------------------------------------------  
-% calculateMaxRangeLimit(+MaxGridNumber: number, -MaxRange: number)
-%
-% Calculates the upper range limit for random block generation by dividing the
-% grid's maximum value by the upper range divisor.
-% ------------------------------------------------------------------------------
-
-calculateMaxRangeLimit(MaxGridNumber, MaxRange) :- 
-  upperRangeDivisor(Divisor),
-  MaxRange is MaxGridNumber // Divisor.
-
-% ------------------------------------------------------------------------------  
-% calculateMinRangeLimit(+MaxRange: number, -MinRange: number)
-%
-% Calculates the lower range limit for random block generation by dividing the
-% maximum range limit by the lower range divisor.
-% ------------------------------------------------------------------------------
-
-calculateMinRangeLimit(MaxRange, MinRange) :- 
-  lowerRangeDivisor(Divisor),
-  MinRange is MaxRange // Divisor.
-
-% ------------------------------------------------------------------------------  
 % calculatePowerExponent(+Base: number, +Value: number, -Exponent: number)
 %
 % Computes the integer exponent such that Base^Exponent = Value.
 % Assumes that Value is an exact power of Base.
 % ------------------------------------------------------------------------------
 
+calculatePowerExponent(_, 0, 0) :- !.
+
 calculatePowerExponent(Base, Value, Exponent) :-
   Exponent is integer(log(Value) / log(Base)).
 
-% ------------------------------------------------------------------------------  
-% upperRangeDivisor(-Factor: number)
+% ------------------------------------------------------------------------------
+% determineRangeLimitsByExponent(+Exponent: number, -MinRange: number, -MaxRange: number)
 %
-% Returns the factor by which the grid's maximum value is divided to calculate
-% the upper limit of the random block generation range.
-% (2^4 = 16)
+% Determines the minimum and maximum range limits based on a given exponent value.
+% The base number is retrieved dynamically, and the resulting range is selected 
+% using predefined rules.
 % ------------------------------------------------------------------------------
+determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
+  getGameBaseNumber(Base),
+  Exponent =< 3, !,
+  MinRange is Base,
+  MaxRange is Base ** min(Exponent, 2).
 
-upperRangeDivisor(Factor) :-
-  Factor is 2 ** 4.
+determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
+  getGameBaseNumber(Base),
+  Exponent =< 6, !,
+  MinRange is Base,
+  MaxRange is Base ** (Exponent - 1).
 
-% ------------------------------------------------------------------------------  
-% lowerRangeDivisor(-Factor: number)
-%
-% Returns the factor by which the upper range limit is divided to calculate
-% the lower limit of the random block generation range.
-% (2^5 = 32)
-% ------------------------------------------------------------------------------
+determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
+  getGameBaseNumber(Base),
+  Exponent =< 9, !,
+  MinRange is Base,
+  MaxRange is Base ** 6.
 
-lowerRangeDivisor(Factor) :-
-  Factor is 2 ** 5.
+determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
+  getGameBaseNumber(Base),
+  Exponent =< 11, !,
+  MinRange is Base ** (Exponent - 8),
+  MaxRange is Base ** 6.
 
-% ------------------------------------------------------------------------------
+determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
+  getGameBaseNumber(Base),
+  member(Exponent, [12, 13]), !,
+  getGameBaseNumber(Base), 
+  MinRange is Base ** 4,
+  MaxRange is Base ** 9.
 
-
+determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
+  getGameBaseNumber(Base),
+  Exponent >= 14,
+  MinRange is Base ** (Exponent - 9),
+  MaxRange is Base ** (Exponent - 4).
 
 % ==============================================================================
 % SECCIÓN: DISPARO 
@@ -238,7 +222,8 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPositi
   CurrentColumnPosition < GridLength,
   nth0(CurrentColumnPosition, Grid, CurrentBlock),
   CurrentBlock == Block, !,
-  NewBlock is Block * 2,
+  getGameBaseNumber(Base),
+  NewBlock is Block * Base,
   insertBlockAtPositionInCurrentGrid(CurrentColumnPosition, NewBlock),
   updateMaxGridNumber(NewBlock),
   incrementComboAndUpdateActualMaxMerge(NewBlock, UpdatedCombo, UpdatedActualMaxMerge),
@@ -1106,32 +1091,36 @@ getComboAndMaxMerge([], 0, 0).
 % maximum block value in the grid.
 % ------------------------------------------------------------------------------
 
-removeSmallestAcordingToMaxMerge(MaxMerge, []) :-
-  member(MaxMerge,[0, 2, 4, 8, 16, 32, 64, 128, 256, 512]), !.
-  
-removeSmallestAcordingToMaxMerge(MaxMerge, Effects) :-
-  MaxMerge is 1024,
-  BlockToRemove is 2,
-  removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
-
-removeSmallestAcordingToMaxMerge(MaxMerge, Effects) :-
-  MaxMerge is 2048,
-  BlockToRemove is 4,
-  removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
-
-removeSmallestAcordingToMaxMerge(MaxMerge, Effects) :-
-  MaxMerge is 4096,
-  BlockToRemove is 8,
-  removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
-
-removeSmallestAcordingToMaxMerge(MaxMerge, []) :-
-  MaxMerge is 8192, !.
-
 removeSmallestAcordingToMaxMerge(MaxMerge, Effects) :-
   getGameBaseNumber(Base),
-  BlockDivisor is Base ** 10,
-  BlockToRemove is MaxMerge // BlockDivisor,
+  calculatePowerExponent(Base, MaxMerge, Exponent),
+  removeSmallestByExponent(Exponent, Effects).
+
+removeSmallestByExponent(Exponent, []) :-
+  Exponent =< 9, !.
+
+removeSmallestByExponent(10, Effects) :-
+  getGameBaseNumber(Base),
+  BlockToRemove is Base,
   removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
+
+removeSmallestByExponent(11, Effects) :-
+  getGameBaseNumber(Base),
+  BlockToRemove is Base ** 2,
+  removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
+
+removeSmallestByExponent(12, Effects) :-
+  getGameBaseNumber(Base),
+  BlockToRemove is Base ** 3,
+  removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
+
+removeSmallestByExponent(13, []) :- !.
+
+removeSmallestByExponent(Exponent, Effects) :-
+  Exponent >= 14,
+  getGameBaseNumber(Base),
+  BlockToRemove is Base ** (Exponent - 10),
+  removeNumberFromGridAndApplyGravity(BlockToRemove, Effects).
 
 %--------------------------------------------------------------------------------
 % appendIfNotEmpty(+L1: list, +L2: list, -Result: list)
