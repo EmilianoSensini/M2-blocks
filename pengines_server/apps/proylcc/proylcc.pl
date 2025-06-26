@@ -1146,13 +1146,27 @@ appendIfNotEmpty(L1, L2, Result) :-
 appendIfNotEmpty(L, [], L).
 
 %-------------------------------------------------------------------------------
-% removeNumberFromGridAndApplyGravity(++Number: number,-FinalEffects: list, )
+% removeNumberFromGridAndApplyGravity(+Number: number,-FinalEffects: list, )
 % Removes the specified number from the grid, clears its positions, applies gravity
 % to the affected columns, and updates the effects list.
 %-------------------------------------------------------------------------------
-%TODO ver posible refactor
+
+removeNumberFromGridAndApplyGravity(Number, []) :-
+    findPositionsToClear(Number, []), !. 
+
 removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
-  %Primero obtengo la girlla original para ver las posiciones a limpiar
+    findPositionsToClear(Number, PositionsToClear),
+    PositionsToClear \= [],
+    processGridClearingAndGravity(PositionsToClear, FinalEffects).
+
+%-------------------------------------------------------------------------------
+% findPositionsToClear(+Number: number, -PositionsToClear: list)
+%
+% Gathers all positions in the current grid that contain numeric blocks less than or equal
+% to the given Number. These positions are candidates for clearing.
+%-------------------------------------------------------------------------------
+
+findPositionsToClear(Number, PositionsToClear) :-
   currentGrid(Grid),
   gridLength(Length),
   findall(Position, 
@@ -1161,22 +1175,49 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
       Position < Length,
       number(Value),
       Value =< Number
-      ), PositionsToClear),
-  %Si no hay posiciones a limpiar, entonces no hago nada
-  PositionsToClear \== [], !,
-  %Limpio las posiciones de la grilla, y este metodo actualiza la grilla actual
+      ), PositionsToClear).
+
+%-------------------------------------------------------------------------------
+% processGridClearingAndGravity(+PositionsToClear: list, -FinalEffects: list)
+%
+% Executes the full clearing and gravity logic:
+% 1. Clears the specified positions.
+% 2. Identifies the affected columns.
+% 3. Generates the effect for the grid-clearing event.
+% 4. Applies gravity to affected columns.
+% 5. Combines all effects into a single FinalEffects list.
+%-------------------------------------------------------------------------------
+
+processGridClearingAndGravity(PositionsToClear, FinalEffects) :-
   clearPositions(PositionsToClear),
   getColumnsToApplyGravity(PositionsToClear, UniqueColumnsToApplyGravity),
-  %Entoces ahora obtengo nuevamente la grilla acutal, pero corresponde a la grilla actualizada
+  createClearGridEffect(ClearGridEffect),
+  applyGravityToColumns(UniqueColumnsToApplyGravity, GravityEffects),
+  FinalEffects = [ClearGridEffect | GravityEffects].
+
+%-------------------------------------------------------------------------------
+% createClearGridEffect(-ClearGridEffect: effect)
+%
+% Constructs an effect that captures the state of the grid after positions were cleared,
+% along with the current combo and max merge values.
+%-------------------------------------------------------------------------------
+
+createClearGridEffect(ClearGridEffect) :-
   currentGrid(GridAfterClearing),
   currentCombo(ActualCombo),
   actualMaxMerge(ActualMaxMerge),
-  ClearGridEffect = effect(GridAfterClearing, [], ActualCombo, ActualMaxMerge, [], -1, []),
+  ClearGridEffect = effect(GridAfterClearing, [], ActualCombo, ActualMaxMerge, [], -1, []).
+
+%-------------------------------------------------------------------------------
+% applyGravityToColumns(+UniqueColumnsToApplyGravity: list, -GravityEffects: list)
+%
+% Adds the specified columns to the gravity queue and delegates to applyGravity/1 to generate
+% the resulting visual or logical effects of gravity being applied.
+%-------------------------------------------------------------------------------
+applyGravityToColumns(UniqueColumnsToApplyGravity, GravityEffects) :-
   addCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity),
-  applyGravity(GravityEffects),
-  FinalEffects = [ClearGridEffect | GravityEffects].
-  
-  removeNumberFromGridAndApplyGravity(_, []).
+  applyGravity(GravityEffects).
+
 
 % ------------------------------------------------------------------------------  
 % addCurrentColumnsToApplyGravity(+UniqueColumnsToApplyGravity: list(number))
@@ -1184,11 +1225,11 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
 % If the columns already exist, they are not added again to avoid duplicates.
 % ------------------------------------------------------------------------------
 
-  addCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity):-
-    currentColumnsToApplyGravity(CurrentColumnsToApplyGravity),
-    append(CurrentColumnsToApplyGravity, UniqueColumnsToApplyGravity, NewColumnsToApplyGravity),
-    list_to_set(NewColumnsToApplyGravity, UniqueNewColumnsToApplyGravity),
-    updateCurrentColumnsToApplyGravity(UniqueNewColumnsToApplyGravity).
+addCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity):-
+  currentColumnsToApplyGravity(CurrentColumnsToApplyGravity),
+  append(CurrentColumnsToApplyGravity, UniqueColumnsToApplyGravity, NewColumnsToApplyGravity),
+  list_to_set(NewColumnsToApplyGravity, UniqueNewColumnsToApplyGravity),
+  updateCurrentColumnsToApplyGravity(UniqueNewColumnsToApplyGravity).
 
 %---------------------------------------------------------------------------------
 
