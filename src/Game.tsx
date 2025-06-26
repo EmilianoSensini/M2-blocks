@@ -65,7 +65,7 @@ const Game = ( {base } : { base: number }) => {
       for (const effect of effects) {
         const [effectGrid, effectInfo, currentCombo, shootMaxNumber, movedUpCols, insertPosition, mergedPos] = effect.args;
 
-        if (currentCombo !== lastCombo && currentCombo > 1) {
+        if (currentCombo !== lastCombo && currentCombo > 2) {
           lastCombo = currentCombo;
 
           const div = document.createElement("div");

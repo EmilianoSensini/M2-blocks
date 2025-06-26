@@ -42,19 +42,26 @@ const LoaderOverlay = () => (
   </div>
 );
 
-
 export default function StartScreen() {
   const [screen, setScreen] = useState<Screen>("inicio");
   const [base, setBase] = useState<number | null>(null);
+  const [baseInput, setBaseInput] = useState("");
 
   const handleStart = (chosenBase: number) => {
     setBase(chosenBase);
     setScreen("juego");
   };
 
-  const handleBaseInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleBaseInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    if (/^\d*$/.test(val)) {
+      setBaseInput(val);
+    }
+  };
+
+  const handleBaseInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      const value = parseInt(e.currentTarget.value);
+      const value = parseInt(baseInput);
       if (!isNaN(value) && value >= 2) {
         setBase(value);
         setScreen("juego");
@@ -113,19 +120,39 @@ export default function StartScreen() {
                 Ingresá la base con la que querés jugar (ej. 2, 10, 16):
               </p>
               <input
-                type="number"
-                min="2"
-                onKeyDown={handleBaseInput}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={baseInput}
+                onChange={handleBaseInputChange}
+                onKeyDown={handleBaseInputKeyDown}
                 placeholder="Ej: 2"
-                className="w-full px-4 py-2 rounded-xl border-2 border-gray-600 bg-[#111] text-white text-xl focus:outline-none focus:border-blue-500 text-center"
+                className="w-full px-4 py-2 rounded-xl border-2 border-gray-600 bg-[#111] text-white text-xl focus:outline-none focus:border-blue-500 text-center caret-blue-500"
               />
 
-              <button
+              <motion.button
                 onClick={() => setScreen("inicio")}
-                className="mt-4 text-sm text-blue-400 underline hover:text-blue-300"
+                whileHover={{ scale: 1.05, color: "#3b82f6" }}
+                whileTap={{ scale: 0.95 }}
+                className="mt-4 flex items-center justify-center space-x-2 text-sm text-gray-400 hover:text-blue-500 transition cursor-pointer select-none"
+                aria-label="Volver al inicio"
               >
-                ← Volver al inicio
-              </button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  className="w-5 h-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+                <span>Volver al inicio</span>
+              </motion.button>
             </motion.div>
           )}
         </AnimatePresence>
