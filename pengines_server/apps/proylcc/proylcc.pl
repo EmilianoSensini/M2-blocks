@@ -17,15 +17,18 @@
 :- dynamic tempGrid/1.
 :- dynamic currentCombo/1.
 :- dynamic actualMaxMerge/1.
+:- dynamic gameBaseNumber/1.
 
-% ------------------------------------------------------------------------------  
-% getGameBaseNumber(-Base: number)
-%
-% Returns the base number used for game operations.
-% The base number is defined as 2.
+
+
 % ------------------------------------------------------------------------------
-
-getGameBaseNumber(2).
+% setGameBaseNumber(+Base: number)
+%
+% Sets the base number used for game operations by updating the dynamic fact.
+% ------------------------------------------------------------------------------
+setGameBaseNumber(Base) :-
+  retractall(gameBaseNumber(_)),  % Removes any existing base setting
+  asserta(gameBaseNumber(Base)).  % Adds the new base number
 
 %---------------------------------------------------------------------------------
 % initGame(+Grid: list, +NumColumns: number)
@@ -41,6 +44,7 @@ initGame(Grid, NumColumns) :-
   retractall(currentColumnsToApplyGravity(_)),
   retractall(gridLength(_)),
   retractall(gridNumColumns(_)),
+  asserta(gameBaseNumber(3)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
   asserta(maxGridNumber(0)),
@@ -68,7 +72,7 @@ initGame(Grid, NumColumns) :-
 
 randomBlock(Block) :-
   maxGridNumber(0), !,
-  getGameBaseNumber(Block).
+  gameBaseNumber(Block).
 
 randomBlock(Block) :-
   maxGridNumber(MaxGridNumber),
@@ -84,7 +88,7 @@ randomBlock(Block) :-
 % ------------------------------------------------------------------------------
 
 randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   calculatePowerExponent(Base, MaxGridNumber, Exponent),
   determineRangeLimitsByExponent(Exponent, MinRange, MaxRange).
 
@@ -95,7 +99,7 @@ randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange) :-
 % ------------------------------------------------------------------------------
 
 generateRandomBlockValue(Start, End, Block) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   calculatePowerExponent(Base, Start, StartExponent),
   calculatePowerExponent(Base, End, EndExponent),
   random_between(StartExponent, EndExponent, RandomExponent),
@@ -121,38 +125,38 @@ calculatePowerExponent(Base, Value, Exponent) :-
 % using predefined rules.
 % ------------------------------------------------------------------------------
 determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   Exponent =< 3, !,
   MinRange is Base,
   MaxRange is Base ** min(Exponent, 2).
 
 determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   Exponent =< 6, !,
   MinRange is Base,
   MaxRange is Base ** (Exponent - 1).
 
 determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   Exponent =< 9, !,
   MinRange is Base,
   MaxRange is Base ** 6.
 
 determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   Exponent =< 11, !,
   MinRange is Base ** (Exponent - 8),
   MaxRange is Base ** 6.
 
 determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   member(Exponent, [12, 13]), !,
-  getGameBaseNumber(Base), 
+  gameBaseNumber(Base), 
   MinRange is Base ** 4,
   MaxRange is Base ** 9.
 
 determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   Exponent >= 14,
   MinRange is Base ** (Exponent - 9),
   MaxRange is Base ** (Exponent - 4).
@@ -222,7 +226,7 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPositi
   CurrentColumnPosition < GridLength,
   nth0(CurrentColumnPosition, Grid, CurrentBlock),
   CurrentBlock == Block, !,
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   NewBlock is Block * Base,
   insertBlockAtPositionInCurrentGrid(CurrentColumnPosition, NewBlock),
   updateMaxGridNumber(NewBlock),
@@ -389,7 +393,7 @@ getMergePosition(CurrentlyVisitedPositions, InsertPosition, Block, MergePosition
 % ------------------------------------------------------------------------------
 
 calculateMergePoints(AdjacentPositions, Block, Points) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   length(AdjacentPositions, Exponent),
   Points is Block * (Base ** Exponent).
 
@@ -1092,7 +1096,7 @@ getComboAndMaxMerge([], 0, 0).
 % ------------------------------------------------------------------------------
 
 removeSmallestAcordingToMaxMerge(MaxMerge, Effects) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   calculatePowerExponent(Base, MaxMerge, Exponent),
   removeSmallestByExponent(Exponent, Effects).
 
@@ -1100,17 +1104,17 @@ removeSmallestByExponent(Exponent, []) :-
   Exponent =< 9, !.
 
 removeSmallestByExponent(10, Effects) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   BlockToRemove is Base,
   removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
 removeSmallestByExponent(11, Effects) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   BlockToRemove is Base ** 2,
   removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
 removeSmallestByExponent(12, Effects) :-
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   BlockToRemove is Base ** 3,
   removeNumberFromGridAndApplyGravity(BlockToRemove, Effects), !.
 
@@ -1118,7 +1122,7 @@ removeSmallestByExponent(13, []) :- !.
 
 removeSmallestByExponent(Exponent, Effects) :-
   Exponent >= 14,
-  getGameBaseNumber(Base),
+  gameBaseNumber(Base),
   BlockToRemove is Base ** (Exponent - 10),
   removeNumberFromGridAndApplyGravity(BlockToRemove, Effects).
 
