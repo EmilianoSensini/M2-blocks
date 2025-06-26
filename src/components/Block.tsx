@@ -14,7 +14,7 @@ const Block = ({ value, position, style, className = "" }: BlockProps) => {
 
   return (
     <div
-      className={`font-montserrat w-full h-full flex items-center justify-center text-white text-2xl font-semibold rounded-xl ${className}`}
+      className={`font-montserrat w-full h-full flex items-center justify-center text-white text-2xl font-semibold rounded-xl overflow-hidden ${className}`}
       style={{
         backgroundColor: numberToColor(value),
         gridRow: row + 1,

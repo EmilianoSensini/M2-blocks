@@ -98,6 +98,8 @@ const Game = () => {
           )
         );
 
+        console.log("SM: " + shootMaxNumber);
+
         if (shootMaxNumber > maxNumber) {
           let removed: number = 0;
 
@@ -106,7 +108,9 @@ const Game = () => {
           else if (shootMaxNumber === 4096 && maxNumber < 2048) removed = 4;
           else if (shootMaxNumber === 8192) removed = 8;
           else if (shootMaxNumber === 16384) removed = 16;
-          else if (shootMaxNumber > 16384) removed = shootMaxNumber / (2^10);
+          else if (shootMaxNumber > 16384) removed = shootMaxNumber / (2 ** 10);
+
+          console.log("R: " + removed);
 
           pendingElimination = { value: removed, max: shootMaxNumber };
           eliminatedChanged.current = true; // Usar ref en lugar de state
