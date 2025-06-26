@@ -28,7 +28,10 @@
 getGameBaseNumber(2).
 
 %---------------------------------------------------------------------------------
-%TODO explicar
+% initGame(+Grid: list, +NumColumns: number)
+%
+% Initializes the game state by resetting and asserting all necessary dynamic predicates 
+% for a fresh start.
 %---------------------------------------------------------------------------------
 
 initGame(Grid, NumColumns) :-
@@ -191,7 +194,10 @@ shoot(Column, Block, [InitialEffect | FinalEffects]) :-
   removeSmallestBlockIfNeeded(Effects, FinalEffects).
 
 % ------------------------------------------------------------------------------
-%TODO explicar
+% resetComboAndActualMaxMerge()
+%
+% Resets the combo counter and the current maximum merge value to 0 at the beginning
+% of a turn or game.
 % ------------------------------------------------------------------------------
 
 resetComboAndActualMaxMerge() :-
@@ -297,7 +303,10 @@ updateCurrentGrid(NewCurrentGrid) :-
   asserta(currentGrid(NewCurrentGrid)).
 
 % ------------------------------------------------------------------------------
-% TODO Explicar
+% incrementCombo()
+%
+% Increases the current combo counter by 1 and updates the dynamic predicate, typically 
+% after a successful merge.
 % ------------------------------------------------------------------------------
 
 incrementCombo() :-
@@ -306,7 +315,10 @@ incrementCombo() :-
   asserta(currentCombo(NewCombo)).
 
 % ------------------------------------------------------------------------------
-% TODO Explicar
+% updateActualMaxMerge(+MaxMerge: number)
+%
+% Updates the current maximum merge value by comparing it with the new MaxMerge value 
+% and keeping the highest one.
 % ------------------------------------------------------------------------------
 
 updateActualMaxMerge(MaxMerge) :-
@@ -430,7 +442,10 @@ getColumnsToApplyGravity(PositionsToMerge, UniqueColumns) :-
   list_to_set(AllColumns, UniqueColumns).
 
 % ------------------------------------------------------------------------------
-% TODO Explicar
+% initListsCurrentRender(+CurrentLastUpdatedPositions: list, +CurrentColumnsToApplyGravity: list)
+%
+% Resets and initializes the dynamic predicates that track positions and columns involved 
+% in the current rendering.
 % ------------------------------------------------------------------------------
 
 initListsCurrentRender(CurrentLastUpdatedPositions, CurrentColumnsToApplyGravity) :-
@@ -502,7 +517,10 @@ getColumn(Position, Column) :-
   Column is Position mod NumColumns.
 
 % ------------------------------------------------------------------------------
-% TODO Explicar
+% shouldApplyGravity()
+%
+% Succeeds if there are columns pending gravity application, i.e., if the list of 
+% currentColumnsToApplyGravity is not empty.
 % ------------------------------------------------------------------------------
 
 shouldApplyGravity():-
@@ -510,23 +528,26 @@ shouldApplyGravity():-
   Columns \== [].
 
 % ------------------------------------------------------------------------------
-% TODO Explicar
+% executeGravityStep(-Effects: list)
+%
+% Executes a full gravity cycle: moves blocks up, checks collisions, updates dynamic state,
+% and constructs the corresponding effect based on merge results.
 % ------------------------------------------------------------------------------
 
 executeGravityStep(Effects):-
   currentColumnsToApplyGravity(CurrentColumnsToApplyGravity),
   moveColumnsUpAndGetEffect(MovedUpGridEffect),
-  %Preparo y chequeo colisiones
+  % Prepare and check collisions
   initListsForNextRender(),
   checkCollisions(CurrentColumnsToApplyGravity, MaxMerge-CumulativeMerges, MergedPositions),
-  %Actualizo estado
+  % Update state
   tempGrid(NewCurrentGrid),
   updateCurrentGrid(NewCurrentGrid),
   updateActualMaxMerge(MaxMerge),
-  %Han sido actualizados los dinamicos
+  % Dynamic predicates have been updated
   actualMaxMerge(UpdatedActualMaxMerge),
   updateMaxGridNumber(MaxMerge),
-  %Creo el efecto
+  % Create effects
   (CumulativeMerges > 0 ->
     incrementCombo(),
     currentCombo(UpdatedCombo),
@@ -536,7 +557,10 @@ executeGravityStep(Effects):-
   ).
 
 % ------------------------------------------------------------------------------
-% TODO Explicar
+% prepareNextRender()
+%
+% Computes and updates the columns and positions to be considered in the next render phase,
+% ensuring the game state is ready for the upcoming gravity step.
 % ------------------------------------------------------------------------------
 
 prepareNextRender():-
@@ -622,7 +646,9 @@ selectMergeByPriority(BestOptions, _AdjacentPositions, _InsertPosition, MergePos
   selectFirstPositionInBestOptions(BestOptions, MergePosition-PositionsToMerge).
 
 % ------------------------------------------------------------------------------
-% TODO Explicar
+% moveColumnsUpAndGetEffect(-Effect: effect)
+%
+% Applies upward movement to the specified columns and constructs an effect.
 % ------------------------------------------------------------------------------
 
 moveColumnsUpAndGetEffect(effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge, CurrentColumnsToApplyGravity, -1, [])) :-
@@ -633,7 +659,10 @@ moveColumnsUpAndGetEffect(effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge, C
   actualMaxMerge(ActualMaxMerge).
 
 % ------------------------------------------------------------------------------
-% TODO Explicar
+% initListsForNextRender()
+%
+% Clears and initializes temporary state for the next render cycle, storing the current 
+% grid snapshot and empty lists for updated positions and columns to apply gravity.
 % ------------------------------------------------------------------------------
 
 initListsForNextRender() :-
@@ -659,7 +688,9 @@ checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints, MergedPositions) :-
   sum_list(Points, FinalPoints).
 
 % ------------------------------------------------------------------------------
-% TODO explicar
+% updateCurrentColumnsToApplyGravity(+NewCurrentColumnsToApplyGravity: list)
+%
+% Replaces the current columns-to-apply-gravity list with a new one.
 % ------------------------------------------------------------------------------
 
 updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity) :-
@@ -667,7 +698,9 @@ updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity) :-
   asserta(currentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity)).
 
 % ------------------------------------------------------------------------------
-% TODO explicar
+% updateCurrentLastUpdatedPositions(+NewLastUpdatedPositions: list)
+%
+% Replaces the current list of last updated positions with a new one.
 % ------------------------------------------------------------------------------
 
 updateCurrentLastUpdatedPositions(NewLastUpdatedPositions) :-
@@ -773,7 +806,10 @@ moveColumnsUp(Columns) :-
   ).
 
 % ------------------------------------------------------------------------------
-% TODO Explicar
+% checkCollisionsAux(+Columns: list, -MergeInfo: list, -FinalMergedPositions: list)
+%
+% Recursively checks block collisions for a list of columns, collects the maximum merge value 
+% and points for each, and accumulates all merged positions.
 % ------------------------------------------------------------------------------
 
 checkCollisionsAux([], [], []).
@@ -850,7 +886,10 @@ checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, AccumulatedMergedPosit
   checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions).
 
 % ------------------------------------------------------------------------------
-% TODO explicar
+% getColumnBlocks(+CurrentPosition: number, -Blocks: list)
+%
+% Retrieves the list of numeric blocks in a column starting from CurrentPosition, scanning
+% downward by column steps, and stopping when a non-number or out-of-bound cell is found.
 % ------------------------------------------------------------------------------
 
 getColumnBlocks(CurrentPosition, []) :-
@@ -871,7 +910,10 @@ getColumnBlocks(CurrentPosition, Blocks) :-
   getColumnBlocks(NewPosition, Blocks).
 
 % ------------------------------------------------------------------------------
-% TODO explicar
+% insertBlocks(+InsertPosition: number, +Blocks: list)
+%
+% Inserts a list of blocks into the grid column-wise starting at InsertPosition. 
+% Fills empty spaces with '-' if the block list is exhausted before reaching the grid's bottom.
 % ------------------------------------------------------------------------------
 
 insertBlocks(InsertPosition, _Blocks) :- 
@@ -941,7 +983,9 @@ updateStateListsForMerge(MergePosition, PositionsToMerge) :-
   updateColumnsForGravityAfterMerge(MergePosition, PositionsToMerge).
 
 %------------------------------------------------------------------------------
-% TODO explicar
+% clearTempPositions(+Positions: list)
+%
+% Replaces each position in the temp grid with a '-' symbol, effectively clearing those cells.
 %------------------------------------------------------------------------------
 
 clearTempPositions(Positions) :-
@@ -949,9 +993,14 @@ clearTempPositions(Positions) :-
     member(Pos, Positions), 
     insertBlockAtPositionInTempGrid(Pos, '-')
   ).
+
 %------------------------------------------------------------------------------
-%TODO explicar
+% insertBlockAtPositionInTempGrid(+Position: number, +Block: any)
+%
+% Inserts a block at a specific position within the temp grid by rebuilding the list 
+% with the new value and updating the dynamic predicate accordingly.
 %------------------------------------------------------------------------------
+
 insertBlockAtPositionInTempGrid(Position, Block) :-
   tempGrid(TempGrid),
   length(Left, Position),
@@ -960,7 +1009,10 @@ insertBlockAtPositionInTempGrid(Position, Block) :-
   updateTempGrid(UpdatedTempGrid).
 
 %------------------------------------------------------------------------------
-%TODO explicar
+% updateLastUpdatedPositionsForMerge(+MergePosition: number, +PositionsToMerge: list)
+%
+% Updates the list of positions considered for rendering after a merge by unifying the current 
+% last updated positions with new ones derived from the recent merge.
 %------------------------------------------------------------------------------
 
 updateLastUpdatedPositionsForMerge(MergePosition, PositionsToMerge) :-
@@ -970,7 +1022,10 @@ updateLastUpdatedPositionsForMerge(MergePosition, PositionsToMerge) :-
   updateLastUpdatedPositionsInNextRender(UpdatedLastUpdated).
 
 %------------------------------------------------------------------------------
-%TODO explicar
+% updateColumnsForGravityAfterMerge(+MergePosition: number, +PositionsToMerge: list)
+%
+% Updates the list of columns that should have gravity applied in the next render cycle, 
+% based on the positions affected by a merge.
 %------------------------------------------------------------------------------
 
 updateColumnsForGravityAfterMerge(MergePosition, PositionsToMerge) :-
@@ -981,7 +1036,9 @@ updateColumnsForGravityAfterMerge(MergePosition, PositionsToMerge) :-
   updateColumnsToApplyGravityInNextRender(UpdatedColumns).
 
 %------------------------------------------------------------------------------
-% TODO explicar
+% updateTempGrid(+NewTempGrid: list)
+%
+% Replaces the current temporary grid with a new one by updating the dynamic predicate tempGrid/1.
 %------------------------------------------------------------------------------
 
 updateTempGrid(NewTempGrid) :-
@@ -989,7 +1046,10 @@ updateTempGrid(NewTempGrid) :-
   asserta(tempGrid(NewTempGrid)).
 
 %------------------------------------------------------------------------------
-% TODO explicar
+% updateLastUpdatedPositionsInNextRender(+NewLastUpdatedPositionsInNextRender: list)
+%
+% Replaces the list of last updated positions for the next render cycle with a new one,
+% updating the corresponding dynamic predicate.
 %------------------------------------------------------------------------------
 
 updateLastUpdatedPositionsInNextRender(NewLastUpdatedPositionsInNextRender) :-
@@ -997,7 +1057,10 @@ updateLastUpdatedPositionsInNextRender(NewLastUpdatedPositionsInNextRender) :-
   asserta(lastUpdatedPositionsInNextRender(NewLastUpdatedPositionsInNextRender)).
 
 %------------------------------------------------------------------------------
-% TODO explicar
+% updateColumnsToApplyGravityInNextRender(+NewColumnsToApplyGravityInNextRender: list)
+%
+% Replaces the list of columns to apply gravity in the next render cycle with a new one,
+% updating the corresponding dynamic predicate.
 %------------------------------------------------------------------------------
 
 updateColumnsToApplyGravityInNextRender(NewColumnsToApplyGravityInNextRender) :-
@@ -1013,7 +1076,10 @@ updateColumnsToApplyGravityInNextRender(NewColumnsToApplyGravityInNextRender) :-
 
 
 % ------------------------------------------------------------------------------
-%TODO explicar
+% removeSmallestBlockIfNeeded(+Effects: list, -FinalEffects: list)
+%
+% Determines whether a smallest block needs to be removed based on the current MaxMerge, 
+% applies the removal if necessary, and appends the result to the original Effects list.
 % ------------------------------------------------------------------------------
 
 removeSmallestBlockIfNeeded(Effects, FinalEffects) :-
@@ -1022,7 +1088,10 @@ removeSmallestBlockIfNeeded(Effects, FinalEffects) :-
   appendIfNotEmpty(Effects, EffectsAfterRemoveSmallest, FinalEffects).
 
 % ------------------------------------------------------------------------------
-%TODO explicar
+% getComboAndMaxMerge(+Effects: list, -Combo: number, -MaxMerge: number)
+%
+% Extracts the Combo and MaxMerge values from the last effect in the Effects list. 
+% Defaults to 0 if the list is empty.
 % ------------------------------------------------------------------------------
 
 getComboAndMaxMerge(Effects, Combo, MaxMerge) :-
@@ -1132,14 +1201,20 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
 
 
 % ------------------------------------------------------------------------------
-% TODO explicar
+% hintShoot(+Block: any, -ComboAndMaxMergeInColumns: list)
+%
+% Calculates, for each column, the potential Combo and MaxMerge values if the given Block 
+% were shot there during the current move. Returns a list of Combo-MaxMerge pairs, one per column.
 % ------------------------------------------------------------------------------
 
 hintShoot(Block, ComboAndMaxMergeInColumns):-
   hintShootAux(0, Block, ComboAndMaxMergeInColumns).
 
 % ------------------------------------------------------------------------------
-% TODO explicar
+% hintShootAux(+ActualColumn: number, +Block: any, -Results: list)
+%
+% Recursively computes, for each column starting at ActualColumn, the expected Combo and 
+% MaxMerge results if the given Block were dropped there. Stops when all columns are evaluated.
 % ------------------------------------------------------------------------------
 
 intShootAux(ActualColumn, Block, [ComboInColumn-MaxMergeInColumn|Rest]):-
@@ -1165,20 +1240,37 @@ hintShootInColumn(Column, Block, Combo-MaxMerge) :-
              currentLastUpdatedPositions, currentColumnsToApplyGravity,
              lastUpdatedPositionsInNextRender, columnsToApplyGravityInNextRender,
              tempGrid, currentCombo, actualMaxMerge],
-  storeDynamicPredicates(PredicadosExistentes, Context),
+  storeExistingDynamicPredicates(PredicadosExistentes, Context),
   shoot(Column, Block, Effects),
   getComboAndMaxMerge(Effects, Combo, MaxMerge),
   restoreDynamicPredicates(PredicadosExistentes, Context).
 
 % ------------------------------------------------------------------------------
-% TODO explicar
+% storeExistingDynamicPredicates(+PredicateNames: list, -Context: list)
+%
+% For each predicate name in the list, attempts to call it dynamically and, if successful, 
+% stores its current value in Context as a PredicateName-Value pair.
 % ------------------------------------------------------------------------------
 
-storeDynamicPredicates(PredicadosExistentes, Context):-
-  storeExistingDynamicPredicates(PredicadosExistentes, Context).
+storeExistingDynamicPredicates([], []).
+
+storeExistingDynamicPredicates([PredicateName|Rest], Context) :-
+  %Goal constructs PredicateName/1 dynamically, in this case it will be PredicateName(Value).
+  %Example: if PredicateName is maxGridNumber, then Goal will be maxGridNumber(Value).
+  Goal =.. [PredicateName, Value],
+  %Try to call the goal, if it succeeds, means the predicate exists, so is stored in Context.
+  (   call(Goal)
+    ->  storeExistingDynamicPredicates(Rest, RestContext),
+        Context = [PredicateName-Value|RestContext]
+    ;   storeExistingDynamicPredicates(Rest, Context)
+    ).
 
 % ------------------------------------------------------------------------------
-% TODO explicar
+% restoreDynamicPredicates(+PredicadosExistentes: list, +Context: list)
+%
+% Restores the state of dynamic predicates:
+% - First, retracts all clauses of the given predicate names, regardless of their current values.
+% - Then, reconstructs and asserts each predicate with its corresponding stored value from Context.
 % ------------------------------------------------------------------------------
 
 restoreDynamicPredicates(PredicadosExistentes, Context) :-
@@ -1198,24 +1290,6 @@ restoreDynamicPredicates(PredicadosExistentes, Context) :-
   ).
 
 % ------------------------------------------------------------------------------
-% TODO explicar
-% ------------------------------------------------------------------------------
-
-storeExistingDynamicPredicates([], []).
-
-storeExistingDynamicPredicates([PredicateName|Rest], Context) :-
-  %Goal constructs PredicateName/1 dynamically, in this case it will be PredicateName(Value).
-  %Example: if PredicateName is maxGridNumber, then Goal will be maxGridNumber(Value).
-  Goal =.. [PredicateName, Value],
-  %Try to call the goal, if it succeeds, means the predicate exists, so is stored in Context.
-  (   call(Goal)
-    ->  storeExistingDynamicPredicates(Rest, RestContext),
-        Context = [PredicateName-Value|RestContext]
-    ;   storeExistingDynamicPredicates(Rest, Context)
-    ).
-
-
-% ------------------------------------------------------------------------------
 
 
 
@@ -1226,7 +1300,11 @@ storeExistingDynamicPredicates([PredicateName|Rest], Context) :-
 
 
 % ------------------------------------------------------------------------------
-% TODO explicar
+% isGridFull(+ShootBlock: any)
+%
+% Checks whether the grid is full by examining the last row starting at StartIndex. 
+% Delegates the actual evaluation to checkLastRow/3 with the block to be shot and 
+% current grid state.
 % ------------------------------------------------------------------------------
 
 isGridFull(ShootBlock) :-
@@ -1237,7 +1315,11 @@ isGridFull(ShootBlock) :-
   checkLastRow(StartIndex, ShootBlock, Grid).
 
 % ------------------------------------------------------------------------------
-% TODO explicar
+% checkLastRow(+Index: number, +ShootBlock: any, +Grid: list)
+%
+% Recursively checks from the given Index to the end of the grid's last row to determine 
+% if there’s space to insert ShootBlock. Continues scanning while numeric blocks differ 
+% from ShootBlock. Terminates when the grid boundary is reached.
 % ------------------------------------------------------------------------------
 
 checkLastRow(Index, _ShootBlock, _Grid) :-
