@@ -1,6 +1,6 @@
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import Game from './Game';
+import StartScreen from './screens/StartScreen';
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement)
-  .render(<Game />);
+  .render(<StartScreen />);

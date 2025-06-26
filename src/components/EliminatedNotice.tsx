@@ -55,7 +55,7 @@ const EliminatedNotice = ({ visible, value, max, onClose }: Props) => {
               onClick={onClose}
               className="bg-blue-600 hover:bg-blue-800 transition px-6 py-2 rounded-full font-semibold text-lg"
             >
-              Aceptar
+              Continuar
             </button>
           </motion.div>
         </motion.div>

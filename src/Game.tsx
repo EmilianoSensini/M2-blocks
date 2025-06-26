@@ -7,7 +7,7 @@ import { EffectTerm, Grid } from "./types/game";
 import EndGameModal from "./components/EndGameModal";
 import EliminatedNotice from "./components/EliminatedNotice";
 
-const Game = () => {
+const Game = ( {base } : { base: number }) => {
   const [pengine, setPengine] = useState<PengineClient | null>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
   const [numOfColumns, setNumOfColumns] = useState<number | null>(null);
