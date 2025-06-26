@@ -6,8 +6,9 @@ import { delay } from "./utils/util";
 import { EffectTerm, Grid } from "./types/game";
 import EndGameModal from "./components/EndGameModal";
 import EliminatedNotice from "./components/EliminatedNotice";
+import { motion, AnimatePresence } from "framer-motion";
 
-const Game = () => {
+const Game = ({ base }: { base: number }) => {
   const [pengine, setPengine] = useState<PengineClient | null>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
   const [numOfColumns, setNumOfColumns] = useState<number | null>(null);
@@ -21,9 +22,11 @@ const Game = () => {
   const [movedUpColumns, setMovedUpColumns] = useState<number[]>([]);
   const [mergedPositions, setMergedPositions] = useState<number[]>([]);
   const [gameOver, setGameOver] = useState(false);
-  const [eliminatedPopup, setEliminatedPopup] = useState<{ value: number; max: number } | null>(null);
 
-  const eliminatedChanged = useRef(false); // Ref para cambio por eliminación especial
+  const [eliminatedPopup, setEliminatedPopup] = useState<{ value: number; max: number } | null>(null);
+  const [comboToShow, setComboToShow] = useState<number | null>(null);
+
+  const eliminatedChanged = useRef(false);
 
   const connectToPenginesServer = useCallback(async () => {
     try {
@@ -61,29 +64,14 @@ const Game = () => {
       let lastGrid = grid;
       let lastCombo = -1;
       let pendingElimination: { value: number; max: number } | null = null;
+      let comboDetected: number | null = null;
 
       for (const effect of effects) {
         const [effectGrid, effectInfo, currentCombo, shootMaxNumber, movedUpCols, insertPosition, mergedPos] = effect.args;
 
-        if (currentCombo !== lastCombo && currentCombo > 1) {
+        if (currentCombo !== lastCombo && currentCombo > 2) {
           lastCombo = currentCombo;
-
-          const div = document.createElement("div");
-          div.textContent = `🔥 x${currentCombo} combo!`;
-          div.className =
-            "fixed top-32 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-black px-4 py-2 rounded-xl shadow-lg z-50 opacity-0 transition-all duration-200 translate-y-4";
-          document.body.appendChild(div);
-
-          void div.offsetHeight;
-
-          div.classList.remove("opacity-0", "translate-y-4");
-          div.classList.add("opacity-100", "translate-y-0");
-
-          setTimeout(() => {
-            div.classList.remove("opacity-100", "translate-y-0");
-            div.classList.add("opacity-0", "-translate-y-4");
-            setTimeout(() => document.body.removeChild(div), 200);
-          }, 1000);
+          comboDetected = currentCombo;
         }
 
         setPreviousGrid(lastGrid);
@@ -98,11 +86,8 @@ const Game = () => {
           )
         );
 
-        console.log("SM: " + shootMaxNumber);
-
         if (shootMaxNumber > maxNumber && shootMaxNumber >= 1024) {
-          let removed: number = 0;
-
+          let removed = 0;
           if (shootMaxNumber === 1024) removed = 2;
           else if (shootMaxNumber === 2048) removed = 4;
           else if (shootMaxNumber === 4096 && maxNumber < 2048) removed = 4;
@@ -110,10 +95,8 @@ const Game = () => {
           else if (shootMaxNumber === 16384) removed = 16;
           else if (shootMaxNumber > 16384) removed = shootMaxNumber / (2 ** 10);
 
-          console.log("R: " + removed);
-
           pendingElimination = { value: removed, max: shootMaxNumber };
-          eliminatedChanged.current = true; // Usar ref en lugar de state
+          eliminatedChanged.current = true;
 
           setMaxNumber(shootMaxNumber);
         }
@@ -126,6 +109,12 @@ const Game = () => {
       }
 
       setWaiting(false);
+
+      if (comboDetected !== null) {
+        setComboToShow(comboDetected);
+        await new Promise((resolve) => setTimeout(resolve, 750));
+        setComboToShow(null);
+      }
 
       if (pendingElimination) {
         setEliminatedPopup(pendingElimination);
@@ -229,7 +218,7 @@ const Game = () => {
     return null;
 
   return (
-    <section className="flex flex-col items-center bg-black min-h-screen">
+    <section className="flex flex-col items-center bg-black min-h-screen relative">
       <nav className="w-full flex items-center justify-center border-b border-gray-300 h-[15vh]">
         <div className="m-2 text-white text-2xl">{score}</div>
       </nav>
@@ -265,7 +254,25 @@ const Game = () => {
       />
 
       <EndGameModal visible={gameOver} onRestart={restartGame} />
+
+      <AnimatePresence>
+        {comboToShow !== null && <ComboPopup combo={comboToShow} />}
+      </AnimatePresence>
     </section>
+  );
+};
+
+const ComboPopup = ({ combo }: { combo: number }) => {
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.7, y: 10 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.7, y: -10 }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      className="pointer-events-none fixed top-[40%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-white font-extrabold text-2xl select-none drop-shadow-lg"
+    >
+      ¡Combo x{combo}!
+    </motion.div>
   );
 };
 
