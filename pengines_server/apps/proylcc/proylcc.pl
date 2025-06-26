@@ -14,7 +14,6 @@
 :- dynamic currentLastUpdatedPositions/1.
 :- dynamic currentColumnsToApplyGravity/1.
 :- dynamic lastUpdatedPositionsInNextRender/1.
-:- dynamic columnsToApplyGravityInNextRender/1.
 :- dynamic tempGrid/1.
 :- dynamic currentCombo/1.
 :- dynamic actualMaxMerge/1.
@@ -454,6 +453,7 @@ initListsCurrentRender(CurrentLastUpdatedPositions, CurrentColumnsToApplyGravity
 applyGravity(Effects):-
   shouldApplyGravity(), !,
   executeGravityStep(GravityEffects),
+  %aca
   prepareNextRender(),
   applyGravity(RestOfEffects),
   %Uso append y como GravityEffects va a tener 0 o un efecto entonces es eficiente
@@ -549,9 +549,7 @@ executeGravityStep(Effects):-
 % ------------------------------------------------------------------------------
 %aca
 prepareNextRender():-
-  columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
-  updateCurrentColumnsToApplyGravity(NewCurrentColumnsToApplyGravity),
   updateCurrentLastUpdatedPositions(LastUpdatedPositionsInNextRender).
 
 % ------------------------------------------------------------------------------
@@ -654,9 +652,7 @@ initListsForNextRender() :-
   currentGrid(Grid),
   retractall(tempGrid(_)),
   retractall(lastUpdatedPositionsInNextRender(_)),
-  retractall(columnsToApplyGravityInNextRender(_)),
   asserta(lastUpdatedPositionsInNextRender([])),
-  asserta(columnsToApplyGravityInNextRender([])),
   asserta(tempGrid(Grid)).
 
 % ------------------------------------------------------------------------------
@@ -1012,13 +1008,14 @@ updateLastUpdatedPositionsForMerge(MergePosition, PositionsToMerge) :-
 % Updates the list of columns that should have gravity applied in the next render cycle, 
 % based on the positions affected by a merge.
 %------------------------------------------------------------------------------
-
+%aca
 updateColumnsForGravityAfterMerge(MergePosition, PositionsToMerge) :-
-  columnsToApplyGravityInNextRender(CurrentColumns),
+  currentColumnsToApplyGravity(CurrentColumns),
   PositionsToApplyGravity = [MergePosition | PositionsToMerge],
   getColumnsToApplyGravity(PositionsToApplyGravity, NewColumns),
-  ord_union(CurrentColumns, NewColumns, UpdatedColumns),
-  updateColumnsToApplyGravityInNextRender(UpdatedColumns).
+  append(CurrentColumns, NewColumns, UpdatedColumns),
+  list_to_set(UpdatedColumns, UniqueUpdatedColumns),
+  updateCurrentColumnsToApplyGravity(UniqueUpdatedColumns).
 
 %------------------------------------------------------------------------------
 % updateTempGrid(+NewTempGrid: list)
@@ -1040,17 +1037,6 @@ updateTempGrid(NewTempGrid) :-
 updateLastUpdatedPositionsInNextRender(NewLastUpdatedPositionsInNextRender) :-
   retractall(lastUpdatedPositionsInNextRender(_PrevLastUpdatedPositionsInNextRender)),
   asserta(lastUpdatedPositionsInNextRender(NewLastUpdatedPositionsInNextRender)).
-
-%------------------------------------------------------------------------------
-% updateColumnsToApplyGravityInNextRender(+NewColumnsToApplyGravityInNextRender: list)
-%
-% Replaces the list of columns to apply gravity in the next render cycle with a new one,
-% updating the corresponding dynamic predicate.
-%------------------------------------------------------------------------------
-
-updateColumnsToApplyGravityInNextRender(NewColumnsToApplyGravityInNextRender) :-
-  retractall(columnsToApplyGravityInNextRender(_PrevColumnsToApplyGravityInNextRender)),
-  asserta(columnsToApplyGravityInNextRender(NewColumnsToApplyGravityInNextRender)).
 
 
 
@@ -1268,7 +1254,7 @@ hintShootAux(ActualColumn, _, []):-
 hintShootInColumn(Column, Block, Combo-MaxMerge) :-
   PredicadosExistentes = [maxGridNumber, currentGrid, gridLength, gridNumColumns, 
              currentLastUpdatedPositions, currentColumnsToApplyGravity,
-             lastUpdatedPositionsInNextRender, columnsToApplyGravityInNextRender,
+             lastUpdatedPositionsInNextRender,
              tempGrid, currentCombo, actualMaxMerge],
   storeExistingDynamicPredicates(PredicadosExistentes, Context),
   shoot(Column, Block, Effects),
