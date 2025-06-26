@@ -2,7 +2,8 @@
   [  
     randomBlock/1,
     shoot/3,
-    isGridFull/1
+    isGridFull/1,
+    setGameBaseNumber/1
   ]
 ).
 
@@ -44,7 +45,7 @@ initGame(Grid, NumColumns) :-
   retractall(currentColumnsToApplyGravity(_)),
   retractall(gridLength(_)),
   retractall(gridNumColumns(_)),
-  asserta(gameBaseNumber(3)),
+  asserta(gameBaseNumber(2)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
   asserta(maxGridNumber(0)),
@@ -229,8 +230,7 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, NewBlock-CurrentColumnPositi
   gameBaseNumber(Base),
   NewBlock is Block * Base,
   insertBlockAtPositionInCurrentGrid(CurrentColumnPosition, NewBlock),
-  updateMaxGridNumber(NewBlock),
-  incrementComboAndUpdateActualMaxMerge(NewBlock, UpdatedCombo, UpdatedActualMaxMerge),
+  updateGameComboAndMaxMergeAfterMerge(NewBlock, UpdatedCombo, UpdatedActualMaxMerge),
   currentGrid(UpdatedGrid).
 
 % If the position is occupied, proceed to the next one
@@ -360,7 +360,7 @@ executeMerge(InsertedBlock, MergePosition, PositionsToMerge, MergeEffect) :-
   clearPositions(PositionsToMerge),
   insertBlockAtPositionInCurrentGrid(MergePosition, Points),
   currentGrid(MergedGrid),
-  updateGameStateAfterMerge(Points, UpdatedCombo, UpdatedActualMaxMerge),
+  updateGameComboAndMaxMergeAfterMerge(Points, UpdatedCombo, UpdatedActualMaxMerge),
   MergeEffect = effect(MergedGrid, [newBlock(Points)], UpdatedCombo, UpdatedActualMaxMerge, [], -1, [MergePosition]).
 
 % ------------------------------------------------------------------------------
@@ -411,11 +411,12 @@ clearPositions(Positions) :-
   ).
 
 % ------------------------------------------------------------------------------
-% updateGameStateAfterMerge(+Points, -UpdatedCombo, -UpdatedActualMaxMerge)
+% updateGameComboAndMaxMergeAfterMerge(+Points, -UpdatedCombo, -UpdatedActualMaxMerge)
 %
 % Updates combo, max merge, and max grid number after a merge
 % ------------------------------------------------------------------------------
-updateGameStateAfterMerge(Points, UpdatedCombo, UpdatedActualMaxMerge) :-
+
+updateGameComboAndMaxMergeAfterMerge(Points, UpdatedCombo, UpdatedActualMaxMerge) :-
   incrementComboAndUpdateActualMaxMerge(Points, UpdatedCombo, UpdatedActualMaxMerge),
   updateMaxGridNumber(Points).
 
@@ -532,14 +533,9 @@ executeGravityStep(Effects):-
   % Update state
   tempGrid(NewCurrentGrid),
   updateCurrentGrid(NewCurrentGrid),
-  updateActualMaxMerge(MaxMerge),
-  % Dynamic predicates have been updated
-  actualMaxMerge(UpdatedActualMaxMerge),
-  updateMaxGridNumber(MaxMerge),
   % Create effects
   (CumulativeMerges > 0 ->
-    incrementCombo(),
-    currentCombo(UpdatedCombo),
+    updateGameComboAndMaxMergeAfterMerge(MaxMerge, UpdatedCombo, UpdatedActualMaxMerge),
     Effects = [MovedUpGridEffect | [effect(NewCurrentGrid, [newBlock(CumulativeMerges)], UpdatedCombo, UpdatedActualMaxMerge, [], -1, MergedPositions)]]
     ;
     Effects =[MovedUpGridEffect]
@@ -551,7 +547,7 @@ executeGravityStep(Effects):-
 % Computes and updates the columns and positions to be considered in the next render phase,
 % ensuring the game state is ready for the upcoming gravity step.
 % ------------------------------------------------------------------------------
-
+%aca
 prepareNextRender():-
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
