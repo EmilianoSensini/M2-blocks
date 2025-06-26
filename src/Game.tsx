@@ -21,7 +21,6 @@ const Game = () => {
   const [movedUpColumns, setMovedUpColumns] = useState<number[]>([]);
   const [mergedPositions, setMergedPositions] = useState<number[]>([]);
   const [gameOver, setGameOver] = useState(false);
-  const [lastEliminated, setLastEliminated] = useState<number | null>(null);
   const [eliminatedPopup, setEliminatedPopup] = useState<{ value: number; max: number } | null>(null);
 
   const eliminatedChanged = useRef(false); // Ref para cambio por eliminación especial
@@ -66,7 +65,7 @@ const Game = () => {
       for (const effect of effects) {
         const [effectGrid, effectInfo, currentCombo, shootMaxNumber, movedUpCols, insertPosition, mergedPos] = effect.args;
 
-        if (currentCombo !== lastCombo && currentCombo > 0) {
+        if (currentCombo !== lastCombo && currentCombo > 1) {
           lastCombo = currentCombo;
 
           const div = document.createElement("div");
@@ -99,20 +98,22 @@ const Game = () => {
           )
         );
 
+        console.log("SM: " + shootMaxNumber);
+
         if (shootMaxNumber > maxNumber) {
-          let removed: number | null = null;
+          let removed: number = 0;
 
-          if (shootMaxNumber === 1024 && lastEliminated === null) removed = 2;
-          else if (shootMaxNumber === 2048 && lastEliminated === 2) removed = 4;
-          else if (shootMaxNumber === 8192 && lastEliminated === 4) removed = 8;
-          else if (shootMaxNumber === 16384 && lastEliminated === 8) removed = 16;
-          else if (shootMaxNumber > 16384 && lastEliminated !== null) removed = lastEliminated * 2;
+          if (shootMaxNumber === 1024) removed = 2;
+          else if (shootMaxNumber === 2048) removed = 4;
+          else if (shootMaxNumber === 4096 && maxNumber < 2048) removed = 4;
+          else if (shootMaxNumber === 8192) removed = 8;
+          else if (shootMaxNumber === 16384) removed = 16;
+          else if (shootMaxNumber > 16384) removed = shootMaxNumber / (2 ** 10);
 
-          if (removed !== null) {
-            pendingElimination = { value: removed, max: shootMaxNumber };
-            setLastEliminated(removed);
-            eliminatedChanged.current = true; // Usar ref en lugar de state
-          }
+          console.log("R: " + removed);
+
+          pendingElimination = { value: removed, max: shootMaxNumber };
+          eliminatedChanged.current = true; // Usar ref en lugar de state
 
           setMaxNumber(shootMaxNumber);
         }
@@ -130,7 +131,7 @@ const Game = () => {
         setEliminatedPopup(pendingElimination);
       }
     },
-    [grid, maxNumber, lastEliminated]
+    [grid, maxNumber]
   );
 
   const restartGame = () => {
@@ -146,7 +147,6 @@ const Game = () => {
     setMovedUpColumns([]);
     setMergedPositions([]);
     setGameOver(false);
-    setLastEliminated(null);
     setEliminatedPopup(null);
     eliminatedChanged.current = false;
     initGame();
