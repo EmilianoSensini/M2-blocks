@@ -7,8 +7,9 @@ import { EffectTerm, Grid } from "./types/game";
 import EndGameModal from "./components/EndGameModal";
 import EliminatedNotice from "./components/EliminatedNotice";
 import { motion, AnimatePresence } from "framer-motion";
+import { useBase } from "./contexts/BaseContext";
 
-const Game = ({ base }: { base: number }) => {
+const Game = () => {
   const [pengine, setPengine] = useState<PengineClient | null>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
   const [numOfColumns, setNumOfColumns] = useState<number | null>(null);
@@ -22,6 +23,7 @@ const Game = ({ base }: { base: number }) => {
   const [movedUpColumns, setMovedUpColumns] = useState<number[]>([]);
   const [mergedPositions, setMergedPositions] = useState<number[]>([]);
   const [gameOver, setGameOver] = useState(false);
+  const { base } = useBase();
 
   const [eliminatedPopup, setEliminatedPopup] = useState<{ value: number; max: number } | null>(null);
   const [comboToShow, setComboToShow] = useState<number | null>(null);
@@ -42,7 +44,7 @@ const Game = ({ base }: { base: number }) => {
 
     try {
       const queryS =
-        "init(Grid, NumOfColumns), initGame(Grid, NumOfColumns), randomBlock(Block), randomBlock(NextRandomBlock)";
+        `init(Grid, NumOfColumns), initGame(Grid, NumOfColumns), setGameBaseNumber(${base}), randomBlock(Block), randomBlock(NextRandomBlock)`;
       const response = await pengine.query(queryS);
 
       setGrid(response["Grid"]!);
@@ -52,7 +54,7 @@ const Game = ({ base }: { base: number }) => {
     } catch (error) {
       console.error("Error initializing game:", error);
     }
-  }, [pengine]);
+  }, [base, pengine]);
 
   const animateEffect = useCallback(
     async (effects: EffectTerm[]) => {
@@ -86,14 +88,22 @@ const Game = ({ base }: { base: number }) => {
           )
         );
 
-        if (shootMaxNumber > maxNumber && shootMaxNumber >= 1024) {
+        if (shootMaxNumber > maxNumber && shootMaxNumber >= base ** 10) {
           let removed = 0;
-          if (shootMaxNumber === 1024) removed = 2;
-          else if (shootMaxNumber === 2048) removed = 4;
-          else if (shootMaxNumber === 4096 && maxNumber < 2048) removed = 4;
-          else if (shootMaxNumber === 8192) removed = 8;
-          else if (shootMaxNumber === 16384) removed = 16;
-          else if (shootMaxNumber > 16384) removed = shootMaxNumber / (2 ** 10);
+
+          if (shootMaxNumber === base ** 10) {
+            removed = base;
+          } else if (shootMaxNumber === base ** 11) {
+            removed = base * 2;
+          } else if (shootMaxNumber === base ** 12 && maxNumber < base ** 11) {
+            removed = base * 2;
+          } else if (shootMaxNumber === base ** 13) {
+            removed = base * 4;
+          } else if (shootMaxNumber === base ** 14) {
+            removed = base * 8;
+          } else if (shootMaxNumber > base ** 14) {
+            removed = shootMaxNumber / (base ** 10);
+          }
 
           pendingElimination = { value: removed, max: shootMaxNumber };
           eliminatedChanged.current = true;
@@ -120,7 +130,7 @@ const Game = ({ base }: { base: number }) => {
         setEliminatedPopup(pendingElimination);
       }
     },
-    [grid, maxNumber]
+    [grid, maxNumber, base]
   );
 
   const restartGame = () => {
@@ -169,7 +179,7 @@ const Game = ({ base }: { base: number }) => {
             eliminatedChanged.current = false;
 
             if (nextRandomBlock !== null && response["NextRandomBlock"] !== null) {
-              if (nextRandomBlock === 2 && response["NextRandomBlock"] !== 2) {
+              if (nextRandomBlock === base && response["NextRandomBlock"] !== base) {
                 setShootBlock(response["NextRandomBlock"]!);
                 try {
                   const res = await pengine.query("randomBlock(NextRandomBlock)");
@@ -177,7 +187,7 @@ const Game = ({ base }: { base: number }) => {
                 } catch (err) {
                   console.error("Error querying nextRandomBlock", err);
                 }
-              } else if (nextRandomBlock !== 2 && response["NextRandomBlock"] === 2) {
+              } else if (nextRandomBlock !== base && response["NextRandomBlock"] === base) {
                 try {
                   const res = await pengine.query("randomBlock(NextRandomBlock)");
                   if (res?.["NextRandomBlock"]) setNextRandomBlock(res["NextRandomBlock"]);
@@ -201,7 +211,7 @@ const Game = ({ base }: { base: number }) => {
         setWaiting(false);
       }
     },
-    [grid, numOfColumns, shootBlock, nextRandomBlock, waiting, pengine, animateEffect]
+    [grid, numOfColumns, shootBlock, nextRandomBlock, waiting, pengine, animateEffect, base]
   );
 
   useEffect(() => {
@@ -268,8 +278,8 @@ const ComboPopup = ({ combo }: { combo: number }) => {
       initial={{ opacity: 0, scale: 0.7, y: 10 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.7, y: -10 }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
-      className="pointer-events-none fixed top-[40%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-white font-extrabold text-2xl select-none drop-shadow-lg"
+      transition={{ duration: 0.25, ease: "easeOut" }}
+      className="pointer-events-none fixed top-1/2 transform text-white font-extrabold text-2xl select-none drop-shadow-lg"
     >
       ¡Combo x{combo}!
     </motion.div>
