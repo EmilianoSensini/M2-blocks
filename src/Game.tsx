@@ -44,8 +44,8 @@ const Game = () => {
       const response = await pengine.query(queryS);
 
       setGrid(response["Grid"]!);
-      setShootBlock(8);
-      setNextRandomBlock(2);
+      setShootBlock(response["Block"]!);
+      setNextRandomBlock(response["NextRandomBlock"]!);
       setNumOfColumns(response["NumOfColumns"]!);
     } catch (error) {
       console.error("Error initializing game:", error);
