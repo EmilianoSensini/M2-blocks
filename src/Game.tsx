@@ -4,7 +4,7 @@ import Board from "./components/Board";
 import Block from "./components/Block";
 import { delay, formatScore } from "./utils/utils";
 import { EffectTerm, Grid } from "./types/game";
-import EndGameModal from "./components/EndGameModal";
+import EndGameDialog from "./components/EndGameModal";
 import EliminatedNotice from "./components/EliminatedNotice";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBase } from "./contexts/BaseContext";
@@ -320,7 +320,7 @@ const Game = () => {
         onClose={() => setEliminatedPopup(null)}
       />
 
-      <EndGameModal visible={gameOver} onRestart={restartGame} />
+      <EndGameDialog visible={gameOver} onRestart={restartGame} />
 
       <AnimatePresence>
         {comboToShow !== null && <ComboPopup combo={comboToShow} />}

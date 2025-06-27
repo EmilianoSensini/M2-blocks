@@ -27,7 +27,7 @@ const modalVariants: Variants = {
   },
 };
 
-const EndGameModal = ({ visible, onRestart }: EndGameModalProps) => {
+const EndGameDialog = ({ visible, onRestart }: EndGameModalProps) => {
   return (
     <AnimatePresence>
       {visible && (
@@ -62,4 +62,4 @@ const EndGameModal = ({ visible, onRestart }: EndGameModalProps) => {
   );
 };
 
-export default EndGameModal;
+export default EndGameDialog;
