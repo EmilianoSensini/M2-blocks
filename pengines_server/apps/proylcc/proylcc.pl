@@ -39,20 +39,21 @@ setGameBaseNumber(Base) :-
 %---------------------------------------------------------------------------------
 
 initGame(Grid, NumColumns) :-
+  retractall(gameBaseNumber(_)),
   retractall(maxGridNumber(_)),
-  retractall(currentGrid(_)), %DUDA POR QUE TUVE QUE AGREGAR ESTO PARA QUE ANDE BIEN??
+  retractall(currentGrid(_)),
   retractall(currentLastUpdatedPositions(_)),
   retractall(currentColumnsToApplyGravity(_)),
-  retractall(gridLength(_)),
   retractall(gridNumColumns(_)),
+  retractall(gridLength(_)),
   asserta(gameBaseNumber(2)),
-  asserta(currentLastUpdatedPositions([])),
-  asserta(currentColumnsToApplyGravity([])),
   asserta(maxGridNumber(0)),
   asserta(currentGrid(Grid)),
+  asserta(currentLastUpdatedPositions([])),
+  asserta(currentColumnsToApplyGravity([])),
+  asserta(gridNumColumns(NumColumns)),
   length(Grid, Length),
-  asserta(gridLength(Length)),
-  asserta(gridNumColumns(NumColumns)).
+  asserta(gridLength(Length)).
 %---------------------------------------------------------------------------------
 
 
@@ -83,9 +84,9 @@ randomBlock(Block) :-
 % ------------------------------------------------------------------------------  
 % randomBlockRangeLimits(+MaxGridNumber: number, -MinRange: number, -MaxRange: number)
 %
-% Determines the minimum and maximum range limits for generating random blocks based
-% on the grid's maximum value, using predefined rules for specific maximum values or
-% calculated ranges for others.
+%
+% Computes Min and Max range limits for random blocks based on MaxGridNumber,
+% using the game's base number and a derived exponent.
 % ------------------------------------------------------------------------------
 
 randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange) :-
@@ -96,7 +97,8 @@ randomBlockRangeLimits(MaxGridNumber, MinRange, MaxRange) :-
 % ------------------------------------------------------------------------------  
 % generateRandomBlockValue(+Start: number, +End: number, -Block: number)
 %
-% Efficiently generates a random power-of-two block value between Start and End.
+% Generates a random block value between Start and End by selecting a random
+% exponent within their power range and applying it to the game's base number.
 % ------------------------------------------------------------------------------
 
 generateRandomBlockValue(Start, End, Block) :-
@@ -324,11 +326,11 @@ updateActualMaxMerge(MaxMerge) :-
 
 
 % ------------------------------------------------------------------------------
-% processMerge(+Grid: list(number), +NumColumns: integer, +Block: number, +InsertPosition: integer, +AccumulatedColumnsToApplyGravity: list(number), +AccumulatedEffects: list, -Effects: list)
+% processMerge(+InsertedBlock: number - InsertPosition: integer, -Effects: list)
 %
-% Processes merges of adjacent blocks with the same value after insertion, updates
-% the grid, calculates merge points, and applies gravity to affected columns. Returns
-% the list of effects describing the grid state after each operation.
+% Searches for a merge opportunity with the block. If a merge occurs,
+% updates the grid, applies gravity to affected columns, and returns a list of
+% effects representing the changes triggered by the operation.
 % ------------------------------------------------------------------------------
 
 processMerge(InsertedBlock-InsertPosition, Effects) :-
@@ -482,12 +484,12 @@ checkAdjacents(CurrentlyVisitedPositions, Position, Block, AdjacentPositions) :-
   ).
 
 % ------------------------------------------------------------------------------
-% checkAdjacentsPossibleMerges(+Grid: list(number), +NumColumns: integer, +InsertPosition-AdjacentPositions: pair, +Block: number, +LastUpdatedPositions: list(number), -MergePosition-PositionsToMerge: pair)
+% checkAdjacentsPossibleMerges(+CurrentlyVisitedPositions: list(number), +InsertPosition-AdjacentPositions: pair, +Block: number, -MergePosition-PositionsToMerge: pair)
 %
-% Evaluates possible merge positions by comparing the number of adjacent blocks.
-% Prioritizes the position with the most adjacent blocks. If multiple positions have
-% the same number of adjacent blocks, prioritizes: (1) the upper position if available,
-% (2) the last updated position, or (3) the current insertion position.
+% Evaluates potential merge positions for a given block by analyzing its adjacent cells.
+% Determines the most favorable merge target based on the number of equal neighbors.
+% Prioritization rules favor: (1) upper positions, (2) recently updated cells, and
+% (3) the insert position when ties occur.
 % ------------------------------------------------------------------------------
 
 checkAdjacentsPossibleMerges(CurrentlyVisitedPositions, InsertPosition-AdjacentPositions, Block, MergePosition-PositionsToMerge) :-
@@ -575,6 +577,7 @@ adjPosition(down, Position, Down) :-
 
 %--------------------------------------------------------------------------------
 % calculateAllMergeOptions(+VisitedPositions: list(number), +InsertPosition-AdjacentPositions: pair, +Block: number, -PossibleMergeOptions: list(pair))
+%
 % Calculates all possible merge options by checking adjacent positions
 % and counting the number of adjacent blocks that can be merged with the given block.
 % The result is a  3-tuple of the form Amount-AdjacentPositions-InsertPosition.
@@ -617,7 +620,7 @@ findBestMergeOptions(MergeOptions, BestOptions) :-
 % Selects the merge position based on priority:
 % 1. If there are adjacent positions, selects the upper position if available.
 % 2. If no upper position, selects the last updated position if available.  
-% 3. If neither, selects any valid position from the best options.
+% 3. If neither, selects the first position from the best options.
 %-------------------------------------------------------------------------------
 
 selectMergeByPriority(BestOptions, AdjacentPositions, InsertPosition, UpperPosition-PositionsToMerge) :-
@@ -652,9 +655,9 @@ moveColumnsUpAndGetEffect(effect(MovedUpGrid, [], ActualCombo, ActualMaxMerge, C
 
 initListsForNextRender() :-
   currentGrid(Grid),
-  retractall(tempGrid(_)),
   retractall(lastUpdatedPositionsInNextRender(_)),
   retractall(columnsToApplyGravityInNextRender(_)),
+  retractall(tempGrid(_)),
   asserta(lastUpdatedPositionsInNextRender([])),
   asserta(columnsToApplyGravityInNextRender([])),
   asserta(tempGrid(Grid)).
@@ -839,10 +842,12 @@ moveColumnUpToTheTop(Column) :-
 % same value, updating the grid, and accumulating new columns and positions affected.
 % ------------------------------------------------------------------------------
 
+% Case: position is out of grid bounds
 checkColumnBlocksCollisions(Column, 0-0, AccumulatedMergedPositions, AccumulatedMergedPositions) :-  
   gridLength(GridLength),
   Column >= GridLength, !.
 
+% Case: block already visited
 checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions) :-
   currentGrid(CurrentGrid),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
@@ -853,6 +858,7 @@ checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, AccumulatedMergedPosit
   NextPosition is Column + NumColumns,
   checkColumnBlocksCollisions(NextPosition, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions).
 
+% Case: process current block
 checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions) :- 
   currentGrid(CurrentGrid),
   gridNumColumns(NumColumns),
@@ -864,7 +870,7 @@ checkColumnBlocksCollisions(Column, FinalMaxMerge-FinalPoints, AccumulatedMerged
   FinalPoints is Points + RestPoints,
   FinalMaxMerge is max(CurrentMaxMerge, RestMaxMerge).
 
-%Caso se termina de procesar columna, se llega a '-'.
+% Case: end of column reached (encountered '-')
 checkColumnBlocksCollisions(Column, MaxMerge-FinalPoints, AccumulatedMergedPositions, FinalMergedPositions) :-
   gridLength(GridLength),
   NextPosition is Column + GridLength,
@@ -919,6 +925,7 @@ insertBlocks(InsertPosition, [Block | RestOfBlocks]) :-
 
 % ------------------------------------------------------------------------------
 % processBlockAtPosition(+Position: integer, +Block: number, -MaxMerge-Points: pair)
+%
 % Processes a block at the specified position, checking for possible merges with
 % adjacent blocks of the same value. If merges are found, performs them and updates
 % the grid and state lists accordingly. Returns the maximum merge value and points
@@ -935,6 +942,7 @@ processBlockAtPosition(_, _, 0-0, AccumulatedMergedPositions, AccumulatedMergedP
 
 % ------------------------------------------------------------------------------
 % performMerge(+Block: number, +MergePosition: integer, +PositionsToMerge: list(number), -MaxMerge-Points: pair)
+%
 % Performs the merge operation by calculating the merge points, updating the temporary grid,
 % and updating the state lists for the merge. Returns the maximum merge value and points.
 % ------------------------------------------------------------------------------
@@ -946,6 +954,7 @@ performMerge(Block, MergePosition, PositionsToMerge, MergePoints-MergePoints) :-
 
 % ------------------------------------------------------------------------------
 % updateTempGridForMerge(+MergePosition: integer, +PositionsToMerge: list(number), +MergePoints: number)
+%
 % Updates the temporary grid by clearing the positions to merge and inserting the merged block
 % at the merge position. This prepares the grid for the next render.
 % ------------------------------------------------------------------------------
@@ -956,15 +965,16 @@ updateTempGridForMerge(MergePosition, PositionsToMerge, MergePoints) :-
 
 % ------------------------------------------------------------------------------
 % updateStateListsForMerge(+MergePosition: integer, +PositionsToMerge: list(number))
+%
 % Updates the state lists for the merge operation by updating the last updated positions
 % and the columns that need gravity applied after the merge. This ensures that the
 % grid state is correctly reflected in the next render.
 % ------------------------------------------------------------------------------
 
 updateStateListsForMerge(MergePosition, PositionsToMerge) :-
-  %Actualizar posiciones que fueron modificadas
+% Update positions that were modified
   updateLastUpdatedPositionsForMerge(MergePosition, PositionsToMerge),
-  % Actualizar columnas que necesitan gravedad
+% Update columns affected by gravity
   updateColumnsForGravityAfterMerge(MergePosition, PositionsToMerge).
 
 %------------------------------------------------------------------------------
@@ -1074,6 +1084,7 @@ removeSmallestBlockIfNeeded(Effects, FinalEffects) :-
 
 % ------------------------------------------------------------------------------
 % removeSmallestAcordingToMaxMerge(+MaxBlock: number, -Effects: list)
+%
 % Removes the smallest block according to the maximum merge value, updating the grid
 % and applying gravity effects. The block to remove is determined based on the
 % maximum block value in the grid.
@@ -1112,6 +1123,7 @@ removeSmallestByExponent(Exponent, Effects) :-
 
 %--------------------------------------------------------------------------------
 % appendIfNotEmpty(+L1: list, +L2: list, -Result: list)
+%
 % Appends two lists if the first list is not empty. If the first list is empty
 % it simply returns the second list.
 %--------------------------------------------------------------------------------
@@ -1124,6 +1136,7 @@ appendIfNotEmpty(L, [], L).
 
 %-------------------------------------------------------------------------------
 % removeNumberFromGridAndApplyGravity(+Number: number,-FinalEffects: list, )
+%
 % Removes the specified number from the grid, clears its positions, applies gravity
 % to the affected columns, and updates the effects list.
 %-------------------------------------------------------------------------------
@@ -1198,6 +1211,7 @@ applyGravityToColumns(UniqueColumnsToApplyGravity, GravityEffects) :-
 
 % ------------------------------------------------------------------------------  
 % addCurrentColumnsToApplyGravity(+UniqueColumnsToApplyGravity: list(number))
+%
 % Adds unique columns to the list of current columns to apply gravity.
 % If the columns already exist, they are not added again to avoid duplicates.
 % ------------------------------------------------------------------------------
@@ -1248,6 +1262,7 @@ hintShootAux(ActualColumn, _, []):-
 
 % ------------------------------------------------------------------------------
 % hintShootInColumn(+Column: integer, +Block: number, -Combo: integer, -MaxMerge: integer)
+%
 % Provides a hint for shooting a block into a specified column, simulating the
 % insertion and calculating the resulting combo and maximum merge without modifying
 % the actual game state. Returns the combo and maximum merge values as output parameters.
