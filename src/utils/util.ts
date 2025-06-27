@@ -31,35 +31,56 @@ export const numberToColor = (num: number, base: number): string => {
 
 
 /**
- * Da formato compacto a números grandes según la base del juego.
- * 
- * - Si el número < base^14: muestra el número tal cual.
- * - Si es >= base^14 y < base^20: se divide por 10³ y se añade "k".
- * - Si es >= base^20 y < base^23: se divide por 10⁶ y se añade "M".
- * - Si es >= base^23: se divide por 10⁵ y se añade "e".
+ * Da formato compacto a números grandes usando potencias de 10:
+ *
+ * - < 10_000 → número normal
+ * - ≥ 10_000 → k (mil)
+ * - ≥ 1_000_000 → M (millón)
+ * - ≥ 1_000_000_000 → B (mil millones)
+ * - ≥ 1_000_000_000_000 → T (billón)
+ * - ≥ 10^15 → Q (mil billones)
+ * - ≥ 10^18 → e (trillones)
  *
  * @param value Número a formatear.
- * @param base Base del juego (por ejemplo, 2, 3, 4...).
  * @returns String formateado.
  */
-export const campNumber = (value: number, base: number): string => {
-  if (value < Math.pow(base, 14)) {
+export const campNumber = (value: number): string => {
+  if (value < 10_000) {
     return value.toString();
+  } else if (value < 1_000_000) {
+    return (value / 1_000).toFixed(0) + "k";
+  } else if (value < 1_000_000_000) {
+    return (value / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
+  } else if (value < 1_000_000_000_000) {
+    return (value / 1_000_000_000).toFixed(1).replace(/\.0$/, "") + "B";
+  } else if (value < 1_000_000_000_000_000) {
+    return (value / 1_000_000_000_000).toFixed(1).replace(/\.0$/, "") + "T";
+  } else if (value < 1_000_000_000_000_000_000) {
+    return (value / 1_000_000_000_000_000).toFixed(1).replace(/\.0$/, "") + "Q";
+  } else {
+    return (value / 1_000_000_000_000_000_000).toFixed(2).replace(/\.0+$/, "").replace(/(\.\d)0$/, "$1") + "e";
   }
-
-  const exponent = Math.floor(Math.log(value) / Math.log(base));
-  const power = Math.pow(base, exponent);
-
-  if (exponent >= 23) {
-    return Math.round(power / 100000) + "e";
-  } else if (exponent >= 20) {
-    return Math.round(power / 1000000) + "M";
-  } else if (exponent >= 14) {
-    return Math.round(power / 1000) + "k";
-  }
-
-  return value.toString();
 };
+
+export const formatScore = (value: number): string => {
+  if (value < 10_000) {
+    return value.toString();
+  } else if (value < 1_000_000) {
+    return (value / 1_000).toFixed(1) + "k";
+  } else if (value < 1_000_000_000) {
+    return (value / 1_000_000).toFixed(2) + "M";
+  } else if (value < 1_000_000_000_000) {
+    return (value / 1_000_000_000).toFixed(3) + "B";
+  } else if (value < 1_000_000_000_000_000) {
+    return (value / 1_000_000_000_000).toFixed(3) + "T";
+  } else if (value < 1_000_000_000_000_000_000) {
+    return (value / 1_000_000_000_000_000).toFixed(3) + "Q";
+  } else {
+    return (value / 1_000_000_000_000_000_000).toFixed(4) + "e";
+  }
+};
+
+
 
 /**
  * Pausa la ejecución por una cantidad dada de milisegundos.

@@ -167,7 +167,7 @@ export default function StartScreen() {
                     transition={{ duration: 0.3 }}
                     className="text-sm text-red-600 mt-2"
                   >
-                    Ingresá una base válida entre 2 y 5.
+                    Ingresá una base válida entre 2 y 10.
                   </motion.div>
                 )}
               </AnimatePresence>

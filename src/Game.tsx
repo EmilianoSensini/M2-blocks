@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import PengineClient from "./services/PengineClient";
 import Board from "./components/Board";
 import Block from "./components/Block";
-import { delay } from "./utils/util";
+import { delay, formatScore } from "./utils/util";
 import { EffectTerm, Grid } from "./types/game";
 import EndGameModal from "./components/EndGameModal";
 import EliminatedNotice from "./components/EliminatedNotice";
@@ -285,7 +285,9 @@ const Game = () => {
   return (
     <section className="flex flex-col items-center bg-black min-h-screen relative">
       <nav className="w-full flex items-center justify-center border-b border-gray-300 h-[15vh]">
-        <div className="m-2 text-white text-2xl">{score}</div>
+        <div className="m-2 text-white text-2xl" title={score.toLocaleString()}>
+          {formatScore(score)}
+        </div>
       </nav>
 
       <main className="w-full h-[53vh] md:h-[70vh]">

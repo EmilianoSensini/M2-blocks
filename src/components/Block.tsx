@@ -21,7 +21,7 @@ const Block = ({ value, position, style, className = "" }: BlockProps) => {
   const { base } = useBase();
 
   const [row, column] = position;
-  const formattedValue = campNumber(value, base);
+  const formattedValue = campNumber(value);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);

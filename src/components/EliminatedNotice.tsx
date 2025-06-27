@@ -46,11 +46,14 @@ const EliminatedNotice = ({ visible, value, max, onClose }: Props) => {
           >
             <h2 className="text-2xl font-bold mb-4">¡Nuevo récord!</h2>
             <p className="text-xl mb-3">
-              Alcanzaste el número máximo <strong>{max}</strong>.
+              Alcanzaste el número máximo{" "}
+              <strong>{max.toLocaleString("es-AR")}</strong>.
             </p>
             <p className="text-lg mb-6">
-              Se eliminó el bloque <strong>{value}</strong> del juego actual.
+              Se eliminó el bloque{" "}
+              <strong>{value.toLocaleString("es-AR")}</strong> del juego actual.
             </p>
+
             <button
               onClick={onClose}
               className="bg-blue-600 hover:bg-blue-800 transition px-6 py-2 rounded-full font-semibold text-lg"
