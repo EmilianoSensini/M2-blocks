@@ -547,7 +547,7 @@ executeGravityStep(Effects):-
 % Computes and updates the columns and positions to be considered in the next render phase,
 % ensuring the game state is ready for the upcoming gravity step.
 % ------------------------------------------------------------------------------
-%aca
+
 prepareNextRender():-
   columnsToApplyGravityInNextRender(NewCurrentColumnsToApplyGravity),
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
@@ -660,10 +660,10 @@ initListsForNextRender() :-
   asserta(tempGrid(Grid)).
 
 % ------------------------------------------------------------------------------
-% checkCollisions(+OriginalGrid: list(number), +AccumulatedGrid: list(number), +NumColumns: integer, +ColumnsToApplyGravity: list(number), +AccumulatedNewColumnsToApplyGravity: list(number), +LastUpdatedPositions: list(number), +AccumulatedUpdatedPositions: list(number), -FinalNewColumnsToApplyGravity: list(number), -FinalGrid: list(number), -NewUpdatedPositions: list(number))
+% checkCollisions(+ColumnsToApplyGravity: list, -MaxMerge-FinalPoints: pair, -MergedPositions: list)
 %
-% Checks for collisions in the specified columns, processing merges and updating the
-% grid and affected columns for further gravity application.
+% Calculates total merges and points for the affected columns.
+% Returns the highest merge and the merged positions.
 % ------------------------------------------------------------------------------
 
 checkCollisions(ColumnsToApplyGravity, MaxMerge-FinalPoints, MergedPositions) :-
@@ -1068,21 +1068,9 @@ updateColumnsToApplyGravityInNextRender(NewColumnsToApplyGravityInNextRender) :-
 % ------------------------------------------------------------------------------
 
 removeSmallestBlockIfNeeded(Effects, FinalEffects) :-
-  getComboAndMaxMerge(Effects, _, MaxMerge),
-  removeSmallestAcordingToMaxMerge(MaxMerge, EffectsAfterRemoveSmallest),
+  actualMaxMerge(ActualMaxMerge),
+  removeSmallestAcordingToMaxMerge(ActualMaxMerge, EffectsAfterRemoveSmallest),
   appendIfNotEmpty(Effects, EffectsAfterRemoveSmallest, FinalEffects).
-
-% ------------------------------------------------------------------------------
-% getComboAndMaxMerge(+Effects: list, -Combo: number, -MaxMerge: number)
-%
-% Extracts the Combo and MaxMerge values from the last effect in the Effects list. 
-% Defaults to 0 if the list is empty.
-% ------------------------------------------------------------------------------
-
-getComboAndMaxMerge(Effects, Combo, MaxMerge) :-
-  last(Effects, effect(_, _, Combo, MaxMerge, _, _, _)), !.
-
-getComboAndMaxMerge([], 0, 0).
 
 % ------------------------------------------------------------------------------
 % removeSmallestAcordingToMaxMerge(+MaxBlock: number, -Effects: list)
@@ -1294,6 +1282,18 @@ storeExistingDynamicPredicates([PredicateName|Rest], Context) :-
         Context = [PredicateName-Value|RestContext]
     ;   storeExistingDynamicPredicates(Rest, Context)
     ).
+
+% ------------------------------------------------------------------------------
+% getComboAndMaxMerge(+Effects: list, -Combo: number, -MaxMerge: number)
+%
+% Extracts the Combo and MaxMerge values from the last effect in the Effects list. 
+% Defaults to 0 if the list is empty.
+% ------------------------------------------------------------------------------
+
+getComboAndMaxMerge(Effects, Combo, MaxMerge) :-
+  last(Effects, effect(_, _, Combo, MaxMerge, _, _, _)), !.
+
+getComboAndMaxMerge([], 0, 0).
 
 % ------------------------------------------------------------------------------
 % restoreDynamicPredicates(+PredicadosExistentes: list, +Context: list)
