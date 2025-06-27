@@ -20,7 +20,7 @@ Todos estos predicados se inicializan en un método `initGame/2` dentro del arch
 > [!NOTE]  
 >  * La programacion del juego **no esta atada a base dos**, esta generalizada a cualquier base. Es posible ver esto en el modo alternativo que presentamos.
 >  
-> * El código es **adaptable a cualquier tamaño de grilla y cantidad de columnas**, siempre y cuando sean consistentes (es decir, la longitud de la grilla debe ser múltiplo de la cantidad de columnas).
+> * La lógica del juego es **ajustable a cualquier tamaño de cuadrícula y número de columnas**, siempre que sean coherentes (es decir, la longitud de la cuadrícula debe ser un múltiplo de la cantidad de columnas). Sin embargo, el front-end no está diseñado para cualquier tamaño, y en algunos casos la visualización se verá afectada.
 
 > [!WARNING]  
 > Si estás testeando casos de grillas en una base específica, es necesario que el modo corresponda con esa base.
@@ -96,10 +96,35 @@ El orden de prioridades es el siguiente:
 	3. **Inserción del bloque**: Se inserta el nuevo bloque en la **posición seleccionada para el mergeo**.
 	4. **Actualización de combo y merge máximo:**: Se incerementa el combo y se acutliza el merge maximo actual y el maximo numero de la grilla si el bloque resultante del mergeo es mayor que los valores que se tenían anteriormente.
 5. **Aplicar Gravedad despues del mergeo**: Finalmente, se aplica la gravedad para reorganizar los bloques.  
-A partir de las posiciones que fueron mergeadas, se extraen las **columnas afectadas** (sin repeticiones), y se actualizan los predicados dinámicos auxiliares `currentLastUpdatedPositions/1` y  `currentColumnsToApplyGravity/1. Si bien estos predicados podrían evitarse pasando parámetros explícitos, consideramos que su uso **facilita la lectura y comprensión del código** al reducir la cantidad de argumentos en cada llamada. Luego de la actualización, se llama al predicado [applyGravity/1](#aplicación-de-gravedad).
+A partir de las posiciones que fueron mergeadas, se extraen las **columnas afectadas** (sin repeticiones), y se actualizan los predicados dinámicos auxiliares `currentLastUpdatedPositions/1` y  `currentColumnsToApplyGravity/1`. Si bien estos predicados podrían evitarse pasando parámetros explícitos, consideramos que su uso **facilita la lectura y comprensión del código** al reducir la cantidad de argumentos en cada llamada. Luego de la actualización, se llama al predicado [applyGravity/1](#aplicación-de-gravedad).
 
 ### Aplicación de gravedad
+La aplicación de gravedad es una parte esencial de la lógica del juego. Funciona como una **gravedad invertida**, en la que los bloques se mueven hacia arriba, lo que puede generar nuevos mergeos y, en consecuencia, **cadenas de colisiones**.
+> [!NOTE]  
+>  Para favorecer la eficiencia, la gravedad se aplica **solo a las columnas donde se eliminaron bloques**, en lugar de afectar a toda la grilla. Se optó por trabajar a nivel de columnas (y no de posiciones individuales), ya que si varios bloques fueran eliminados de una misma columna, el rendimiento se vería comprometido. Esta mejora de eficiencia puede no ser evidente en grillas pequeñas, pero en grillas con muchas columnas la diferencia es considerable.
 
+
+Al igual que la mayoría de los métodos utilizados, el predicado `applyGravity/1` —cuyo único parámetro es la lista de efectos causados por la gravedad— se compone de **etapas bien diferenciadas**:
+
+1. **Condición de aplicación de gravedad**:  Se verifica si existen columnas a las que aplicar gravedad. Si no hay ninguna, se devuelve una **lista vacía de efectos**.
+2. **Ejecutar gravedad**: Este método aplica la gravedad a la grilla y devuelve una **lista de efectos**. Internamente se divide en las siguientes subetapas:	
+
+	1. **Reorganización de columnas**: Se extraen los bloques con valor numérico de cada columna afectada y se reordenan, moviéndolos hacia la parte superior de la grilla. Esto genera el **efecto inicial** del paso.
+	2. **Preparación del siguiente render**: Se inicializan los predicados dinámicos auxiliares:`lastUpdatedPositionsInNextRender/1` y  `columnsToApplyGravityInNextRender/1` . 
+Estos predicados podrían evitarse, pero decidimos conservarlos como dinámicos para **reducir la cantidad de argumentos y mejorar la legibilidad** del código. Su función es acumular las posiciones y columnas afectadas por colisiones en el ciclo actual, para luego pasar a ser las "current" en el siguiente paso de gravedad.
+	4. **Chequeo de colisiones**:Se chequean las colisiones con [checkCollisions/3](#chequeo-de-colisiones), el cual sera explicado mas adelante.  En resumen, este método aplica todas las colisiones posibles: actualiza la grilla, calcula el **puntaje acumulado**, guarda el **máximo mergeo causado** y devuelve las **posiciones mergeadas**, que luego se usan para animaciones.
+	5. **Creacion del efecto en base al puntaje acumulado**
+		* Si el **puntaje acumulado** es cero, significa que **no hubo merges**; la lista de efectos solo contiene el efecto inicial.
+		* Si el puntaje es **mayor a cero**, se incrementa el combo, se actualizan el `actualMaxMerge` y el `maxGridNumber` si corresponde, y se genera un efecto con los datos actualizados.
+> Al igual que en el juego original, si en una aplicación de gravedad se fusionan varios bloques diferentes, **igualmente se considera como un único aumento en el combo**. Esta decisión busca reflejar fielmente el comportamiento del juego base.
+
+3.  **Preparación para el siguiente paso de gravedad**: los valores de los predicados dinámicos `lastUpdatedPositionsInNextRender/1` y `columnsToApplyGravityInNextRender/1` se convierten en los valores de los predicados `currentLastUpdatedPositions/1` y `currentColumnsToApplyGravity/1`, de modo que cuenten con los datos actualizados para la próxima aplicación de gravedad.
+4. Se vuelve a ejecutar `applyGravity/1` de forma recursiva para procesar los efectos restantes.
+5. Finalmente, se concatenan los efectos generados en el paso actual con los efectos obtenidos en la llamada recursiva, construyendo así la lista completa de efectos producidos por la aplicación de la gravedad.
+
+
+
+### Chequeo de colisiones 
 ### Limpieza de los bloques más pequeños
 ##### Caso mergeo en posición con más adyacentes
 ##### Caso mergeo en ultima posición actualizada
