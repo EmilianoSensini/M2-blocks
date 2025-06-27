@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import PengineClient from "./services/PengineClient";
 import Board from "./components/Board";
 import Block from "./components/Block";
-import { delay, formatScore } from "./utils/utils";
+import { delay, formatScore } from "./utils";
 import { EffectTerm, Grid } from "./types/game";
 import EndGameDialog from "./components/EndGameModal";
 import EliminatedNotice from "./components/EliminatedNotice";

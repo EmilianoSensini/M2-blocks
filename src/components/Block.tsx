@@ -10,7 +10,7 @@ import {
 import { 
   numberToColor, 
   formatCompactNumber 
-} from "../utils/utils";
+} from "../utils";
 
 export type Position = [number, number];
 

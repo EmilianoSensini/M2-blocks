@@ -4,14 +4,24 @@ import {
 
 export type Grid = (number | "-")[];
 
-export interface EffectTerm extends PrologTerm {
-  functor: "effect";
-  args: [Grid, NewBlockTerm[], number, number, number[], number, number[]]; // [Grid, Blocks, CurrentCombo, MaxNumber, MovedUpColumns, InsertPosition, MergedPositions]
-}
-
+// Represents a new block created after a merge
 export interface NewBlockTerm extends PrologTerm {
   functor: "newBlock";
   args: [number];
+}
+
+// Describes an effect caused by a move
+export interface EffectTerm extends PrologTerm {
+  functor: "effect";
+  args: [
+    Grid,             // updated grid
+    NewBlockTerm[],   // new blocks created
+    number,           // combo count
+    number,           // max number reached
+    number[],         // moved up columns
+    number,           // insert position
+    number[]          // merged positions
+  ];
 }
 
 export const DEFAULT_BASE = 2;

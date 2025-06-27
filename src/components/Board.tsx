@@ -7,7 +7,7 @@ import {
 import {
   calculateAnimatedIndices,
   getAnimationClass
-} from "../utils/utils";
+} from "../utils";
 
 interface BoardProps {
   grid: Grid;

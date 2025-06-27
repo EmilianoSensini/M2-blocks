@@ -7,7 +7,7 @@ import {
 } from "framer-motion";
 import { 
   isValidBase 
-} from "../../utils/utils";
+} from "../../utils";
 
 type BaseInputScreenProps = {
   onBack: () => void;
