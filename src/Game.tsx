@@ -25,7 +25,10 @@ const Game = () => {
   const [gameOver, setGameOver] = useState(false);
   const { base } = useBase();
 
-  const [eliminatedPopup, setEliminatedPopup] = useState<{ value: number; max: number } | null>(null);
+  const [eliminatedPopup, setEliminatedPopup] = useState<{
+    value: number;
+    max: number;
+  } | null>(null);
   const [comboToShow, setComboToShow] = useState<number | null>(null);
 
   const eliminatedChanged = useRef(false);
@@ -43,8 +46,7 @@ const Game = () => {
     if (!pengine) return;
 
     try {
-      const queryS =
-        `init(Grid, NumOfColumns), initGame(Grid, NumOfColumns), setGameBaseNumber(${base}), randomBlock(Block), randomBlock(NextRandomBlock)`;
+      const queryS = `init(Grid, NumOfColumns), initGame(Grid, NumOfColumns), setGameBaseNumber(${base}), randomBlock(Block), randomBlock(NextRandomBlock)`;
       const response = await pengine.query(queryS);
 
       setGrid(response["Grid"]!);
@@ -69,7 +71,15 @@ const Game = () => {
       let comboDetected: number | null = null;
 
       for (const effect of effects) {
-        const [effectGrid, effectInfo, currentCombo, shootMaxNumber, movedUpCols, insertPosition, mergedPos] = effect.args;
+        const [
+          effectGrid,
+          effectInfo,
+          currentCombo,
+          shootMaxNumber,
+          movedUpCols,
+          insertPosition,
+          mergedPos,
+        ] = effect.args;
 
         if (currentCombo !== lastCombo && currentCombo > 2) {
           lastCombo = currentCombo;
@@ -80,29 +90,43 @@ const Game = () => {
         setGrid(effectGrid);
         lastGrid = effectGrid;
 
-        setScore((prevScore) =>
-          prevScore +
-          effectInfo.reduce(
-            (acc, { functor, args }) => (functor === "newBlock" ? acc + args[0] : acc),
-            0
-          )
+        setScore(
+          (prevScore) =>
+            prevScore +
+            effectInfo.reduce(
+              (acc, { functor, args }) =>
+                functor === "newBlock" ? acc + args[0] : acc,
+              0
+            )
         );
 
-        if (shootMaxNumber > maxNumber && shootMaxNumber >= base ** 10) {
+        console.log("SMN: " + shootMaxNumber);
+        console.log(shootMaxNumber > maxNumber && shootMaxNumber >= base ** 10);
+
+        const exponent = Math.round(Math.log(shootMaxNumber) / Math.log(base));
+        console.log("exponent:", exponent);
+
+        if (shootMaxNumber > maxNumber && exponent >= 10) {
           let removed = 0;
 
-          if (shootMaxNumber === base ** 10) {
-            removed = base;
-          } else if (shootMaxNumber === base ** 11) {
-            removed = base * 2;
-          } else if (shootMaxNumber === base ** 12 && maxNumber < base ** 11) {
-            removed = base * 2;
-          } else if (shootMaxNumber === base ** 13) {
-            removed = base * 4;
-          } else if (shootMaxNumber === base ** 14) {
-            removed = base * 8;
-          } else if (shootMaxNumber > base ** 14) {
-            removed = shootMaxNumber / (base ** 10);
+          switch (exponent) {
+            case 10:
+              removed = base;
+              break;
+            case 11:
+            case 12:
+              removed = base ** 2;
+              break;
+            case 13:
+              removed = base ** 3;
+              break;
+            case 14:
+              removed = base ** 4;
+              break;
+            default:
+              // Para exponentes mayores a 14
+              removed = shootMaxNumber / base ** 10;
+              break;
           }
 
           pendingElimination = { value: removed, max: shootMaxNumber };
@@ -163,7 +187,9 @@ const Game = () => {
       )
         return;
 
-      const queryS = `shoot(${lane - 1}, ${shootBlock}, Effects), randomBlock(NextRandomBlock)`;
+      const queryS = `shoot(${
+        lane - 1
+      }, ${shootBlock}, Effects), randomBlock(NextRandomBlock)`;
 
       try {
         setWaiting(true);
@@ -178,19 +204,34 @@ const Game = () => {
           if (eliminatedChanged.current) {
             eliminatedChanged.current = false;
 
-            if (nextRandomBlock !== null && response["NextRandomBlock"] !== null) {
-              if (nextRandomBlock === base && response["NextRandomBlock"] !== base) {
+            if (
+              nextRandomBlock !== null &&
+              response["NextRandomBlock"] !== null
+            ) {
+              if (
+                nextRandomBlock === base &&
+                response["NextRandomBlock"] !== base
+              ) {
                 setShootBlock(response["NextRandomBlock"]!);
                 try {
-                  const res = await pengine.query("randomBlock(NextRandomBlock)");
-                  if (res?.["NextRandomBlock"]) setNextRandomBlock(res["NextRandomBlock"]);
+                  const res = await pengine.query(
+                    "randomBlock(NextRandomBlock)"
+                  );
+                  if (res?.["NextRandomBlock"])
+                    setNextRandomBlock(res["NextRandomBlock"]);
                 } catch (err) {
                   console.error("Error querying nextRandomBlock", err);
                 }
-              } else if (nextRandomBlock !== base && response["NextRandomBlock"] === base) {
+              } else if (
+                nextRandomBlock !== base &&
+                response["NextRandomBlock"] === base
+              ) {
                 try {
-                  const res = await pengine.query("randomBlock(NextRandomBlock)");
-                  if (res?.["NextRandomBlock"]) setNextRandomBlock(res["NextRandomBlock"]);
+                  const res = await pengine.query(
+                    "randomBlock(NextRandomBlock)"
+                  );
+                  if (res?.["NextRandomBlock"])
+                    setNextRandomBlock(res["NextRandomBlock"]);
                 } catch (err) {
                   console.error("Error querying nextRandomBlock", err);
                 }
@@ -211,7 +252,16 @@ const Game = () => {
         setWaiting(false);
       }
     },
-    [grid, numOfColumns, shootBlock, nextRandomBlock, waiting, pengine, animateEffect, base]
+    [
+      grid,
+      numOfColumns,
+      shootBlock,
+      nextRandomBlock,
+      waiting,
+      pengine,
+      animateEffect,
+      base,
+    ]
   );
 
   useEffect(() => {
@@ -224,7 +274,12 @@ const Game = () => {
     }
   }, [pengine, initGame]);
 
-  if (grid === null || numOfColumns === null || shootBlock === null || nextRandomBlock === null)
+  if (
+    grid === null ||
+    numOfColumns === null ||
+    shootBlock === null ||
+    nextRandomBlock === null
+  )
     return null;
 
   return (

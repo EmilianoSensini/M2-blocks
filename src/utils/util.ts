@@ -24,9 +24,7 @@ const colors: string[] = [
  */
 export const numberToColor = (num: number, base: number): string => {
   if (num <= 0 || base <= 1) return "#ffffff"; // fallback
-  console.log("B=" + base);
-  const exponent = Math.floor(Math.log(num) / Math.log(base));
-  console.log(exponent);
+  const exponent = Math.round(Math.log(num) / Math.log(base));
   const index = exponent % colors.length;
   return colors[index];
 };

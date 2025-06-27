@@ -58,7 +58,7 @@ initGame(Grid, NumColumns) :-
 
 
 % ==============================================================================
-% SECCIÓN: GENERADOR DE NÚMEROS RANDOM
+% SECTION: GENERADOR DE NÚMEROS RANDOM
 % ==============================================================================
 
 
@@ -163,7 +163,7 @@ determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
   MaxRange is Base ** (Exponent - 4).
 
 % ==============================================================================
-% SECCIÓN: DISPARO 
+% SECTION: DISPARO 
 % ==============================================================================
 
 
@@ -318,7 +318,7 @@ updateActualMaxMerge(MaxMerge) :-
 
 
 % ==============================================================================
-% SECCIÓN: MERGE EFFECTS
+% SECTION: MERGE EFFECTS
 % ==============================================================================
 
 
@@ -1055,7 +1055,7 @@ updateColumnsToApplyGravityInNextRender(NewColumnsToApplyGravityInNextRender) :-
 
 
 % ==============================================================================
-% SECCIÓN: SMALLEST BLOCK CLEANING
+% SECTION: SMALLEST BLOCK CLEANING
 % ==============================================================================
 
 
@@ -1225,7 +1225,7 @@ addCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity):-
 
 
 % ==============================================================================
-% SECCIÓN: HINT SHOOT
+% SECTION: HINT SHOOT
 % ==============================================================================
 
 
@@ -1324,7 +1324,7 @@ restoreDynamicPredicates(PredicadosExistentes, Context) :-
 
 
 % ==============================================================================
-% SECCIÓN: DETECT FULL GRID
+% SECTION: DETECT FULL GRID
 % ==============================================================================
 
 
