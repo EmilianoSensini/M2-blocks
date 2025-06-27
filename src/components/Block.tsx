@@ -1,31 +1,44 @@
-import { useEffect, useRef, useState } from "react";
-import { useBase } from "../contexts/BaseContext"; // Ajusta ruta según dónde esté tu contexto
-import { numberToColor, campNumber } from "../utils/util";
+import { 
+  useEffect, 
+  useRef, 
+  useState, 
+  CSSProperties 
+} from "react";
+import { 
+  useBase 
+} from "../contexts/BaseContext";
+import { 
+  numberToColor, 
+  formatCompactNumber 
+} from "../utils/utils";
 
 export type Position = [number, number];
 
 interface BlockProps {
   value: number;
   position: Position;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
   className?: string;
 }
 
+const MIN_FONT_SIZE = 8;
+const MAX_FONT_SIZE = 24;
+const HORIZONTAL_PADDING = 8; // px (4px per side)
+const VERTICAL_PADDING = 4;   // px (2px per side)
+
 /**
- * Componente Block que representa cada bloque del juego.
- * Se adapta para trabajar con diferentes bases para potencias.
- * Ajusta tamaño de fuente dinámicamente para que el número quepa en el bloque.
- * Usa el contexto para obtener la base del juego.
+ * Game block component.
+ * Dynamically adjusts font size to fit content.
+ * Color and format are determined based on current base.
  */
 const Block = ({ value, position, style, className = "" }: BlockProps) => {
   const { base } = useBase();
-
   const [row, column] = position;
-  const formattedValue = campNumber(value);
+  const formattedValue = formatCompactNumber(value);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
-  const [fontSize, setFontSize] = useState<number>(24); // tamaño inicial de fuente (text-2xl ~ 24px)
+  const [fontSize, setFontSize] = useState<number>(MAX_FONT_SIZE);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -33,30 +46,24 @@ const Block = ({ value, position, style, className = "" }: BlockProps) => {
 
     if (!container || !text) return;
 
-    const containerWidth = container.clientWidth;
-    const containerHeight = container.clientHeight;
+    const availableWidth = container.clientWidth - HORIZONTAL_PADDING;
+    const availableHeight = container.clientHeight - VERTICAL_PADDING;
 
-    // Padding virtual para que el texto tenga "respiro"
-    const paddingHorizontal = 8; // px total (4px por lado aprox)
-    const paddingVertical = 4;
+    let currentSize = MAX_FONT_SIZE;
+    text.style.fontSize = `${currentSize}px`;
 
-    const availableWidth = containerWidth - paddingHorizontal;
-    const availableHeight = containerHeight - paddingVertical;
-
-    let size = 24; // Empieza con tamaño grande (text-2xl)
-    text.style.fontSize = `${size}px`;
-
-    // Reduce tamaño si el texto no entra con margen de seguridad
     while (
       (text.scrollWidth > availableWidth || text.scrollHeight > availableHeight) &&
-      size > 8
+      currentSize > MIN_FONT_SIZE
     ) {
-      size--;
-      text.style.fontSize = `${size}px`;
+      currentSize--;
+      text.style.fontSize = `${currentSize}px`;
     }
 
-    setFontSize(size);
+    setFontSize(currentSize);
   }, [formattedValue]);
+
+  const shouldRenderText = value !== 0;
 
   return (
     <div
@@ -69,9 +76,7 @@ const Block = ({ value, position, style, className = "" }: BlockProps) => {
         ...style,
       }}
     >
-      {value === 0 ? (
-        ""
-      ) : (
+      {shouldRenderText && (
         <span
           ref={textRef}
           style={{

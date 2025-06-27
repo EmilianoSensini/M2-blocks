@@ -1,14 +1,26 @@
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import { 
+  createContext, 
+  useContext, 
+  useState, 
+  ReactNode 
+} from "react";
+import { 
+  DEFAULT_BASE 
+} from "../types/game";
 
 interface BaseContextType {
   base: number;
-  setBase: (b: number) => void;
+  setBase: (base: number) => void;
 }
 
 const BaseContext = createContext<BaseContextType | undefined>(undefined);
 
-export const BaseProvider = ({ children }: { children: ReactNode }) => {
-  const [base, setBase] = useState(2); // valor inicial base 2 por defecto
+interface BaseProviderProps {
+  children: ReactNode;
+}
+
+export const BaseProvider = ({ children }: BaseProviderProps) => {
+  const [base, setBase] = useState<number>(DEFAULT_BASE);
 
   return (
     <BaseContext.Provider value={{ base, setBase }}>
@@ -20,7 +32,7 @@ export const BaseProvider = ({ children }: { children: ReactNode }) => {
 export const useBase = (): BaseContextType => {
   const context = useContext(BaseContext);
   if (!context) {
-    throw new Error("useBase debe usarse dentro de un BaseProvider");
+    throw new Error("useBase must be used within a BaseProvider");
   }
   return context;
 };

@@ -13,3 +13,11 @@ export interface NewBlockTerm extends PrologTerm {
   functor: "newBlock";
   args: [number];
 }
+
+export const DEFAULT_BASE = 2;
+
+export enum ScreenState {
+  HOME = "HOME",
+  CUSTOM_BASE = "CUSTOM_BASE",
+  GAME = "GAME",
+}

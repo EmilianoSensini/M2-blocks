@@ -1,3 +1,5 @@
+import { Grid } from "../types/game";
+
 /**
  * Devuelve un color para un número, dependiendo de su exponente en la base proporcionada.
  * Usa una lista cíclica de colores.
@@ -44,7 +46,7 @@ export const numberToColor = (num: number, base: number): string => {
  * @param value Número a formatear.
  * @returns String formateado.
  */
-export const campNumber = (value: number): string => {
+export const formatCompactNumber = (value: number): string => {
   if (value < 10_000) {
     return value.toString();
   } else if (value < 1_000_000) {
@@ -89,3 +91,56 @@ export const formatScore = (value: number): string => {
 export const delay = (milliseconds: number): Promise<void> => {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
 };
+
+
+export function isValidBase(value: number): boolean {
+  return value >= 2 && value <= 10;
+}
+
+export function calculateAnimatedIndices(
+  currentGrid: Grid,
+  previousGrid: Grid | null,
+  numOfColumns: number,
+  movedUpColumns: number[],
+  shotPosition: number
+): Set<number> {
+  const numOfRows = currentGrid.length / numOfColumns;
+  const indices = new Set<number>();
+
+  if (!previousGrid) return indices;
+
+  const shotCol = shotPosition % numOfColumns;
+  const filteredCols = movedUpColumns.filter((col) => col !== shotCol);
+
+  for (const col of filteredCols) {
+    for (let row = 0; row < numOfRows; row++) {
+      const index = row * numOfColumns + col;
+      if (currentGrid[index] !== "-" && previousGrid[index] === "-") {
+        for (let r = row; r < numOfRows; r++) {
+          const idx = r * numOfColumns + col;
+          if (currentGrid[idx] !== "-") {
+            indices.add(idx);
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  return indices;
+}
+
+export function getAnimationClass(
+  isShotBlock: boolean,
+  isAnimated: boolean,
+  isMerged: boolean
+): string {
+  const classes = [];
+
+  if (isShotBlock) classes.push("animate-shot-up");
+  else if (isAnimated) classes.push("animate-slide-up");
+
+  if (isMerged) classes.push("animate-pop");
+
+  return classes.join(" ");
+}
