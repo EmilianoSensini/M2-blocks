@@ -47,13 +47,31 @@ initGame(Grid, NumColumns) :-
   retractall(gridNumColumns(_)),
   retractall(gridLength(_)),
   asserta(gameBaseNumber(2)),
-  asserta(maxGridNumber(0)),
   asserta(currentGrid(Grid)),
+  findMaxNumberInGrid(Grid, MaxNumber),
+  asserta(maxGridNumber(MaxNumber)),
   asserta(currentLastUpdatedPositions([])),
   asserta(currentColumnsToApplyGravity([])),
   asserta(gridNumColumns(NumColumns)),
   length(Grid, Length),
   asserta(gridLength(Length)).
+
+%---------------------------------------------------------------------------------
+% findMaxNumberInGrid(+Grid: list, -MaxNumber: number)
+%
+% Extracts all numbers from Grid and returns the maximum in MaxNumber.
+% If no numbers are present, MaxNumber is 0.
+%---------------------------------------------------------------------------------
+
+
+findMaxNumberInGrid(Grid, MaxNumber) :-
+    findall(Num, (member(Num, Grid), number(Num)), OnlyGridNumbers),
+    OnlyGridNumbers \== [],
+    !,
+    max_member(MaxNumber, OnlyGridNumbers).
+
+findMaxNumberInGrid(_, 0).
+
 %---------------------------------------------------------------------------------
 
 
@@ -171,7 +189,7 @@ determineRangeLimitsByExponent(Exponent, MinRange, MaxRange) :-
 
 
 % ------------------------------------------------------------------------------
-% shoot(+Grid: list(number), +NumColumns: integer, +Column: integer, +Block: number, -Effects: list)
+% shoot(+Grid: list, +NumColumns: integer, +Column: integer, +Block: number, -Effects: list)
 %
 % Simulates inserting a block into a specified column of the grid, handling insertion
 % and subsequent merges or gravity effects. Returns a list of effects describing the
@@ -198,7 +216,7 @@ resetComboAndActualMaxMerge() :-
   asserta(actualMaxMerge(0)).
 
 % ------------------------------------------------------------------------------  
-% insertBlockIntoColumn(+CurrentColumnPosition: integer, +Block: number, -InsertPosition: integer, -UpdatedGrid: list(number))
+% insertBlockIntoColumn(+CurrentColumnPosition: integer, +Block: number, -InsertPosition: integer, -UpdatedGrid: list)
 %
 % Recursive helper predicate. Scans the column (determined by CurrentColumnPosition) from top to bottom:
 % - Inserts if it finds '-'.
@@ -244,7 +262,7 @@ insertBlockIntoColumn(CurrentColumnPosition, Block, InsertedBlock-InsertPosition
   insertBlockIntoColumn(NewColumnPosition, Block, InsertedBlock-InsertPosition, EffectAfterInsert).
 
 % ------------------------------------------------------------------------------  
-% insertBlockAtPositionInCurrentGrid(+Grid: list(number), +CurrentColumnPosition: integer, +Block: number, -UpdatedGrid: list(number))
+% insertBlockAtPositionInCurrentGrid(+Grid: list, +CurrentColumnPosition: integer, +Block: number, -UpdatedGrid: list)
 %
 % Replaces the element at the specified CurrentColumnPosition in the grid with the new block value,
 % returning the updated grid.
@@ -284,7 +302,7 @@ incrementComboAndUpdateActualMaxMerge(Block, NewCombo, NewActualMaxMerge):-
   actualMaxMerge(NewActualMaxMerge).
 
 % ------------------------------------------------------------------------------
-% updateCurrentGrid(+UpdatedGrid: list(number))
+% updateCurrentGrid(+UpdatedGrid: list)
 %
 % Dynamically updates current game grid. 
 % ------------------------------------------------------------------------------
@@ -377,7 +395,7 @@ applyGravityAfterMerge(MergePosition, PositionsToMerge, GravityEffects) :-
   applyGravity(GravityEffects).
 
 % ------------------------------------------------------------------------------
-% getMergePosition(+Grid: list(number), +NumColumns: integer, +InsertPosition: integer, +Block: number, +LastUpdatedPositions: list(number), -MergePosition-PositionsToMerge: pair)
+% getMergePosition(+Grid: list, +NumColumns: integer, +InsertPosition: integer, +Block: number, +LastUpdatedPositions: list(number), -MergePosition-PositionsToMerge: pair)
 %
 % Identifies the position to merge blocks and the list of adjacent positions with the
 % same block value, prioritizing merges based on adjacency count and position.
@@ -400,7 +418,7 @@ calculateMergePoints(AdjacentPositions, Block, Points) :-
   Points is Block * (Base ** Exponent).
 
 % ------------------------------------------------------------------------------
-% clearPositions(+Grid: list(number), +Positions: list(number), -ClearedGrid: list(number))
+% clearPositions(+Grid: list, +Positions: list(number), -ClearedGrid: list)
 %
 % Clears the specified positions in the grid by setting them to '-', resulting in an
 % updated grid.
@@ -447,7 +465,7 @@ initListsCurrentRender(CurrentLastUpdatedPositions, CurrentColumnsToApplyGravity
   asserta(currentColumnsToApplyGravity(CurrentColumnsToApplyGravity)).
 
 % ------------------------------------------------------------------------------
-% applyGravity(+Grid: list(number), +NumColumns: integer, +ColumnsToApplyGravity: list(number), +LastUpdatedPositions: list(number), +AccumulatedEffects: list, -FinalEffects: list)
+% applyGravity(+Grid: list, +NumColumns: integer, +ColumnsToApplyGravity: list(number), +LastUpdatedPositions: list(number), +AccumulatedEffects: list, -FinalEffects: list)
 %
 % Applies gravity to the specified columns by moving blocks upward, updates the grid,
 % and checks for new collisions, accumulating effects for each operation.
@@ -464,7 +482,7 @@ applyGravity(Effects):-
 applyGravity([]).
 
 % ------------------------------------------------------------------------------
-% checkAdjacents(+Grid: list(number), +NumColumns: integer, +Position: integer, +Block: number, -AdjacentPositions: list(number))
+% checkAdjacents(+Grid: list, +NumColumns: integer, +Position: integer, +Block: number, -AdjacentPositions: list(number))
 %
 % Finds all adjacent positions (up, left, right, down) containing the same block value
 % as the specified block at the given position.
@@ -781,7 +799,7 @@ selectFirstPositionInBestOptions(BestOptions, MergePosition-PositionsToMerge) :-
   member(_Amount-PositionsToMerge-MergePosition, BestOptions).
 
 % ------------------------------------------------------------------------------
-% moveColumnsUp(+Grid: list(number), +NumColumns: integer, +ColumnsToMoveUp: list(number), -FinalGrid: list(number))
+% moveColumnsUp(+Grid: list, +NumColumns: integer, +ColumnsToMoveUp: list(number), -FinalGrid: list)
 %
 % Moves all blocks in the specified columns upward to fill empty spaces, processing
 % each column individually and updating the grid.
@@ -825,7 +843,7 @@ getUpperPosition([_Position | Rest], Adjacents, UpperPos) :-
   getUpperPosition(Rest, Adjacents, UpperPos).
 
 % ------------------------------------------------------------------------------
-% moveColumnUpToTheTop(+Grid: list(number), +NumColumns: integer, +Column: integer, -FinalGrid: list(number))
+% moveColumnUpToTheTop(+Grid: list, +NumColumns: integer, +Column: integer, -FinalGrid: list)
 %
 % Moves all blocks in a single column upward, filling empty spaces at the bottom with
 % '-', resulting in an updated grid.
@@ -836,7 +854,7 @@ moveColumnUpToTheTop(Column) :-
   insertBlocks(Column, Blocks).
 
 % ------------------------------------------------------------------------------
-% checkColumnBlocksCollisions(+OriginalGrid: list(number), +AccumulatedGrid: list(number), +NumColumns: integer, +Position: integer, +CurrentColumnsToApplyGravity: list(number), +AccumulatedColumnsToApplyGravity: list(number), -NewColumnsToApplyGravity: list(number), -FinalGrid: list(number), +LastUpdatedPositions: list(number), +AccumulatedUpdatedPositions: list(number), -NewUpdatedPositions: list(number))
+% checkColumnBlocksCollisions(+OriginalGrid: list, +AccumulatedGrid: list, +NumColumns: integer, +Position: integer, +CurrentColumnsToApplyGravity: list(number), +AccumulatedColumnsToApplyGravity: list(number), -NewColumnsToApplyGravity: list(number), -FinalGrid: list, +LastUpdatedPositions: list(number), +AccumulatedUpdatedPositions: list(number), -NewUpdatedPositions: list(number))
 %
 % Checks for collisions in a single column, processing merges for blocks with the
 % same value, updating the grid, and accumulating new columns and positions affected.
@@ -931,7 +949,7 @@ insertBlocks(InsertPosition, [Block | RestOfBlocks]) :-
 % the grid and state lists accordingly. Returns the maximum merge value and points
 % ------------------------------------------------------------------------------
 
-processBlockAtPosition(Position, Block, MaxMerge-Points, AccumulatedMergedPositions, FinalMergedPositions) :-
+  processBlockAtPosition(Position, Block, MaxMerge-Points, AccumulatedMergedPositions, FinalMergedPositions) :-
   lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
   getMergePosition(LastUpdatedPositionsInNextRender, Position, Block, MergePosition-PositionsToMerge),
   PositionsToMerge \== [], !,
@@ -1079,9 +1097,12 @@ updateColumnsToApplyGravityInNextRender(NewColumnsToApplyGravityInNextRender) :-
 
 removeSmallestBlockIfNeeded(Effects, FinalEffects) :-
   actualMaxMerge(ActualMaxMerge),
+  maxGridNumber(MaxGridNumber),
+  ActualMaxMerge =:= MaxGridNumber, !,
   removeSmallestAcordingToMaxMerge(ActualMaxMerge, EffectsAfterRemoveSmallest),
   appendIfNotEmpty(Effects, EffectsAfterRemoveSmallest, FinalEffects).
 
+removeSmallestBlockIfNeeded(Effects, Effects).
 % ------------------------------------------------------------------------------
 % removeSmallestAcordingToMaxMerge(+MaxBlock: number, -Effects: list)
 %
@@ -1158,7 +1179,7 @@ removeNumberFromGridAndApplyGravity(Number, FinalEffects) :-
 
 findPositionsToClear(Number, PositionsToClear) :-
   currentGrid(Grid),
-  gridLength(Length),
+  gridLength(Length), 
   findall(Position, 
     (
       nth0(Position, Grid, Value), 
@@ -1183,7 +1204,8 @@ processGridClearingAndGravity(PositionsToClear, FinalEffects) :-
   getColumnsToApplyGravity(PositionsToClear, UniqueColumnsToApplyGravity),
   createClearGridEffect(ClearGridEffect),
   applyGravityToColumns(UniqueColumnsToApplyGravity, GravityEffects),
-  FinalEffects = [ClearGridEffect | GravityEffects].
+  Effects = [ClearGridEffect | GravityEffects],
+  removeSmallestBlockIfNeeded(Effects, FinalEffects).
 
 %-------------------------------------------------------------------------------
 % createClearGridEffect(-ClearGridEffect: effect)
