@@ -31,3 +31,14 @@ export enum ScreenState {
   CUSTOM_BASE = "CUSTOM_BASE",
   GAME = "GAME",
 }
+
+export interface EliminatedPopup {
+  VALUE: number;
+  MAX: number;
+}
+
+export enum GameStatus {
+  WAITING = "WAITING",
+  READY = "READY",
+  GAME_OVER = "GAME_OVER",
+}

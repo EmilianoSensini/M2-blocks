@@ -16,12 +16,6 @@ const colors: string[] = [
   "#e00055", // base^10
 ];
 
-/**
- * Assigns a color to a number based on its exponent relative to a given base.
- * @param num A positive number.
- * @param base The base of the game (e.g., 2).
- * @returns A color string.
- */
 export const numberToColor = (num: number, base: number): string => {
   if (num <= 0 || base <= 1) return "#ffffff"; // fallback
   const exponent = Math.round(Math.log(num) / Math.log(base));

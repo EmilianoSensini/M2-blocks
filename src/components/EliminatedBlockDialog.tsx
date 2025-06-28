@@ -30,7 +30,7 @@ const modalVariants: Variants = {
   },
 };
 
-const EliminatedNotice = ({
+const EliminatedBlockDialog = ({
   visible,
   value,
   max,
@@ -79,4 +79,4 @@ const EliminatedNotice = ({
   );
 };
 
-export default EliminatedNotice;
+export default EliminatedBlockDialog;

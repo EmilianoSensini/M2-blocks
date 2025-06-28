@@ -9,14 +9,6 @@ export interface QueryCallbackData {
 }
 
 export interface QueryCallbacks {
-
-  /**
- * This interface represents a collection of `QueryCallbackData` objects, 
- * where each object is indexed by a dynamically assigned number (`key: number`).
- * The `[]` syntax allows for the creation of key-value pairs dynamically, meaning 
- * that the keys are not predefined and can be added as needed during runtime.
- */
-
   [key: number]: QueryCallbackData;
 }
 
