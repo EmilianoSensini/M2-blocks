@@ -6,6 +6,8 @@ interface PauseModalProps {
   onRestart: () => void;
   isMuted: boolean;
   toggleMute: () => void;
+  volume: number;
+  setVolume: (v: number) => void;
 }
 
 const backdropVariants: Variants = {
@@ -27,13 +29,15 @@ const modalVariants: Variants = {
   },
 };
 
-const PauseModal = ({
+export default function PauseModal({
   visible,
   onClose,
   onRestart,
   isMuted,
   toggleMute,
-}: PauseModalProps) => {
+  volume,
+  setVolume,
+}: PauseModalProps) {
   return (
     <AnimatePresence>
       {visible && (
@@ -51,45 +55,46 @@ const PauseModal = ({
             animate="visible"
             exit="exit"
           >
-            <h2 className="text-3xl font-bold mb-6">Game Paused</h2>
+            <h2 className="text-2xl font-bold mb-6">Pause Menu</h2>
 
             <div className="flex flex-col space-y-4">
               <button
                 onClick={onClose}
-                className="bg-[#7dff09] hover:bg-[#6ee800] text-black px-6 py-3 rounded-full font-semibold text-lg transition"
+                className="bg-[#7dff09] hover:bg-[#6ee800] text-black transition px-6 py-2 rounded-full font-semibold text-lg"
               >
                 Continue Game
               </button>
 
               <button
                 onClick={onRestart}
-                className="bg-red-600 hover:bg-red-700 px-6 py-3 rounded-full font-semibold text-lg transition"
+                className="bg-[#ff1a1a] hover:bg-[#ff0000] transition px-6 py-2 rounded-full font-semibold text-lg"
               >
                 Restart Game
               </button>
 
               <button
                 onClick={toggleMute}
-                className="flex items-center justify-center space-x-2 bg-gray-700 hover:bg-gray-600 px-6 py-3 rounded-full font-semibold text-lg transition"
+                className="bg-gray-700 hover:bg-gray-600 transition px-6 py-2 rounded-full font-semibold text-lg"
               >
-                {isMuted ? (
-                  <>
-                    <span>🔈</span>
-                    <span>Unmute Music</span>
-                  </>
-                ) : (
-                  <>
-                    <span>🔇</span>
-                    <span>Mute Music</span>
-                  </>
-                )}
+                {isMuted ? "Unmute Music" : "Mute Music"}
               </button>
+
+              <div className="mt-2">
+                <label className="block mb-1 text-sm">Volume</label>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={volume}
+                  onChange={(e) => setVolume(parseFloat(e.target.value))}
+                  className="w-full accent-white"
+                />
+              </div>
             </div>
           </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
   );
-};
-
-export default PauseModal;
+}
