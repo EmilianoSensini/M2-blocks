@@ -1,6 +1,13 @@
-import { delay } from "../utils";
-import { EffectTerm, EliminatedPopup } from "../types/game";
-import { GameState } from "../hooks/useGameState";
+import { 
+  delay 
+} from "../utils";
+import {
+  EffectTerm, 
+  EliminatedPopup 
+} from "../types/game";
+import { 
+  GameState 
+} from "../hooks/useGameState";
 
 export class AnimationService {
   constructor(

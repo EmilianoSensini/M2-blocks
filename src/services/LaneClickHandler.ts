@@ -1,8 +1,17 @@
 import PengineClient from "./PengineClient";
-import { AnimationService } from "./AnimationService";
-import { GameState } from "../hooks/useGameState";
-import { QueryBindings } from "../types/query";
-import { EffectTerm, EliminatedPopup } from "../types/game";
+import { 
+  AnimationService 
+} from "./AnimationService";
+import { 
+  GameState 
+} from "../hooks/useGameState";
+import { 
+  QueryBindings 
+} from "../types/query";
+import { 
+  EffectTerm, 
+  EliminatedPopup 
+} from "../types/game";
 
 export class LaneClickHandler {
   constructor(
@@ -39,6 +48,9 @@ export class LaneClickHandler {
 
         const eliminated: EliminatedPopup | null = await this.animationService.animateEffect(shotQueryResult.Effects);
 
+        console.log(nextRandomBlock);
+        console.log(shotQueryResult.NextRandomBlock);
+
         if (eliminated !== null) {
           const removed = eliminated.VALUE;
 
@@ -65,23 +77,7 @@ export class LaneClickHandler {
               } catch (err) {
                 console.error("Error querying next random block:", err);
               }
-            } else if (
-              nextRandomBlock > removed &&
-              shotQueryResult.NextRandomBlock <= removed
-            ) {
-              try {
-                const nextBlockQueryResult = await this.pengineClient.query("randomBlock(NextRandomBlock)");
-                if (this.isValidNextBlockQueryResult(nextBlockQueryResult)) {
-                  this.dispatch({
-                    type: "SET_BLOCKS",
-                    shootBlock: nextRandomBlock,
-                    nextRandomBlock: nextBlockQueryResult.NextRandomBlock,
-                  });
-                }
-              } catch (err) {
-                console.error("Error querying next random block:", err);
-              }
-            }
+            } 
           }
         }
 
