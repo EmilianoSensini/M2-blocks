@@ -1261,13 +1261,13 @@ addCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity):-
 % Calculates, for each column, the potential Combo and MaxMerge values if the given Block 
 % were shot there during the current move. Returns a list of Combo-MaxMerge pairs, one per column.
 % ------------------------------------------------------------------------------
-
-hintShoot(_,[0-0, 1-1, 2-2, 3-3, 4-4]).
-
 /*
+hintShoot(_,[0-0, 1-1, 2-2, 3-3, 4-4]).
+*/
+
 hintShoot(Block, ComboAndMaxMergeInColumns):-
   hintShootAux(0, Block, ComboAndMaxMergeInColumns).
-*/
+
 % ------------------------------------------------------------------------------
 % hintShootAux(+ActualColumn: number, +Block: any, -Results: list)
 %
@@ -1298,12 +1298,16 @@ hintShootInColumn(Column, Block, Combo-MaxMerge) :-
   ExistingPredicates = [maxGridNumber, currentGrid, gridLength, gridNumColumns, 
              currentLastUpdatedPositions, currentColumnsToApplyGravity,
              lastUpdatedPositionsInNextRender, columnsToApplyGravityInNextRender,
-             tempGrid, currentCombo, actualMaxMerge],
+             tempGrid, currentCombo, actualMaxMerge, gameBaseNumber],       
   storeExistingDynamicPredicates(ExistingPredicates, Context),
-  shoot(Column, Block, Effects),
-  getComboAndMaxMerge(Effects, Combo, MaxMerge),
-  restoreDynamicPredicates(ExistingPredicates, Context).
-
+  ( shoot(Column, Block, Effects) ->
+    getComboAndMaxMerge(Effects, Combo, MaxMerge),
+    restoreDynamicPredicates(Context)
+    ;  
+    Combo is 0,
+    MaxMerge is 0,
+    restoreDynamicPredicates(Context)
+  ).
 % ------------------------------------------------------------------------------
 % storeExistingDynamicPredicates(+PredicateNames: list, -Context: list)
 %
@@ -1312,11 +1316,7 @@ hintShootInColumn(Column, Block, Combo-MaxMerge) :-
 % ------------------------------------------------------------------------------
 
 storeExistingDynamicPredicates([PredicateName|Rest], Context) :-
-  %Goal constructs PredicateName/1 dynamically, in this case it will be PredicateName(Value).
-  %Example: if PredicateName is maxGridNumber, then Goal will be maxGridNumber(Value).
-  Goal =.. [PredicateName, Value],
-  %Try to call the goal, if it succeeds, means the predicate exists, so is stored in Context.
-  Goal, !, 
+  callDynamicPredicate(PredicateName, Value), !,
   storeExistingDynamicPredicates(Rest, RestContext),
   Context = [PredicateName-Value|RestContext].
 
@@ -1346,22 +1346,146 @@ getComboAndMaxMerge([], 0, 0).
 % - Then, reconstructs and asserts each predicate with its corresponding stored value from Context.
 % ------------------------------------------------------------------------------
 
-restoreDynamicPredicates(ExistingPredicates, Context) :-
-  forall(member(PredicateName, ExistingPredicates),
-    ( %Retract all the predicates, even if they don´t beleng to the context.
-      OldValue =.. [PredicateName, _],
-      retractall(OldValue)
-    )
-  ),
-  forall(member(PredicateName-Value, Context), 
-    (% Restore the dynamic predicates with the value stored in Context.      
-        %Construct the goal dynamically, in this case it will be PredicateName(Value).
-        Goal =.. [PredicateName, Value],
-        %Assert the goal to restore the dynamic predicate.
-        asserta(Goal)
-    )
-  ).
+restoreDynamicPredicates(Context) :-
+  retractallDynamicPredicates(),
+  forall(member(PredicateName-Value, Context), assertaDynamicPredicate(PredicateName, Value)).
+  
+  
 
+% ------------------------------------------------------------------------------
+% callDynamicPredicate(+PredicateName: atom, -Value: term)
+%
+% Calls a dynamic predicate by name and retrieves its value.
+% Maps predicate names to their corresponding dynamic predicates to avoid
+% sandbox restrictions that prevent dynamic predicate construction.
+% Fails if the predicate has no defined facts.
+% ------------------------------------------------------------------------------
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = maxGridNumber, !,
+  maxGridNumber(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = currentGrid, !,
+  currentGrid(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = gridLength, !,
+  gridLength(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = gridNumColumns, !,
+  gridNumColumns(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = currentLastUpdatedPositions, !,
+  currentLastUpdatedPositions(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = currentColumnsToApplyGravity, !,
+  currentColumnsToApplyGravity(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = lastUpdatedPositionsInNextRender, !,
+  lastUpdatedPositionsInNextRender(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = columnsToApplyGravityInNextRender, !,
+  columnsToApplyGravityInNextRender(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = tempGrid, !,
+  tempGrid(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = currentCombo, !,
+  currentCombo(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = actualMaxMerge, !,
+  actualMaxMerge(Value).
+
+callDynamicPredicate(PredicateName, Value) :-
+  PredicateName = gameBaseNumber, !,
+  gameBaseNumber(Value).
+
+% ------------------------------------------------------------------------------
+% retractallDynamicPredicates
+%
+% Removes all facts from all dynamic predicates used in the system.
+% Clears the current state by retracting all clauses for each dynamic predicate.
+% ------------------------------------------------------------------------------
+
+retractallDynamicPredicates() :-
+  retractall(maxGridNumber(_)),
+  retractall(currentGrid(_)),
+  retractall(gridLength(_)),
+  retractall(gridNumColumns(_)),
+  retractall(currentLastUpdatedPositions(_)),
+  retractall(currentColumnsToApplyGravity(_)),
+  retractall(lastUpdatedPositionsInNextRender(_)),
+  retractall(columnsToApplyGravityInNextRender(_)),
+  retractall(tempGrid(_)),
+  retractall(currentCombo(_)),
+  retractall(actualMaxMerge(_)),
+  retractall(gameBaseNumber(_)).
+
+% ------------------------------------------------------------------------------
+% assertaDynamicPredicate(+PredicateName: atom, +Value: term)
+%
+% Asserts a dynamic predicate with the given value.
+% Maps predicate names to their corresponding assert operations to avoid
+% sandbox restrictions that prevent dynamic predicate construction.
+% Uses asserta/1 to add facts at the beginning of the clause database.
+% ------------------------------------------------------------------------------
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = maxGridNumber, !,
+  asserta(maxGridNumber(Value)).
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = currentGrid, !,
+  asserta(currentGrid(Value)).
+ 
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = gridLength, !,
+  asserta(gridLength(Value)).
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = gridNumColumns, !,
+  asserta(gridNumColumns(Value)).
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = currentLastUpdatedPositions, !,
+  asserta(currentLastUpdatedPositions(Value)).
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = currentColumnsToApplyGravity, !,
+  asserta(currentColumnsToApplyGravity(Value)).
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = lastUpdatedPositionsInNextRender, !,
+  asserta(lastUpdatedPositionsInNextRender(Value)).
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = columnsToApplyGravityInNextRender, !,
+  asserta(columnsToApplyGravityInNextRender(Value)).
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = tempGrid, !,
+  asserta(tempGrid(Value)).
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = currentCombo, !,
+  asserta(currentCombo(Value)).
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = actualMaxMerge, !,
+  asserta(actualMaxMerge(Value)).
+
+assertaDynamicPredicate(PredicateName, Value) :-
+  PredicateName = gameBaseNumber, !,
+  asserta(gameBaseNumber(Value)).
 % ------------------------------------------------------------------------------
 
 
