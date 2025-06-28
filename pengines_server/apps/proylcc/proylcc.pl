@@ -1262,9 +1262,12 @@ addCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity):-
 % were shot there during the current move. Returns a list of Combo-MaxMerge pairs, one per column.
 % ------------------------------------------------------------------------------
 
+hintShoot(_,[0-0, 1-1, 2-2, 3-3, 4-4]).
+
+/*
 hintShoot(Block, ComboAndMaxMergeInColumns):-
   hintShootAux(0, Block, ComboAndMaxMergeInColumns).
-
+*/
 % ------------------------------------------------------------------------------
 % hintShootAux(+ActualColumn: number, +Block: any, -Results: list)
 %
@@ -1308,18 +1311,20 @@ hintShootInColumn(Column, Block, Combo-MaxMerge) :-
 % stores its current value in Context as a PredicateName-Value pair.
 % ------------------------------------------------------------------------------
 
-storeExistingDynamicPredicates([], []).
-
 storeExistingDynamicPredicates([PredicateName|Rest], Context) :-
   %Goal constructs PredicateName/1 dynamically, in this case it will be PredicateName(Value).
   %Example: if PredicateName is maxGridNumber, then Goal will be maxGridNumber(Value).
   Goal =.. [PredicateName, Value],
   %Try to call the goal, if it succeeds, means the predicate exists, so is stored in Context.
-  (   call(Goal)
-    ->  storeExistingDynamicPredicates(Rest, RestContext),
-        Context = [PredicateName-Value|RestContext]
-    ;   storeExistingDynamicPredicates(Rest, Context)
-    ).
+  Goal, !, 
+  storeExistingDynamicPredicates(Rest, RestContext),
+  Context = [PredicateName-Value|RestContext].
+
+storeExistingDynamicPredicates([_|Rest], Context) :-
+  % If it doesn't exist or fails, continue with the rest.
+    storeExistingDynamicPredicates(Rest, Context).
+
+storeExistingDynamicPredicates([], []).
 
 % ------------------------------------------------------------------------------
 % getComboAndMaxMerge(+Effects: list, -Combo: number, -MaxMerge: number)
