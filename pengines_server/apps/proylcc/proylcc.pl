@@ -1261,9 +1261,6 @@ addCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity):-
 % Calculates, for each column, the potential Combo and MaxMerge values if the given Block 
 % were shot there during the current move. Returns a list of Combo-MaxMerge pairs, one per column.
 % ------------------------------------------------------------------------------
-/*
-hintShoot(_,[0-0, 1-1, 2-2, 3-3, 4-4]).
-*/
 
 hintShoot(Block, ComboAndMaxMergeInColumns):-
   hintShootAux(0, Block, ComboAndMaxMergeInColumns).
