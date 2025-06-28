@@ -48,9 +48,6 @@ export class LaneClickHandler {
 
         const eliminated: EliminatedPopup | null = await this.animationService.animateEffect(shotQueryResult.Effects);
 
-        console.log(nextRandomBlock);
-        console.log(shotQueryResult.NextRandomBlock);
-
         if (eliminated !== null) {
           const removed = eliminated.VALUE;
 

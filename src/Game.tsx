@@ -1,8 +1,8 @@
 import { 
-  useEffect,
+  useEffect, 
   useCallback, 
-  useState,
-  useMemo
+  useState, 
+  useMemo 
 } from "react";
 import { 
   AnimatePresence 
@@ -35,7 +35,14 @@ import {
 export default function Game() {
   const { state, dispatch } = useGameState();
   const { base } = useBase();
-  const [pengineClient, setPengineClient] = useState<PengineClient | null>(null);
+  const [pengineClient, setPengineClient] = useState<PengineClient | null>(
+    null
+  );
+  const [showNextBlock, setShowNextBlock] = useState(false);
+
+  const toggleNextBlockVisibility = () => {
+    setShowNextBlock((prev) => !prev);
+  };
 
   const animationService = useMemo(
     () => new AnimationService(base, dispatch, () => state),
@@ -43,7 +50,13 @@ export default function Game() {
   );
 
   const laneClickHandler = useMemo(
-    () => new LaneClickHandler(pengineClient, animationService, () => state, dispatch),
+    () =>
+      new LaneClickHandler(
+        pengineClient,
+        animationService,
+        () => state,
+        dispatch
+      ),
     [pengineClient, animationService, dispatch, state]
   );
 
@@ -88,7 +101,10 @@ export default function Game() {
   return (
     <section className="flex flex-col items-center bg-black min-h-screen relative">
       <nav className="w-full flex items-center justify-center border-b border-gray-300 h-[15vh]">
-        <div className="m-2 text-white text-2xl" title={state.score.toLocaleString()}>
+        <div
+          className="m-2 text-white text-2xl"
+          title={state.score.toLocaleString()}
+        >
           {formatScore(state.score)}
         </div>
       </nav>
@@ -99,7 +115,9 @@ export default function Game() {
             grid={state.grid}
             previousGrid={state.previousGrid}
             numOfColumns={state.numOfColumns}
-            onLaneClick={laneClickHandler.handleLaneClick.bind(laneClickHandler)}
+            onLaneClick={laneClickHandler.handleLaneClick.bind(
+              laneClickHandler
+            )}
             shotPosition={state.shotPosition}
             movedUpColumns={state.movedUpColumns}
             mergedPositions={state.mergedPositions}
@@ -110,8 +128,44 @@ export default function Game() {
       <footer className="w-full relative flex justify-center items-center border-t border-gray-300 h-[15vh]">
         <div className="relative w-[70px] h-[70px] flex border-2 border-white rounded-xl">
           <Block value={state.shootBlock} position={[0, 0]} />
-          <div className="absolute top-1/2 left-full ml-4 -translate-y-1/2 w-[50px] h-[50px] flex border-2 border-white rounded-xl">
-            <Block value={state.nextRandomBlock} position={[0, 0]} />
+
+          {/* Container for the next block */}
+          <div className="absolute top-1/2 left-full ml-4 -translate-y-1/2 w-[50px] h-[50px]">
+            {/* Wrapper for the visual notch */}
+            <div className="relative w-full h-full">
+              <div
+                className="w-full h-full bg-[#6f6f6f] border-2 border-white rounded-xl relative z-0"
+                style={{
+                  clipPath:
+                    "polygon(0% 0%, 75% 0%, 100% 25%, 100% 100%, 0% 100%)",
+                }}
+              >
+                {showNextBlock ? (
+                  <Block value={state.nextRandomBlock} position={[0, 0]} />
+                ) : (
+                  <span className="text-white text-2xl font-bold flex items-center justify-center w-full h-full">
+                    ?
+                  </span>
+                )}
+              </div>
+
+              {/* Floating button with black shadow underneath */}
+              <div className="absolute -top-2 -right-2 z-20">
+                {/* Black circle underneath (visual notch) */}
+                <div className="absolute inset-0 w-8 h-8 rounded-full bg-black z-[-1] translate-x-[-3px] translate-y-[-4px]"></div>
+
+                {/* Green button with white border */}
+                <button
+                  onClick={toggleNextBlockVisibility}
+                  className="w-6 h-6 flex items-center justify-center bg-[#03c800] text-white text-sm font-bold rounded-full shadow border-2 border-white"
+                  title={
+                    showNextBlock ? "Hide next block" : "Show next block"
+                  }
+                >
+                  {showNextBlock ? "−" : "+"}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </footer>
@@ -120,7 +174,9 @@ export default function Game() {
         visible={state.eliminatedPopup !== null}
         value={state.eliminatedPopup?.VALUE ?? 0}
         max={state.eliminatedPopup?.MAX ?? 0}
-        onClose={() => dispatch({ type: "SET_ELIMINATED_POPUP", eliminatedPopup: null })}
+        onClose={() =>
+          dispatch({ type: "SET_ELIMINATED_POPUP", eliminatedPopup: null })
+        }
       />
 
       <EndGameDialog visible={state.gameOver} onRestart={handleRestart} />
