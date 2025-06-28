@@ -1,5 +1,6 @@
 
 
+
 # Informe de la Resolución del Proyecto
 *M2 Blocks - Lógica para Cs. de la Computación - 2025*
 
@@ -75,7 +76,7 @@ Una vez que el jugador tiene un bloque y selecciona una columna para lanzarlo, s
 
 4.  **Remover el mas chico de ser necesario** Esta es la etapa final del disparo. Luego de que se hayan ejecutado todos los mergeos provocados por el lanzamiento, se llama a un método auxiliar que, en base al valor del `actualMaxMerge`, elimina el o los bloques más pequeños si es necesario.
 
-> Al igual que el paso anterior, este mecanismo se detalla en una sección posterior del informe. [Ir a limpieza de los bloques más pequeños](#limpieza-de-los-bloques-más-pequeños)
+> Al igual que el paso anterior, este mecanismo se detalla en una sección posterior del informe. [Ir a limpieza de los bloques más pequeños](#limpieza-de-bloques-retirados)
 
 ### Proceso de mergeo
 
@@ -142,7 +143,7 @@ El chequeo de colisiones se realiza de manera individual por columna. Para cada 
 	4. El máximo merge de la columna se define como el mayor entre el merge del bloque actual y el del resto de bloques.
 4.  **Final de columna**: Si se encuentra un carácter `'-'` (espacio vacío), la posición es válida pero no contiene un bloque. En este caso, no hace falta mas procesamiento entonces se llama al metodo de manera recursiva con una posición fuera de la grilla, lo que provoca que en esa invocación se presente el caso 1.
 
-### Limpieza de los bloques más pequeños
+### **Limpieza de bloques retirados**
 Este procedimiento se ejecuta en la **etapa final del disparo**, cuando ya se han producido todas las colisiones y fusiones posibles, y no queda nada más por mergear. En este punto, se evalúa si corresponde **eliminar bloques pequeños** en función del valor máximo alcanzado durante el disparo. 
 Recibe los efectos acumulados hasta el momento y retorna los efectos finales luego del posible removimiento del bloque más chico.
 > [!NOTE]  
@@ -170,8 +171,43 @@ Para realizar la concatenación, se utiliza una versión personalizada de `appen
 Sin embargo, en este caso, sabemos que **la segunda lista puede estar vacía frecuentemente**, y en esos casos no es necesario hacer la concatenación completa: basta con devolver la primera lista.  
 Por eso se utiliza `appendIfNotEmpty/3`, que solo concatena si la segunda lista no está vacía, logrando una complejidad **O(1)** en los casos más comunes.
 
-
+### **Booster  _Hint jugada_**
+>  [!NOTE] 
+>  Para utilizar el **booster hint jugada**, primero se debe presionar el botón **Enable next plays visualizer**. Luego, se puede hacer clic en cualquier columna para visualizar el resultado potencial de disparar un bloque en ella. Este procedimiento se puede repetir todas las veces que se desee. Para desactivarlo, simplemente se debe presionar el botón **Disable next plays visualizer**, tras lo cual el usuario puede continuar jugando normalmente.
  
+La implementación del **booster hint jugada** es, en términos generales, sencilla: consiste en simular el disparo del bloque en cada columna, registrar el combo resultante y el valor máximo de merge alcanzado, y luego restaurar el estado del juego como si nada hubiese pasado.
+
+Pero... ¿cómo se vuelve al estado anterior al disparo?  
+Como nuestro juego utiliza una gran cantidad de **predicados dinámicos**, decidimos aprovechar esta característica para **guardar el estado del juego** antes del disparo, y luego **restaurarlo**.
+
+**Funcionamiento del método principal: `hintShoot/2`**
+Este predicado recibe un bloque y retorna una lista de pares `ComboInColumn-MaxMergeInColumn`, uno por cada columna de la grilla. El procedimiento es el siguiente:
+Para cada columna de la grilla:
+1.  **Guardar el estado actual de los predicados dinámicos**: Se llama a un predicado auxiliar con la lista de todos los nombres de predicados dinámicos que queremos preservar. Este predicado intenta consultar el valor de cada uno. Si el predicado está inicializado (es decir, tiene un valor), la consulta tiene éxito y se guarda un par `PredicateName-Value` en la lista `Context`. Si la consulta falla, el predicado no está inicializado y simplemente se ignora.
+2. **Simular el disparo en la columna correspondiente**: Se dispara el bloque y se analiza la lista de efectos generados por dicha acción. A partir del último efecto, se extraen los valores de combo y máximo merge alcanzados.  
+Si el disparo no se puede realizar (por ejemplo, si la columna está llena), se devuelve por convención el par `0-0`.
+3. **Restaurar el estado original del juego**: Utilizando la lista `Context` obtenida en el paso 1, se realiza la restauración de todos los predicados dinámicos:
+	* Primero, se hace un `retractall/1` de **todos los predicados dinámicos**. Esto es crucial porque puede haber predicados que no estaban inicializados al inicio, pero que fueron creados durante el disparo. Si no se eliminan, podrían quedar "valores basura" que afecten futuros disparos.
+	* Luego, se recorre la lista `Context`, y por cada par `PredicateName-Value` se invoca un método específico que realiza un `asserta/1`, restaurando su valor original.
+>  [!NOTE] 
+> Inicialmente, se implementó una versión más concisa de este mecanismo utilizando los predicados `=../2` (para construir llamadas dinámicamente) y `call/1`, lo que permitía reducir drásticamente la cantidad de líneas de código. Esta versión generaba automáticamente las llamadas a los predicados dinámicos, sin necesidad de definir un caso específico para cada uno.  
+Sin embargo, esta solución fue descartada debido a **restricciones del entorno sandbox**, donde el uso de llamadas dinámicas con `call/1` y términos construidos en tiempo de ejecución no está permitido por razones de seguridad.  
+Por este motivo, se optó por una versión más extensa pero segura, con cláusulas explícitas para cada predicado dinámico involucrado.
+
+### **Booster  _Bloque siguiente_**
+### **Fin de juego**
+El fin del juego ocurre cuando la grilla está completamente llena y **no es posible disparar ningún bloque**. Para verificar esta condición, se implementó el predicado `isGridFull/1`, que recibe como argumento el bloque que se desea lanzar y realiza la siguiente lógica:
+1.  **Se extrae la última fila de la grilla.**
+    
+2.  Se analiza el contenido de esa fila bajo los siguientes criterios:
+* **Si hay al menos una celda vacía** (es decir, si se encuentra el carácter `'-'`), entonces **la grilla no está llena** y el predicado **falla**.
+* **Si toda la fila está ocupada**, pero **existe al menos un número igual al bloque que se quiere lanzar**, todavía es posible hacer un disparo (por combinación), por lo tanto, la consulta también **falla**. 
+* El predicado **solo tiene éxito** si:
+	* **Toda la última fila está ocupada**, **y**
+	* **Ninguna celda contiene un valor igual al bloque a lanzar.**
+En ese caso, significa que **no hay espacio ni posibilidad de combinación**, por lo que el juego debe finalizar.
+
+### **Avisos de combo y nuevo bloque máximo logrado**
 	
 ##### Caso mergeo en posición con más adyacentes
 ##### Caso mergeo en ultima posición actualizada
