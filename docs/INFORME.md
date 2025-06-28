@@ -1,4 +1,5 @@
 
+
 # Informe de la Resolución del Proyecto
 *M2 Blocks - Lógica para Cs. de la Computación - 2025*
 
@@ -20,7 +21,7 @@ Todos estos predicados se inicializan en un método `initGame/2` dentro del arch
 > [!NOTE]  
 >  * La programacion del juego **no esta atada a base dos**, esta generalizada a cualquier base. Es posible ver esto en el modo alternativo que presentamos.
 >  
-> * El código es **adaptable a cualquier tamaño de grilla y cantidad de columnas**, siempre y cuando sean consistentes (es decir, la longitud de la grilla debe ser múltiplo de la cantidad de columnas).
+> * La lógica del juego es **ajustable a cualquier tamaño de cuadrícula y número de columnas**, siempre que sean coherentes (es decir, la longitud de la cuadrícula debe ser un múltiplo de la cantidad de columnas). Sin embargo, el front-end no está diseñado para cualquier tamaño, y en algunos casos la visualización se verá afectada.
 
 > [!WARNING]  
 > Si estás testeando casos de grillas en una base específica, es necesario que el modo corresponda con esa base.
@@ -34,6 +35,8 @@ El metodo principal es `randomBlock/1`, el cual en base al numero mas grande de 
 *  De lo contrario, se obtiene el número máximo actual (`maxGridNumber`), y en base a ese valor, se calcula un rango permitido para generar un nuevo bloque aleatorio, y se genera un número aleatorio que es una potencia de la base dentro de ese rango.
 
 Para determinar los límites superior e inferior del rango desde el cual se puede generar un número aleatorio, se procede de la siguiente manera: Conociendo la base del juego (que permanece constante a lo largo de todo el juego y se accede a través de un predicado dinámico `gameBaseNumber/1`), se extrae el exponente, y con ese exponente se puede establecer el rango de generación. Esto se lleva a cabo según la siguiente tabla.
+
+#### Tabla de reglas de generación y eliminación 
 
 | **Máximo de la Grilla**      | **Rango de generación**         | **Observación**                    |
 |------------------------------|---------------------------------|------------------------------------|
@@ -96,12 +99,81 @@ El orden de prioridades es el siguiente:
 	3. **Inserción del bloque**: Se inserta el nuevo bloque en la **posición seleccionada para el mergeo**.
 	4. **Actualización de combo y merge máximo:**: Se incerementa el combo y se acutliza el merge maximo actual y el maximo numero de la grilla si el bloque resultante del mergeo es mayor que los valores que se tenían anteriormente.
 5. **Aplicar Gravedad despues del mergeo**: Finalmente, se aplica la gravedad para reorganizar los bloques.  
-A partir de las posiciones que fueron mergeadas, se extraen las **columnas afectadas** (sin repeticiones), y se actualizan los predicados dinámicos auxiliares `currentLastUpdatedPositions/1` y  `currentColumnsToApplyGravity/1. Si bien estos predicados podrían evitarse pasando parámetros explícitos, consideramos que su uso **facilita la lectura y comprensión del código** al reducir la cantidad de argumentos en cada llamada. Luego de la actualización, se llama al predicado [applyGravity/1](#aplicación-de-gravedad).
+A partir de las posiciones que fueron mergeadas, se extraen las **columnas afectadas** (sin repeticiones), y se actualizan los predicados dinámicos auxiliares `currentLastUpdatedPositions/1` y  `currentColumnsToApplyGravity/1`. Si bien estos predicados podrían evitarse pasando parámetros explícitos, consideramos que su uso **facilita la lectura y comprensión del código** al reducir la cantidad de argumentos en cada llamada. Luego de la actualización, se llama al predicado [applyGravity/1](#aplicación-de-gravedad).
 
 ### Aplicación de gravedad
+La aplicación de gravedad es una parte esencial de la lógica del juego. Funciona como una **gravedad invertida**, en la que los bloques se mueven hacia arriba, lo que puede generar nuevos mergeos y, en consecuencia, **cadenas de colisiones**.
+> [!NOTE]  
+>  Para favorecer la eficiencia, la gravedad se aplica **solo a las columnas donde se eliminaron bloques**, en lugar de afectar a toda la grilla. Se optó por trabajar a nivel de columnas (y no de posiciones individuales), ya que si varios bloques fueran eliminados de una misma columna, el rendimiento se vería comprometido. Esta mejora de eficiencia puede no ser evidente en grillas pequeñas, pero en grillas con muchas columnas la diferencia es considerable.
+
+
+Al igual que la mayoría de los métodos utilizados, el predicado `applyGravity/1` —cuyo único parámetro es la lista de efectos causados por la gravedad— se compone de **etapas bien diferenciadas**:
+
+1. **Condición de aplicación de gravedad**:  Se verifica si existen columnas a las que aplicar gravedad. Si no hay ninguna, se devuelve una **lista vacía de efectos**.
+2. **Ejecutar gravedad**: Este método aplica la gravedad a la grilla y devuelve una **lista de efectos**. Internamente se divide en las siguientes subetapas:	
+
+	1. **Reorganización de columnas**: Se extraen los bloques con valor numérico de cada columna afectada y se reordenan, moviéndolos hacia la parte superior de la grilla. Esto genera el **efecto inicial** del paso.
+	2. **Preparación del siguiente render**: Se inicializan los predicados dinámicos auxiliares:`lastUpdatedPositionsInNextRender/1` y  `columnsToApplyGravityInNextRender/1` . 
+Estos predicados podrían evitarse, pero decidimos conservarlos como dinámicos para **reducir la cantidad de argumentos y mejorar la legibilidad** del código. Su función es acumular las posiciones y columnas afectadas por colisiones en el ciclo actual, para luego pasar a ser las "current" en el siguiente paso de gravedad.
+	4. **Chequeo de colisiones**:Se chequean las colisiones con [checkCollisions/3](#chequeo-de-colisiones), el cual sera explicado mas adelante.  En resumen, este método aplica todas las colisiones posibles en las columnas pasadas por parámetro: actualiza la grilla, calcula el **puntaje acumulado**, guarda el **máximo mergeo causado** y devuelve las **posiciones mergeadas**, que luego se usan para animaciones.
+	5. **Creacion del efecto en base al puntaje acumulado**
+		* Si el **puntaje acumulado** es cero, significa que **no hubo merges**; la lista de efectos solo contiene el efecto inicial.
+		* Si el puntaje es **mayor a cero**, se incrementa el combo, se actualizan el `actualMaxMerge` y el `maxGridNumber` si corresponde, y se genera un efecto con los datos actualizados.
+> Al igual que en el juego original, si en una aplicación de gravedad se fusionan varios bloques diferentes, **igualmente se considera como un único aumento en el combo**. Esta decisión busca reflejar fielmente el comportamiento del juego base.
+
+3.  **Preparación para el siguiente paso de gravedad**: los valores de los predicados dinámicos `lastUpdatedPositionsInNextRender/1` y `columnsToApplyGravityInNextRender/1` se convierten en los valores de los predicados `currentLastUpdatedPositions/1` y `currentColumnsToApplyGravity/1`, de modo que cuenten con los datos actualizados para la próxima aplicación de gravedad.
+4. Se vuelve a ejecutar `applyGravity/1` de forma recursiva para procesar los efectos restantes.
+5. Finalmente, se concatenan los efectos generados en el paso actual con los efectos obtenidos en la llamada recursiva, construyendo así la lista completa de efectos producidos por la aplicación de la gravedad.
+
+### Chequeo de colisiones 
+
+El chequeo de colisiones se realiza de manera individual por columna. Para cada columna se recorren sus bloques verticalmente y se determina el **máximo merge** (es decir, la mayor cantidad de bloques que se fusionaron en una sola operación) y el **puntaje total** obtenido. Al final, se calcula la suma de todos los puntajes de las columnas procesadas, y el valor más alto de merge entre ellas.
+	Este procesamiento por columna se realiza de forma recursiva, bloque por bloque, con distintos casos posibles según la situación del bloque actual:
+1. **Posición fuera de la grilla** : Este es el caso base de corte del predicado recursivo. Ocurre cuando el índice de la posición supera el tamaño de la grilla. En este caso, no se realiza ninguna acción adicional y se retorna lo acumulado hasta el momento.
+2.  **Bloque ya visitado**: Si el bloque actual ya fue procesado previamente (es decir, ya se encuentra en la lista de `lastUpdatedPositionsInNextRender`), se lo ignora y se avanza a la siguiente posición en la columna.
+3.  **Bloque sin procesar** : Si el bloque contiene un número (es decir, no es un espacio vacío), se realiza el siguiente procedimiento::
+	1. Se procesa el bloque en la posición, es decir que:
+		* Marca el bloque como visitado agregándolo a la lista de lastUpdatedPositions.
+		* Calcula la posición de mergeo y las posiciones que pueden mergearse junto al bloque actual (ver sección [Proceso de mergeo](#proceso-de-mergeo)).
+		* Se realiza el mergeo en esa posicion y con todas las posiciones a mergear, 
+		* Realiza el merge y retorna el valor del merge y los puntos ganados. Si no hay bloques para fusionar, ambos valores son cero.
+	2. Luego se continúa recursivamente con el siguiente bloque en la misma columna.
+	3. Se acumulan los puntos del bloque actual con los del resto de la columna.
+	4. El máximo merge de la columna se define como el mayor entre el merge del bloque actual y el del resto de bloques.
+4.  **Final de columna**: Si se encuentra un carácter `'-'` (espacio vacío), la posición es válida pero no contiene un bloque. En este caso, no hace falta mas procesamiento entonces se llama al metodo de manera recursiva con una posición fuera de la grilla, lo que provoca que en esa invocación se presente el caso 1.
 
 ### Limpieza de los bloques más pequeños
+Este procedimiento se ejecuta en la **etapa final del disparo**, cuando ya se han producido todas las colisiones y fusiones posibles, y no queda nada más por mergear. En este punto, se evalúa si corresponde **eliminar bloques pequeños** en función del valor máximo alcanzado durante el disparo. 
+Recibe los efectos acumulados hasta el momento y retorna los efectos finales luego del posible removimiento del bloque más chico.
+> [!NOTE]  
+>  No siempre se elimina el bloque más pequeño posible. La eliminación depende del **máximo merge alcanzado en el disparo**, valor que se guarda dinámicamente mediante el predicado `actualMaxMerge/1`. Para que se elimine un bloque más chico, es neceario que este numero sea igual al maximo numero de la grilla,  lo que indica que es un candidato para haber sido un nuevo número desbloqueado en el disparo.
+
+El proceso sigue la lógica definida por la [tabla de reglas de generación y eliminación](#tabla-de-reglas-de-generación-y-eliminación),que determina qué bloque (y todos los menores a él) debe ser eliminado para mantener la coherencia con el crecimiento de la grilla. Por ejemplo, podemos tener el 512 como el número máximo de la grilla, y al disparar podemos desbloquear el 1024, 2048 o el 4096, dependiendo de cuántos 512 hayamos combinado. Si se desbloquea el 4096, no solo debería eliminarse el 8, sino también el 4 y el 2. Esto previene inconsistencias visuales o lógicas.
+
+El proceso detallado es el siguiente:
+1. Se obtiene el valor máximo (`actualMaxMerge`) logrado durante el disparo.
+2. Se compara este valor con el **máximo número actual en la grilla**: 
+	* Si **no son iguales**, significa que no se desbloqueó ningún número nuevo, por lo tanto **ya se han eliminado los bloques pequeños previamente**. En ese caso, el procedimiento se corta y devuelve los efectos sin cambios.
+	* Si **son iguales**, existe la posibilidad de que se haya desbloqueado un nuevo número, por lo que se continúa con el proceso.
+3. Según ese valor hay dos posibilidades:
+	* **No corresponde eliminar ningún bloque**, en cuyo caso el procedimiento termina y se devuelve una lista vacía de efectos.
+	*  **Sí corresponde eliminar uno o más bloques pequeños**, por lo que se continúa con la limpieza.
+4. Se obtienen todas las posiciones de la grilla que contienen números **menores o iguales** al bloque determinado por la tabla como eliminable.
+	* Si no hay posiciones a limpiar (porque ya se eliminaron antes o no están presentes), se corta la ejecución y se devuelve una lista vacía de efectos.
+	* Si hay posiciones a limpiar, se eliminan, se aplica gravedad en las columnas afectadas y se registran todos los efectos generados (limpieza, caída, nuevas colisiones).
+5. Se realiza una **llamada recursiva al mismo procedimiento**, por si la eliminación genera nuevas fusiones que habiliten otro valor máximo, lo que puede requerir eliminar otro bloque menor.  
+Ver el [caso de eliminación del más chico en cadena](#caso-eliminación-del-más-chico-en-cadena). 
+6. **Concatenar los efectos generados** en este procedimiento con los efectos previos del disparo, formando la lista final de efectos.
+>  [!NOTE] 
+>  💡**Optimización:**  
+Para realizar la concatenación, se utiliza una versión personalizada de `append/3`. El predicado estándar `append/3` recorre toda la primera lista, lo que implica una complejidad **O(n)**.  
+Sin embargo, en este caso, sabemos que **la segunda lista puede estar vacía frecuentemente**, y en esos casos no es necesario hacer la concatenación completa: basta con devolver la primera lista.  
+Por eso se utiliza `appendIfNotEmpty/3`, que solo concatena si la segunda lista no está vacía, logrando una complejidad **O(1)** en los casos más comunes.
+
+
+ 
+	
 ##### Caso mergeo en posición con más adyacentes
 ##### Caso mergeo en ultima posición actualizada
 ##### Caso mergeo en posición actual
-
+##### Caso eliminación del más chico en cadena
