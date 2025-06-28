@@ -19,8 +19,8 @@ export class GameInitializer {
         payload: {
           grid: response["Grid"],
           numOfColumns: response["NumOfColumns"],
-          shootBlock: 512,
-          nextRandomBlock: 4,
+          shootBlock: response["Block"],
+          nextRandomBlock: response["NextRandomBlock"],
           gameStatus: "READY",
         },
       });
