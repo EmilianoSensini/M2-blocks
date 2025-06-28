@@ -17,6 +17,7 @@ interface BoardProps {
   shotPosition: number;
   movedUpColumns: number[];
   mergedPositions: number[];
+  onColumnInfoClick?: (columnIndex: number) => void;
 }
 
 const Board = ({
@@ -26,6 +27,7 @@ const Board = ({
   onLaneClick,
   shotPosition,
   movedUpColumns,
+  onColumnInfoClick,
   mergedPositions,
 }: BoardProps) => {
   const numOfRows = grid.length / numOfColumns;
@@ -58,7 +60,13 @@ const Board = ({
               gridColumn: i + 1,
               gridRow: `1 / span ${numOfRows}`,
             }}
-            onClick={() => onLaneClick(i + 1)}
+            onClick={ () => {
+              if (onColumnInfoClick) {
+                onColumnInfoClick(i + 1);
+              } else {
+                onLaneClick(i + 1);
+              }
+            }}
           />
         ))}
 

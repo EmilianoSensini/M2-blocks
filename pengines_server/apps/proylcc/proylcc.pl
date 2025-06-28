@@ -949,12 +949,12 @@ insertBlocks(InsertPosition, [Block | RestOfBlocks]) :-
 % the grid and state lists accordingly. Returns the maximum merge value and points
 % ------------------------------------------------------------------------------
 
-  processBlockAtPosition(Position, Block, MaxMerge-Points, AccumulatedMergedPositions, FinalMergedPositions) :-
-  lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
-  getMergePosition(LastUpdatedPositionsInNextRender, Position, Block, MergePosition-PositionsToMerge),
-  PositionsToMerge \== [], !,
-  append(AccumulatedMergedPositions, [MergePosition], FinalMergedPositions),
-  performMerge(Block, MergePosition, PositionsToMerge, MaxMerge-Points).
+processBlockAtPosition(Position, Block, MaxMerge-Points, AccumulatedMergedPositions, FinalMergedPositions) :-
+lastUpdatedPositionsInNextRender(LastUpdatedPositionsInNextRender),
+getMergePosition(LastUpdatedPositionsInNextRender, Position, Block, MergePosition-PositionsToMerge),
+PositionsToMerge \== [], !,
+append(AccumulatedMergedPositions, [MergePosition], FinalMergedPositions),
+performMerge(Block, MergePosition, PositionsToMerge, MaxMerge-Points).
 
 processBlockAtPosition(_, _, 0-0, AccumulatedMergedPositions, AccumulatedMergedPositions).
 
@@ -1226,6 +1226,7 @@ createClearGridEffect(ClearGridEffect) :-
 % Adds the specified columns to the gravity queue and delegates to applyGravity/1 to generate
 % the resulting visual or logical effects of gravity being applied.
 %-------------------------------------------------------------------------------
+
 applyGravityToColumns(UniqueColumnsToApplyGravity, GravityEffects) :-
   addCurrentColumnsToApplyGravity(UniqueColumnsToApplyGravity),
   applyGravity(GravityEffects).
@@ -1271,7 +1272,7 @@ hintShoot(Block, ComboAndMaxMergeInColumns):-
 % MaxMerge results if the given Block were dropped there. Stops when all columns are evaluated.
 % ------------------------------------------------------------------------------
 
-intShootAux(ActualColumn, Block, [ComboInColumn-MaxMergeInColumn|Rest]):-
+hintShootAux(ActualColumn, Block, [ComboInColumn-MaxMergeInColumn|Rest]):-
   gridNumColumns(NumColumns),
   ActualColumn < NumColumns, !,
   hintShootInColumn(ActualColumn, Block, ComboInColumn-MaxMergeInColumn),
@@ -1291,14 +1292,14 @@ hintShootAux(ActualColumn, _, []):-
 %-- ------------------------------------------------------------------------------
 
 hintShootInColumn(Column, Block, Combo-MaxMerge) :-
-  PredicadosExistentes = [maxGridNumber, currentGrid, gridLength, gridNumColumns, 
+  ExistingPredicates = [maxGridNumber, currentGrid, gridLength, gridNumColumns, 
              currentLastUpdatedPositions, currentColumnsToApplyGravity,
              lastUpdatedPositionsInNextRender, columnsToApplyGravityInNextRender,
              tempGrid, currentCombo, actualMaxMerge],
-  storeExistingDynamicPredicates(PredicadosExistentes, Context),
+  storeExistingDynamicPredicates(ExistingPredicates, Context),
   shoot(Column, Block, Effects),
   getComboAndMaxMerge(Effects, Combo, MaxMerge),
-  restoreDynamicPredicates(PredicadosExistentes, Context).
+  restoreDynamicPredicates(ExistingPredicates, Context).
 
 % ------------------------------------------------------------------------------
 % storeExistingDynamicPredicates(+PredicateNames: list, -Context: list)
@@ -1333,15 +1334,15 @@ getComboAndMaxMerge(Effects, Combo, MaxMerge) :-
 getComboAndMaxMerge([], 0, 0).
 
 % ------------------------------------------------------------------------------
-% restoreDynamicPredicates(+PredicadosExistentes: list, +Context: list)
+% restoreDynamicPredicates(+ExistingPredicates: list, +Context: list)
 %
 % Restores the state of dynamic predicates:
 % - First, retracts all clauses of the given predicate names, regardless of their current values.
 % - Then, reconstructs and asserts each predicate with its corresponding stored value from Context.
 % ------------------------------------------------------------------------------
 
-restoreDynamicPredicates(PredicadosExistentes, Context) :-
-  forall(member(PredicateName, PredicadosExistentes),
+restoreDynamicPredicates(ExistingPredicates, Context) :-
+  forall(member(PredicateName, ExistingPredicates),
     ( %Retract all the predicates, even if they don´t beleng to the context.
       OldValue =.. [PredicateName, _],
       retractall(OldValue)

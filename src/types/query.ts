@@ -26,6 +26,7 @@ export interface QueryBindings {
   NumOfColumns?: number;
   Effects?: EffectTerm[];
   InsertPosition?: number;
+  ComboAndMaxMergeInColumns?: number[]
 }
 
 export interface RawQueryResponse extends QueryBindings {
