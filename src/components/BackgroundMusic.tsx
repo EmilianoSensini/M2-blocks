@@ -1,34 +1,32 @@
-import { 
-  useEffect, 
-  useRef 
-} from "react";
+import { useEffect, useRef } from "react";
 
 interface BackgroundMusicProps {
   isMuted: boolean;
+  volume: number;
 }
 
-export default function BackgroundMusic({ isMuted }: BackgroundMusicProps) {
+export default function BackgroundMusic({ isMuted, volume }: BackgroundMusicProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     if (!audioRef.current) {
-      audioRef.current = new Audio("/music/background.mp3");
-      audioRef.current.loop = true;
-      audioRef.current.volume = 0.4;
+      const audio = new Audio("/backgroundMusic.mp3");
+      audio.loop = true;
+      audio.volume = volume;
+      audioRef.current = audio;
     }
+
     if (!isMuted) {
-      audioRef.current.play().catch(() => {
-        console.log("Playback blocked, user interaction needed");
-      });
+      audioRef.current.volume = volume;
+      audioRef.current.play().catch(() => {});
     } else {
       audioRef.current.pause();
     }
 
     return () => {
       audioRef.current?.pause();
-      audioRef.current = null;
     };
-  }, [isMuted]);
+  }, [isMuted, volume]);
 
   return null;
 }
