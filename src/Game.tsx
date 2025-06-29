@@ -119,7 +119,7 @@ export default function Game() {
     if (nextPlayInfo) {
       const timeout = setTimeout(() => {
         setNextPlayInfo(null);
-      }, 2000); // 2 segundos
+      }, 1000);
 
       return () => clearTimeout(timeout);
     }
