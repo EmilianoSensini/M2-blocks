@@ -239,7 +239,7 @@ export default function Game() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -20, scale: 0.95 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
-              className="bg-neutral-800 text-white px-6 py-3 rounded-2xl shadow-2xl font-semibold text-lg border border-neutral-600 pointer-events-auto"
+              className="bg-[#ffe400] text-black px-6 py-3 mr-6 rounded-2xl shadow-2xl font-semibold text-lg border border-neutral-600 pointer-events-auto"
             >
               Combo: <span className="font-bold">{nextPlayInfo.combo}</span>,
               Max block:{" "}
