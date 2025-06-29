@@ -5,7 +5,8 @@ import {
   useMemo,
 } from "react";
 import { 
-  AnimatePresence 
+  AnimatePresence, 
+  motion
 } from "framer-motion";
 import { 
   useBase 
@@ -43,9 +44,8 @@ export default function Game() {
   const [pengineClient, setPengineClient] = useState<PengineClient | null>(null);
   const [showNextBlock, setShowNextBlock] = useState(false);
   const [showNextPlayBooster, setShowNextPlayBooster] = useState(false);
-  const [selectedColumnIndex, setSelectedColumnIndex] = useState<number | null>(null);
+  const [, setSelectedColumnIndex] = useState<number | null>(null);
   const [nextPlayInfo, setNextPlayInfo] = useState<{ combo: number; maxMerge: number } | null>(null);
-
   const [isPaused, setIsPaused] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.25);
@@ -87,18 +87,8 @@ export default function Game() {
     }
   }, []);
 
-  useEffect(() => {
-    connectToPengineServer();
-  }, [connectToPengineServer]);
-
-  useEffect(() => {
-    if (pengineClient) {
-      gameInitializer.initializeGame();
-    }
-  }, [gameInitializer, pengineClient]);
-
   const handleRestart = () => {
-    window.location.reload(); // refrescar la página para volver al menú
+    window.location.reload(); 
   };
 
   const togglePause = () => {
@@ -109,6 +99,32 @@ export default function Game() {
     setIsMuted((prev) => !prev);
   };
 
+  useEffect(() => {
+    connectToPengineServer();
+  }, [connectToPengineServer]);
+
+  useEffect(() => {
+    if (pengineClient) {
+      gameInitializer.initializeGame();
+    }
+  }, [gameInitializer, pengineClient]);
+
+  useEffect(() => {
+    if (nextPlayVisualizer) {
+      nextPlayVisualizer.clearCache();
+    }
+  }, [nextPlayVisualizer, state.grid]);
+
+  useEffect(() => {
+    if (nextPlayInfo) {
+      const timeout = setTimeout(() => {
+        setNextPlayInfo(null);
+      }, 2000); // 2 segundos
+
+      return () => clearTimeout(timeout);
+    }
+  }, [nextPlayInfo]);
+
   if (!state.grid || !state.numOfColumns || !state.shootBlock || !state.nextRandomBlock) return null;
 
   return (
@@ -116,7 +132,10 @@ export default function Game() {
       <BackgroundMusic isMuted={isMuted || isPaused} volume={volume} />
       <section className="flex flex-col items-center bg-black min-h-screen relative">
         <nav className="w-full flex items-center justify-between border-b border-gray-300 h-[15vh] relative px-4">
-          <button onClick={togglePause} className="text-white text-3xl font-bold px-3 py-1 rounded hover:bg-gray-700 transition">
+          <button
+            onClick={togglePause}
+            className="text-white text-3xl font-bold px-3 py-1 rounded hover:bg-gray-700 transition"
+          >
             <span className="inline-block w-2 h-6 bg-white mr-1"></span>
             <span className="inline-block w-2 h-6 bg-white"></span>
           </button>
@@ -129,7 +148,9 @@ export default function Game() {
             onClick={() => setShowNextPlayBooster((prev) => !prev)}
             className="px-4 py-2 bg-[#7dff09] text-black rounded font-semibold hover:bg-[#6ee800] transition shadow-lg"
           >
-            {showNextPlayBooster ? "Disable Next Plays Visualizer" : "Enable Next Plays Visualizer"}
+            {showNextPlayBooster
+              ? "Disable Next Plays Visualizer"
+              : "Enable Next Plays Visualizer"}
           </button>
         </nav>
 
@@ -139,8 +160,12 @@ export default function Game() {
               grid={state.grid}
               previousGrid={state.previousGrid}
               numOfColumns={state.numOfColumns}
-              onLaneClick={laneClickHandler.handleLaneClick.bind(laneClickHandler)}
-              onColumnInfoClick={showNextPlayBooster ? handleColumnClick : undefined}
+              onLaneClick={laneClickHandler.handleLaneClick.bind(
+                laneClickHandler
+              )}
+              onColumnInfoClick={
+                showNextPlayBooster ? handleColumnClick : undefined
+              }
               shotPosition={state.shotPosition}
               movedUpColumns={state.movedUpColumns}
               mergedPositions={state.mergedPositions}
@@ -154,9 +179,19 @@ export default function Game() {
 
             <div className="absolute top-1/2 left-full ml-4 -translate-y-1/2 w-[50px] h-[50px]">
               <div className="relative w-full h-full">
-                <div className="w-full h-full bg-[#6f6f6f] border-2 border-white rounded-xl relative z-0" style={{ clipPath: "polygon(0% 0%, 75% 0%, 100% 25%, 100% 100%, 0% 100%)" }}>
-                  {showNextBlock ? <Block value={state.nextRandomBlock} position={[0, 0]} /> : (
-                    <span className="text-white text-2xl font-bold flex items-center justify-center w-full h-full">?</span>
+                <div
+                  className="w-full h-full bg-[#6f6f6f] border-2 border-white rounded-xl relative z-0"
+                  style={{
+                    clipPath:
+                      "polygon(0% 0%, 75% 0%, 100% 25%, 100% 100%, 0% 100%)",
+                  }}
+                >
+                  {showNextBlock ? (
+                    <Block value={state.nextRandomBlock} position={[0, 0]} />
+                  ) : (
+                    <span className="text-white text-2xl font-bold flex items-center justify-center w-full h-full">
+                      ?
+                    </span>
                   )}
                 </div>
 
@@ -165,7 +200,9 @@ export default function Game() {
                   <button
                     onClick={toggleNextBlockVisibility}
                     className="w-6 h-6 flex items-center justify-center bg-[#03c800] text-white text-sm font-bold rounded-full shadow border-2 border-white"
-                    title={showNextBlock ? "Hide next block" : "Show next block"}
+                    title={
+                      showNextBlock ? "Hide next block" : "Show next block"
+                    }
                   >
                     {showNextBlock ? "−" : "+"}
                   </button>
@@ -179,15 +216,38 @@ export default function Game() {
           visible={state.eliminatedPopup !== null}
           value={state.eliminatedPopup?.VALUE ?? 0}
           max={state.eliminatedPopup?.MAX ?? 0}
-          onClose={() => dispatch({ type: "SET_ELIMINATED_POPUP", eliminatedPopup: null })}
+          onClose={() =>
+            dispatch({ type: "SET_ELIMINATED_POPUP", eliminatedPopup: null })
+          }
         />
 
         <EndGameDialog visible={state.gameOver} onRestart={handleRestart} />
 
         <AnimatePresence>
-          {state.comboToShow !== null && <ComboPopUp combo={state.comboToShow} />}
+          {state.comboToShow !== null && (
+            <ComboPopUp combo={state.comboToShow} />
+          )}
         </AnimatePresence>
       </section>
+
+      <AnimatePresence>
+        {nextPlayInfo && (
+          <div className="fixed top-24 w-full flex justify-center z-50 pointer-events-none">
+            <motion.div
+              key="nextPlayInfo"
+              initial={{ opacity: 0, y: -20, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -20, scale: 0.95 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+              className="bg-neutral-800 text-white px-6 py-3 rounded-2xl shadow-2xl font-semibold text-lg border border-neutral-600 pointer-events-auto"
+            >
+              Combo: <span className="font-bold">{nextPlayInfo.combo}</span>,
+              Max block:{" "}
+              <span className="font-bold">{nextPlayInfo.maxMerge}</span>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       <PauseModal
         visible={isPaused}
