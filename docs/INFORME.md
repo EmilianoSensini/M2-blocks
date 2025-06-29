@@ -85,10 +85,22 @@ El mergeo es una parte fundamental del juego, y lograr que se comporte de manera
 El predicado encargado del mergeo se divide en **fases con responsabilidades bien separadas**, que en conjunto se encargan de llevar a cabo la operación completa:
 
 1. **Encontrar oportunidad de mergeo**: Este método cumple una tarea primordial: determinar **dónde** debe ocurrir el mergeo y **qué bloques** deben participar. El sistema de prioridades que sigue este análisis es interesante, ya que **no se limita a los bloques adyacentes del bloque insertado**, sino que también considera los **adyacentes de esos adyacentes**.
-El orden de prioridades es el siguiente:
-	1. **La posición que tenga mayor cantidad de bloques adyacentes iguales:** Si, por ejemplo, el bloque insertado tiene dos adyacentes iguales, pero uno de esos adyacentes a su vez tiene tres adyacentes iguales, entonces el mergeo ocurre en esa posición más favorable.. [Ejemplo](#caso-mergeo-en-posición-con-más-adyacentes)
-	2. **La última posición actualizada:** Si hay un empate en la cantidad de bloques adyacentes, se prioriza la **última posición que fue actualizada**.[Ejemplo](#caso-mergeo-en-ultima-posición-actualizada)
-	3. **La posición originalmente analizada (por defecto):** Si ninguna de las condiciones anteriores se cumple, el mergeo se realiza en la **posición del bloque insertado**.[Ejemplo](#caso-mergeo-en-posición-actual)
+> [!NOTE]  
+>  **Prioridad por cantidad de bloques iguales**:  
+Siempre tiene prioridad la posición que cuente con **mayor cantidad de bloques adyacentes con el mismo valor**.  
+Por ejemplo, si el bloque insertado tiene dos adyacentes iguales, pero uno de esos adyacentes tiene a su vez tres adyacentes iguales, entonces el mergeo se realiza en esa posición más favorable.  
+[Ver ejemplo](#caso-mergeo-en-posición-con-más-adyacentes).
+
+Cuando existen **varias posiciones con la misma cantidad de bloques vecinos iguales**, se guardan en una lista como las mejores opciones, y se aplica el siguiente orden de prioridad:
+	
+1. **La posicion de arriba**: Si la posición ubicada encima del bloque insertado se encuentra entre las mejores opciones, entonces tiene la **máxima prioridad**, y el mergeo debe realizarse ahí.
+[Ver ejemplo](#caso-mergeo-en-la-posición-de-arriba)
+	
+2. **La última posición actualizada:** Si no se cumple el caso anterior, se prioriza la **última posición que fue actualizada**.
+[Ver ejemplo](#caso-mergeo-en-última-posición-actualizada)
+	
+4. **La posición originalmente analizada (por defecto):** Si ninguna de las condiciones anteriores se cumple, el mergeo se realiza en la **posición del bloque insertado**.
+[Ver ejemplo](#caso-mergeo-en-posición-actual)
 
 2. **Verificar si hay posiciones para mergear**: En esta fase se analizan las posiciones obtenidas en el paso anterior:
 	* **Si no hay posiciones para mergear**, el proceso finaliza y se devuelve una **lista vacía de efectos**.
@@ -120,7 +132,8 @@ Estos predicados podrían evitarse, pero decidimos conservarlos como dinámicos 
 	5. **Creacion del efecto en base al puntaje acumulado**
 		* Si el **puntaje acumulado** es cero, significa que **no hubo merges**; la lista de efectos solo contiene el efecto inicial.
 		* Si el puntaje es **mayor a cero**, se incrementa el combo, se actualizan el `actualMaxMerge` y el `maxGridNumber` si corresponde, y se genera un efecto con los datos actualizados.
-> Al igual que en el juego original, si en una aplicación de gravedad se fusionan varios bloques diferentes, **igualmente se considera como un único aumento en el combo**. Esta decisión busca reflejar fielmente el comportamiento del juego base.
+				A partir de la verificación de colisiones **se genera un efecto único**, lo que indica que pudieron suceder fusiones en varios bloques y en diferentes columnas, las cuales se llevaron a cabo de manera paralela. [Ver ejemplo](#caso-colisiónes-en-paralelo)
+> Al igual que en el juego original, si en una efecto se fusionarion varios bloques diferentes, **igualmente se considera como un único aumento en el combo**. Esta decisión busca reflejar fielmente el comportamiento del juego base.
 
 3.  **Preparación para el siguiente paso de gravedad**: los valores de los predicados dinámicos `lastUpdatedPositionsInNextRender/1` y `columnsToApplyGravityInNextRender/1` se convierten en los valores de los predicados `currentLastUpdatedPositions/1` y `currentColumnsToApplyGravity/1`, de modo que cuenten con los datos actualizados para la próxima aplicación de gravedad.
 4. Se vuelve a ejecutar `applyGravity/1` de forma recursiva para procesar los efectos restantes.
@@ -128,8 +141,9 @@ Estos predicados podrían evitarse, pero decidimos conservarlos como dinámicos 
 
 ### Chequeo de colisiones 
 
-El chequeo de colisiones se realiza de manera individual por columna. Para cada columna se recorren sus bloques verticalmente y se determina el **máximo merge** (es decir, la mayor cantidad de bloques que se fusionaron en una sola operación) y el **puntaje total** obtenido. Al final, se calcula la suma de todos los puntajes de las columnas procesadas, y el valor más alto de merge entre ellas.
-	Este procesamiento por columna se realiza de forma recursiva, bloque por bloque, con distintos casos posibles según la situación del bloque actual:
+El chequeo de colisiones se realiza de manera individual por columna. Para cada columna se recorren sus bloques verticalmente y se determina el **máximo merge** (es decir, la mayor cantidad de bloques que se fusionaron en una sola operación) y el **puntaje total** obtenido. Al final, se calcula la suma de todos los puntajes de las columnas procesadas, y el valor más alto de merge entre ellas. 
+
+Este procesamiento por columna se realiza de forma recursiva, bloque por bloque, con distintos casos posibles según la situación del bloque actual:
 1. **Posición fuera de la grilla** : Este es el caso base de corte del predicado recursivo. Ocurre cuando el índice de la posición supera el tamaño de la grilla. En este caso, no se realiza ninguna acción adicional y se retorna lo acumulado hasta el momento.
 2.  **Bloque ya visitado**: Si el bloque actual ya fue procesado previamente (es decir, ya se encuentra en la lista de `lastUpdatedPositionsInNextRender`), se lo ignora y se avanza a la siguiente posición en la columna.
 3.  **Bloque sin procesar** : Si el bloque contiene un número (es decir, no es un espacio vacío), se realiza el siguiente procedimiento::
@@ -144,12 +158,12 @@ El chequeo de colisiones se realiza de manera individual por columna. Para cada 
 4.  **Final de columna**: Si se encuentra un carácter `'-'` (espacio vacío), la posición es válida pero no contiene un bloque. En este caso, no hace falta mas procesamiento entonces se llama al metodo de manera recursiva con una posición fuera de la grilla, lo que provoca que en esa invocación se presente el caso 1.
 
 ### **Limpieza de bloques retirados**
-Este procedimiento se ejecuta en la **etapa final del disparo**, cuando ya se han producido todas las colisiones y fusiones posibles, y no queda nada más por mergear. En este punto, se evalúa si corresponde **eliminar bloques pequeños** en función del valor máximo alcanzado durante el disparo. 
+Este procedimiento se ejecuta en la **etapa final del disparo**, cuando ya se han producido todas las colisiones y fusiones posibles, y no queda nada más por mergear. En este punto, se evalúa si corresponde **eliminar bloques pequeños** en función del valor máximo alcanzado durante el disparo. [Ver ejemplo](#caso-eliminación-del-más-chico)
 Recibe los efectos acumulados hasta el momento y retorna los efectos finales luego del posible removimiento del bloque más chico.
 > [!NOTE]  
 >  No siempre se elimina el bloque más pequeño posible. La eliminación depende del **máximo merge alcanzado en el disparo**, valor que se guarda dinámicamente mediante el predicado `actualMaxMerge/1`. Para que se elimine un bloque más chico, es neceario que este numero sea igual al maximo numero de la grilla,  lo que indica que es un candidato para haber sido un nuevo número desbloqueado en el disparo.
 
-El proceso sigue la lógica definida por la [tabla de reglas de generación y eliminación](#tabla-de-reglas-de-generación-y-eliminación),que determina qué bloque (y todos los menores a él) debe ser eliminado para mantener la coherencia con el crecimiento de la grilla. Por ejemplo, podemos tener el 512 como el número máximo de la grilla, y al disparar podemos desbloquear el 1024, 2048 o el 4096, dependiendo de cuántos 512 hayamos combinado. Si se desbloquea el 4096, no solo debería eliminarse el 8, sino también el 4 y el 2. Esto previene inconsistencias visuales o lógicas.
+El proceso sigue la lógica definida por la [tabla de reglas de generación y eliminación](#tabla-de-reglas-de-generación-y-eliminación),que determina qué bloque (y todos los menores a él) debe ser eliminado para mantener la coherencia con el crecimiento de la grilla. Por [ejemplo](#caso-eliminación-de-los-dos-más-chicos), podemos tener el 512 como el número máximo de la grilla, y al disparar podemos desbloquear el 1024, 2048 o el 4096, dependiendo de cuántos 512 hayamos combinado. Si se desbloquea el 2048, no solo debería eliminarse el 4, sino también el 2. Esto previene inconsistencias visuales o lógicas.
 
 El proceso detallado es el siguiente:
 1. Se obtiene el valor máximo (`actualMaxMerge`) logrado durante el disparo.
@@ -195,21 +209,40 @@ Sin embargo, esta solución fue descartada debido a **restricciones del entorno 
 Por este motivo, se optó por una versión más extensa pero segura, con cláusulas explícitas para cada predicado dinámico involucrado.
 
 ### **Booster  _Bloque siguiente_**
+### **Formateo de números**
 ### **Fin de juego**
 El fin del juego ocurre cuando la grilla está completamente llena y **no es posible disparar ningún bloque**. Para verificar esta condición, se implementó el predicado `isGridFull/1`, que recibe como argumento el bloque que se desea lanzar y realiza la siguiente lógica:
 1.  **Se extrae la última fila de la grilla.**
-    
 2.  Se analiza el contenido de esa fila bajo los siguientes criterios:
 * **Si hay al menos una celda vacía** (es decir, si se encuentra el carácter `'-'`), entonces **la grilla no está llena** y el predicado **falla**.
 * **Si toda la fila está ocupada**, pero **existe al menos un número igual al bloque que se quiere lanzar**, todavía es posible hacer un disparo (por combinación), por lo tanto, la consulta también **falla**. 
 * El predicado **solo tiene éxito** si:
 	* **Toda la última fila está ocupada**, **y**
 	* **Ninguna celda contiene un valor igual al bloque a lanzar.**
-En ese caso, significa que **no hay espacio ni posibilidad de combinación**, por lo que el juego debe finalizar.
+En ese caso, significa que **no hay espacio ni posibilidad de combinación**, por lo que el juego debe finalizar. [Ver ejemplo](#caso-fin-del-juego)
+
 
 ### **Avisos de combo y nuevo bloque máximo logrado**
-	
+
+### **Formateo de números**
+### **Casos de prueba significativos**
 ##### Caso mergeo en posición con más adyacentes
-##### Caso mergeo en ultima posición actualizada
+![Alt Text](https://i.postimg.cc/7hn1tzD4/caso-1.gif)
+##### Caso mergeo en la posición de arriba
+![Alt Text](https://i.postimg.cc/D0CbpKDB/caso-3.gif)
+##### Caso mergeo en última posición actualizada
+![Alt Text](https://i.postimg.cc/P5qdBWWq/caso-6.gif)
+Como se puede observar en este caso, la fusión de los dos ochos no ocurre en la posición en la que se disparo, sino que se lleva a cabo en la última posición actualizada, es decir, la más reciente mergeada.
 ##### Caso mergeo en posición actual
+![Alt Text](https://i.postimg.cc/j2nbh71S/caso-4.gif)
+##### Caso colisiónes en paralelo
+![Alt Text](https://i.postimg.cc/xCPDYNx6/caso-11.gif)
+##### Caso eliminación del más chico
+![Alt Text](https://i.postimg.cc/CLhfMM96/caso-7.gif)
+##### Caso eliminación del los dos más chicos
+![Alt Text](https://i.postimg.cc/y8BnHSHg/caso-9.gif)
 ##### Caso eliminación del más chico en cadena
+![Alt Text](https://i.postimg.cc/cCZTLyNM/caso-8.gif)
+
+##### Caso fin del juego
+![Alt Text](https://i.postimg.cc/sXNQTbV9/caso-10.gif)
