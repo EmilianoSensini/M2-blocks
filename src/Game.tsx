@@ -28,7 +28,9 @@ import Block from "./components/Block";
 import EndGameDialog from "./components/EndGameDialog";
 import EliminatedBlockDialog from "./components/EliminatedBlockDialog";
 import ComboPopUp from "./components/ComboPopUp";
-import { formatScore } from "./utils";
+import { 
+  formatScore 
+} from "./utils";
 import { 
   NextPlayVisualizer 
 } from "./services/NextPlayVisualizer";
