@@ -62,9 +62,9 @@ const Board = ({
             }}
             onClick={ () => {
               if (onColumnInfoClick) {
-                onColumnInfoClick(i + 1);
+                onColumnInfoClick(i);
               } else {
-                onLaneClick(i + 1);
+                onLaneClick(i);
               }
             }}
           />

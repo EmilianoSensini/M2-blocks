@@ -34,7 +34,7 @@ export class LaneClickHandler {
       return;
     }
 
-    const query = `shoot(${lane - 1}, ${shootBlock}, Effects), randomBlock(NextRandomBlock)`;
+    const query = `shoot(${lane}, ${shootBlock}, Effects), randomBlock(NextRandomBlock)`;
     try {
       this.dispatch({ type: "SET_ANIMATION_STATE", payload: { gameStatus: "WAITING" } });
       const shotQueryResult = await this.pengineClient.query(query);
