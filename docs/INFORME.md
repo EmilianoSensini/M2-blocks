@@ -1,3 +1,4 @@
+
 # Informe de la Resolución del Proyecto
 *M2 Blocks - Lógica para Cs. de la Computación - 2025*
 
@@ -176,7 +177,7 @@ Este procedimiento se ejecuta en la **etapa final del disparo**, cuando ya se ha
 Recibe los efectos acumulados hasta el momento y retorna los efectos finales luego del posible removimiento del bloque más chico.
 
 > [!NOTE]  
->  No siempre se elimina el bloque más pequeño posible. La eliminación depende del **máximo merge alcanzado en el disparo**, valor que se guarda dinámicamente mediante el predicado `actualMaxMerge/1`. Para que se elimine un bloque más chico, es neceario que este número sea igual al maximo número de la grilla,  lo que indica que es un candidato para haber sido un nuevo número desbloqueado en el disparo.
+>  No siempre se elimina el bloque más pequeño posible. La eliminación depende del **máximo merge alcanzado en el disparo**, valor que se guarda dinámicamente mediante el predicado `actualMaxMerge/1`. Para que se elimine un bloque más chico, es necesario que este número sea igual al máximo número de la grilla, lo que indica que es un candidato para haber sido un nuevo número desbloqueado en el disparo.
 
 El proceso sigue la lógica definida por la [tabla de reglas de generación y eliminación](#tabla-de-reglas-de-generación-y-eliminación),que determina qué bloque (y todos los menores a él) debe ser eliminado para mantener la coherencia con el crecimiento de la grilla. Por [ejemplo](#caso-eliminación-de-los-dos-más-chicos), podemos tener el 512 como el número máximo de la grilla, y al disparar podemos desbloquear el 1024, 2048 o el 4096, dependiendo de cuántos 512 hayamos combinado. Si se desbloquea el 2048, no solo debería eliminarse el 4, sino también el 2. Esto previene inconsistencias visuales o lógicas.
 
@@ -206,6 +207,8 @@ Por eso se utiliza `appendIfNotEmpty/3`, que solo concatena si la segunda lista 
 ### **Booster  _Hint jugada_**
 >  [!NOTE] 
 >  Para utilizar el **booster hint jugada**, primero se debe presionar el botón **Enable next plays visualizer**. Luego, se puede hacer clic en cualquier columna para visualizar el resultado potencial de disparar un bloque en ella. Este procedimiento se puede repetir todas las veces que se desee. Para desactivarlo, simplemente se debe presionar el botón **Disable next plays visualizer**, tras lo cual el usuario puede continuar jugando normalmente.
+>  💡**Optimización:**
+>  Una vez cliqueado el botón **Enable next plays visualizer**, se calcula una sola vez la jugada de cada columna, y el click en la columna simplemente decide qué jugada mostrar y cuál ocultar, sin que se esté computando la jugada con cada click realizado, lo que incrementa la eficiencia.
  
 La implementación del **booster hint jugada** es, en términos generales, sencilla: consiste en simular el disparo del bloque en cada columna, registrar el combo resultante y el valor máximo de merge alcanzado, y luego restaurar el estado del juego como si nada hubiese pasado.
 
@@ -481,7 +484,10 @@ En ese caso, significa que **no hay espacio ni posibilidad de combinación**, po
 ##### Caso mergeo en posición con más adyacentes
 ![Alt Text](https://i.postimg.cc/7hn1tzD4/caso-1.gif)
 ##### Caso mergeo en la posición de arriba
-![Alt Text](https://i.postimg.cc/D0CbpKDB/caso-3.gif)
+![Alt Text](https://i.postimg.cc/dtx8PKPL/caso-3.gif)
+
+Como se puede observar en este caso, la fusión de los bloques mantiene preferencia por la posición de arriba, que sobre la última actualizada, es decir, la más reciente mergeada.
+
 ##### Caso mergeo en última posición actualizada
 ![Alt Text](https://i.postimg.cc/P5qdBWWq/caso-6.gif)
 
@@ -499,4 +505,4 @@ Como se puede observar en este caso, la fusión de los dos ochos no ocurre en la
 ![Alt Text](https://i.postimg.cc/cCZTLyNM/caso-8.gif)
 
 ##### Caso fin del juego
-![Alt Text](https://i.postimg.cc/sXNQTbV9/caso-10.gif)
+![Alt Text](https://i.postimg.cc/ncDwP2Nb/caso-10.gif)
