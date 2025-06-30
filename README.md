@@ -106,3 +106,9 @@ localmente, en la carpeta `node_modules`.
 - Abrir [http://localhost:3000](http://localhost:3000) para ver la aplicación en el browser.
 
 - La página se refresca automáticamente cuando cambia el código.
+
+---
+
+## 📄 Informe final del proyecto
+
+[Ver informe completo](documentacion/informe.md)
