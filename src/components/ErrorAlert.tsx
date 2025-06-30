@@ -66,12 +66,13 @@ export default function ErrorAlert({ visible, message, onAccept }: ErrorAlertPro
                 <h3 className="text-2xl font-bold text-red-600">Error</h3>
               </div>
               <p className="text-gray-300">{message}</p>
-              <button
+              <motion.button
+                whileTap={{ scale: 0.95 }}
                 onClick={onAccept}
                 className="mt-4 bg-red-600 hover:bg-red-700 transition px-6 py-2 rounded-full font-semibold text-white"
               >
                 Accept
-              </button>
+              </motion.button>
             </div>
           </motion.div>
         </motion.div>

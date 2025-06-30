@@ -66,12 +66,13 @@ const EliminatedBlockDialog = ({
               The block <strong>{formattedValue}</strong> was removed from the current game.
             </p>
 
-            <button
+            <motion.button
+              whileTap={{ scale: 0.95 }}
               onClick={onClose}
               className="bg-blue-600 hover:bg-blue-800 transition px-6 py-2 rounded-full font-semibold text-lg"
             >
               Continue
-            </button>
+            </motion.button>
           </motion.div>
         </motion.div>
       )}

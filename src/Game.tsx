@@ -132,26 +132,28 @@ export default function Game() {
       <BackgroundMusic isMuted={isMuted || isPaused} volume={volume} />
       <section className="flex flex-col items-center bg-black min-h-screen relative">
         <nav className="w-full flex sm:flex-row flex-col sm:items-center sm:justify-between items-center justify-center gap-20 lg:gap-0 border-b border-gray-300 px-4 h-[25vh] sm:h-[15vh]">
-          <button
+          <motion.button
+            whileTap={{ scale: 0.95 }}
             onClick={togglePause}
             className="text-white text-3xl font-bold px-3 py-1 rounded hover:bg-gray-700 transition"
           >
             <span className="inline-block w-2 h-6 bg-white mr-1"></span>
             <span className="inline-block w-2 h-6 bg-white"></span>
-          </button>
+          </motion.button>
 
           <div className="fixed left-1/2 py-2 -translate-x-1/2 text-white text-3xl">
             {formatScore(state.score)}
           </div>
 
-          <button
+          <motion.button
+            whileTap={{ scale: 0.95 }}
             onClick={() => setShowNextPlayBooster((prev) => !prev)}
             className="w-[240px] md:w-[240px] px-4 py-2 bg-[#7dff09] text-black rounded font-semibold hover:bg-[#6ee800] transition shadow-lg"
           >
             {showNextPlayBooster
               ? "Disable Next Play Booster"
               : "Enable Next Play Booster"}
-          </button>
+          </motion.button>
         </nav>
 
         <main className="w-full h-[53vh] md:h-[70vh]">
@@ -197,7 +199,8 @@ export default function Game() {
 
                 <div className="absolute -top-2 -right-2 z-20">
                   <div className="absolute inset-0 w-8 h-8 rounded-full bg-black z-[-1] translate-x-[-3px] translate-y-[-4px]"></div>
-                  <button
+                  <motion.button
+                    whileTap={{ scale: 0.95 }}
                     onClick={toggleNextBlockVisibility}
                     className="w-6 h-6 flex items-center justify-center bg-[#03c800] text-white text-sm font-bold rounded-full shadow border-2 border-white"
                     title={
@@ -205,7 +208,7 @@ export default function Game() {
                     }
                   >
                     {showNextBlock ? "−" : "+"}
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             </div>

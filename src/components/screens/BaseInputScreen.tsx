@@ -73,9 +73,10 @@ export default function BaseInputScreen({ onBack, onSubmit }: BaseInputScreenPro
           placeholder="e.g., 3"
           className="w-28 px-4 py-2 rounded-xl border-2 border-gray-600 bg-[#111] text-white text-xl text-center caret-blue-500"
         />
-        <button
+        <motion.button
+          whileTap={{ scale: 0.95 }}
           onClick={submitBase}
-          className="h-[48px] aspect-square flex items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-500 transition"
+          className="h-[48px] aspect-square flex items-center justify-center rounded-xl bg-[#0054fd] text-white hover:bg-[#0049dc] transition"
           aria-label="Submit base"
         >
           <svg
@@ -88,7 +89,7 @@ export default function BaseInputScreen({ onBack, onSubmit }: BaseInputScreenPro
           >
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
           </svg>
-        </button>
+        </motion.button>
       </div>
 
       <ErrorAlert visible={errorVisible} message={errorMessage} onAccept={handleAcceptError} />
@@ -96,8 +97,8 @@ export default function BaseInputScreen({ onBack, onSubmit }: BaseInputScreenPro
       <div className="flex justify-center mt-8">
         <motion.button
           onClick={onBack}
-          whileHover={{ scale: 1.05, color: "#3b82f6" }}
-          whileTap={{ scale: 0.95 }}
+          whileHover={{ scale: 1.01, color: "#3b82f6" }}
+          whileTap={{ scale: 0.98 }}
           className="flex items-center space-x-2 text-sm text-gray-400 hover:text-blue-500 transition cursor-pointer select-none"
         >
           <svg

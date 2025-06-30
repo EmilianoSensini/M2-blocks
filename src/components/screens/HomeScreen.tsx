@@ -21,19 +21,21 @@ export default function HomeScreen({ onStartDefault, onCustomBase }: HomeScreenP
       <p className="text-xl text-gray-300">Choose a game mode</p>
 
       <div className="space-y-4">
-        <button
+        <motion.button
+          whileTap={{ scale: 0.97 }}
           onClick={onStartDefault}
-          className="w-full py-3 rounded-xl bg-blue-600 text-white text-lg font-semibold hover:bg-blue-500 transition"
+          className="w-full py-3 rounded-xl bg-[#1361ff] text-white text-lg font-semibold hover:bg-[#142dff] transition"
         >
           🎯 Default Mode
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
+          whileTap={{ scale: 0.97 }}
           onClick={onCustomBase}
-          className="w-full py-3 rounded-xl bg-green-500 text-black text-lg font-semibold hover:bg-green-400 transition"
+          className="w-full py-3 rounded-xl bg-[#00ff83] text-black text-lg font-semibold hover:bg-[#00e15c] transition"
         >
-          🧮 Custom Base Mode
-        </button>
+          🚀 Custom Base Mode
+        </motion.button>
       </div>
     </motion.div>
   );
