@@ -133,7 +133,7 @@ export default function Game() {
       <section className="flex flex-col items-center bg-black min-h-screen relative">
         <nav className="w-full flex sm:flex-row flex-col sm:items-center sm:justify-between items-center justify-center gap-20 lg:gap-0 border-b border-gray-300 px-4 h-[25vh] sm:h-[15vh]">
           <motion.button
-            whileTap={{ scale: 0.95 }}
+            whileTap={{ scale: 0.90, transition: { duration: 0.05 } }}
             onClick={togglePause}
             className="text-white text-3xl font-bold px-3 py-1 rounded hover:bg-gray-700 transition"
           >
