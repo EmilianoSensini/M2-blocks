@@ -27,7 +27,7 @@ Todos estos predicados se inicializan en un método `initGame/2` dentro del arch
 
 ---
 
-## Lógica de gereración de bloque para lanzar
+## Lógica de generación de bloque para lanzar
 
 Es fundamental tener en cuenta la base en la que se esta jugando: a partir de este momento, la base del juego se simbolizará con la letra **b**.
 
@@ -152,7 +152,6 @@ Al igual que la mayoría de los métodos utilizados, el predicado `applyGravity/
 ---
 
 ### Chequeo de colisiones 
-
 El chequeo de colisiones se realiza de manera individual por columna. Para cada columna se recorren sus bloques verticalmente y se determina el **máximo merge** (es decir, la mayor cantidad de bloques que se fusionaron en una sola operación) y el **puntaje total** obtenido. Al final, se calcula la suma de todos los puntajes de las columnas procesadas, y el valor más alto de merge entre ellas. 
 
 Este procesamiento por columna se realiza de forma recursiva, bloque por bloque, con distintos casos posibles según la situación del bloque actual:
@@ -303,6 +302,106 @@ En ese caso, significa que **no hay espacio ni posibilidad de combinación**, po
 
 ### **Avisos de combo y nuevo bloque máximo logrado**
 
+El juego cuenta con un sistema visual de notificaciones que indica al jugador si logró un combo destacado o alcanzó un nuevo bloque máximo en el tablero.
+
+Estos avisos se presentan de forma animada y temporal en pantalla, utilizando la librería `framer-motion` para lograr transiciones suaves, modernas y no intrusivas. Los avisos aparecen durante 1.5 segundos y luego desaparecen automáticamente, proporcionando feedback visual sin interrumpir la jugabilidad.
+
+La detección de un nuevo combo o bloque máximo ocurre durante la aplicación de los efectos luego de un disparo, controlados por el `AnimationService`, que se encarga de aplicar cambios al estado del juego de forma progresiva. A partir de estos efectos, se calcula el combo alcanzado y se determina si el nuevo bloque supera al mayor bloque obtenido hasta el momento. Si este último supera cierta magnitud (a partir de la potencia 10 en la base actual), se despliega también un aviso adicional de eliminación significativa.
+
+> [!NOTE]  
+> Esta funcionalidad mejora la experiencia del jugador al reforzar los logros dentro de una partida, sin requerir interacción adicional por parte del usuario.
+
+---
+
+## **Aspectos destacados del frontend**
+
+A continuación se detallan los elementos más relevantes del desarrollo del frontend del juego:
+
+### **Modos de juego disponibles**
+
+Desde el menú principal, el jugador puede seleccionar entre:
+
+- **Modo original**: basado en la potencia de 2.
+- **Modo alternativo**: permite elegir cualquier base entre 3 y 10 (inclusive), estableciendo una variedad de reglas sin romper la mecánica general del juego. Este rango de valores fue definido de manera azarosa, podría ser **cualquier** base.
+
+---
+
+### **Sonido con control de volumen**
+
+El juego cuenta con música de fondo regulable y la posibilidad de mutear el audio. Este control se encuentra disponible desde el menú de pausa, ya que la música solo se reproduce si se está jugando al juego.
+
+---
+
+### **Menú de pausa funcional**
+
+Permite al jugador pausar la partida en curso, reanudarla más tarde o reiniciarla completamente. El reinicio lleva al menú principal, permitiendo elegir nuevamente el modo de juego.
+
+---
+
+### **Uso de Tailwind CSS**
+
+> [!IMPORTANT]  
+> Se utilizó Tailwind CSS por su enfoque basado en clases utilitarias, que facilita un desarrollo más ágil y consistente, permitiendo aplicar estilos directamente desde el JSX sin necesidad de archivos CSS separados.
+
+Esto redujo considerablemente la cantidad de código redundante y aceleró la iteración visual de los componentes.
+
+---
+
+### **Uso de `framer-motion` para animaciones**
+
+> [!NOTE]  
+> `framer-motion` proporciona una forma elegante, fluida y declarativa de aplicar animaciones en React, lo que mejoró sustancialmente la estética del juego.
+
+Se empleó para las animaciones de entrada/salida de modales, bloques en movimiento, efectos de fusión y eliminación.
+
+---
+
+### **Colores cíclicos para bloques**
+
+Para evitar la repetición de colores entre bloques iguales que estén cerca visualmente, se definió una gama de colores superior a la cantidad máxima de valores posibles en el tablero. Esto mejora la claridad visual y previene confusión en partidas avanzadas.
+
+---
+
+### **Consultas cacheadas al backend**
+
+> [!IMPORTANT]  
+> Ciertas consultas al backend, como las que obtienen las mejores jugadas posibles, se cachean localmente para evitar repeticiones innecesarias mientras el estado del juego no cambie.
+
+Esto mejora la eficiencia y reduce el tráfico innecesario, permitiendo que el usuario consulte la misma información múltiples veces sin costo computacional adicional.
+
+---
+
+### **Manejo de estado complejo con `useReducer`**
+
+> [!NOTE]  
+> Se optó por `useReducer` en lugar de `useState` para manejar el estado general del juego debido a la complejidad e interdependencia de sus distintas propiedades.
+
+Esto permite un manejo más estructurado, predecible y escalable del estado del juego.
+
+---
+
+### **Contexto global con `useContext`**
+
+La base seleccionada del juego es accedida por múltiples componentes. Para evitar prop-drilling y mejorar la organización, se utilizó `useContext` y así mantener un estado global limpio y accesible.
+
+---
+
+### **Modales modernos y dinámicos con animación**
+
+Se diseñaron modales (como el menú de pausa o los avisos de eliminación) con un diseño moderno, animaciones de entrada/salida suaves y una estructura reutilizable, empleando `motion` y diseño responsivo.
+
+---
+
+### **Animaciones de disparo, fusión y caída**
+
+La arquitectura de animaciones sigue un enfoque por servicios, encapsulando la lógica de efectos en un `AnimationService`. Esto permite:
+
+- Ejecutar efectos visuales progresivos.
+- Detectar y mostrar combos o nuevos máximos.
+- Separar claramente la lógica visual de la lógica de estado.
+
+> [!NOTE]  
+> Cada animación (disparo, fusión o caída) se ejecuta en su propio ciclo con pausas temporizadas (`delay`) para mejorar la percepción visual sin afectar la lógica del juego.
 
 ---
 
