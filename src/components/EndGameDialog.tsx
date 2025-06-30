@@ -49,12 +49,13 @@ const EndGameDialog = ({ visible, onRestart }: EndGameModalProps) => {
             <p className="text-lg mb-6">
               You have no more moves left. Would you like to try again?
             </p>
-            <button
+            <motion.button
+              whileTap={{ scale: 0.95 }}
               onClick={onRestart}
               className="bg-blue-600 hover:bg-blue-800 transition px-6 py-2 rounded-full font-semibold text-lg"
             >
               Play Again
-            </button>
+            </motion.button>
           </motion.div>
         </motion.div>
       )}

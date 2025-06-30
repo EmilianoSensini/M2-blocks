@@ -62,26 +62,29 @@ export default function PauseModal({
             <h2 className="text-2xl font-bold mb-6">Pause Menu</h2>
 
             <div className="flex flex-col space-y-4">
-              <button
+              <motion.button
+                whileTap={{ scale: 0.95 }}
                 onClick={onClose}
                 className="bg-[#7dff09] hover:bg-[#6ee800] text-black transition px-6 py-2 rounded-full font-semibold text-lg"
               >
                 Continue Game
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
+                whileTap={{ scale: 0.95 }}
                 onClick={onRestart}
                 className="bg-[#ff1a1a] hover:bg-[#ff0000] transition px-6 py-2 rounded-full font-semibold text-lg"
               >
                 Restart Game
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
+                whileTap={{ scale: 0.95 }}
                 onClick={toggleMute}
                 className="bg-gray-700 hover:bg-gray-600 transition px-6 py-2 rounded-full font-semibold text-lg"
               >
                 {isMuted ? "Unmute Music" : "Mute Music"}
-              </button>
+              </motion.button>
 
               <div className="mt-2">
                 <label className="block mb-1 text-sm">Volume</label>
