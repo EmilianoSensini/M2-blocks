@@ -115,7 +115,7 @@ Cuando existen **varias posiciones con la misma cantidad máxima de bloques veci
 	1. **Cálculo de puntos**: Se calcula el puntaje teniendo en cuenta el valor del bloque a mergear, la cantidad de bloques mergeados y la base en la que se esta jugando
 	2. **Limplieza de posiciones a mergear**: Se eliminan de la grilla las posiciones que van a ser fusionadas.
 	3. **Inserción del bloque**: Se inserta el nuevo bloque en la **posición seleccionada para el mergeo**.
-	4. **Actualización de combo y merge máximo:**: Se incerementa el combo y se acutliza el merge maximo actual y el maximo número de la grilla si el bloque resultante del mergeo es mayor que los valores que se tenían anteriormente.
+	4. **Actualización de combo y merge máximo**: Se incerementa el combo y se acutliza el merge maximo actual y el maximo número de la grilla si el bloque resultante del mergeo es mayor que los valores que se tenían anteriormente.
 4. **Aplicar Gravedad despues del mergeo**: Finalmente, se aplica la gravedad para reorganizar los bloques.  
 A partir de las posiciones que fueron mergeadas, se extraen las **columnas afectadas** (sin repeticiones), y se actualizan los predicados dinámicos auxiliares `currentLastUpdatedPositions/1` y `currentColumnsToApplyGravity/1`. Si bien estos predicados podrían evitarse pasando parámetros explícitos, consideramos que su uso **facilita la lectura y comprensión del código** al reducir la cantidad de argumentos en cada llamada. Luego de la actualización, se llama al predicado [applyGravity/1](#aplicación-de-gravedad).
 
@@ -140,6 +140,7 @@ Al igual que la mayoría de los métodos utilizados, el predicado `applyGravity/
 		* Si el puntaje es **mayor a cero**, se incrementa el combo, se actualizan el `actualMaxMerge` y el `maxGridNumber` si corresponde, y se genera un efecto con los datos actualizados.
 			A partir de la verificación de colisiones **se genera un efecto único**, lo que indica que pudieron suceder fusiones en varios bloques y en diferentes columnas, las cuales se llevaron a cabo de manera paralela. [Ver ejemplo](#caso-colisiónes-en-paralelo)
 
+>  [!NOTE] 
 > Al igual que en el juego original, si en una efecto se fusionarion varios bloques diferentes, **igualmente se considera como un único aumento en el combo**. Esta decisión busca reflejar fielmente el comportamiento del juego base.
 
 3.  **Preparación para el siguiente paso de gravedad**: los valores de los predicados dinámicos `lastUpdatedPositionsInNextRender/1` y `columnsToApplyGravityInNextRender/1` se convierten en los valores de los predicados `currentLastUpdatedPositions/1` y `currentColumnsToApplyGravity/1`, de modo que cuenten con los datos actualizados para la próxima aplicación de gravedad.
@@ -154,9 +155,9 @@ El chequeo de colisiones se realiza de manera individual por columna. Para cada 
 
 Este procesamiento por columna se realiza de forma recursiva, bloque por bloque, con distintos casos posibles según la situación del bloque actual:
 
-1. **Posición fuera de la grilla** : Este es el caso base de corte del predicado recursivo. Ocurre cuando el índice de la posición supera el tamaño de la grilla. En este caso, no se realiza ninguna acción adicional y se retorna lo acumulado hasta el momento.
+1. **Posición fuera de la grilla**: Este es el caso base de corte del predicado recursivo. Ocurre cuando el índice de la posición supera el tamaño de la grilla. En este caso, no se realiza ninguna acción adicional y se retorna lo acumulado hasta el momento.
 2.  **Bloque ya visitado**: Si el bloque actual ya fue procesado previamente (es decir, ya se encuentra en la lista de `lastUpdatedPositionsInNextRender`), se lo ignora y se avanza a la siguiente posición en la columna.
-3.  **Bloque sin procesar** : Si el bloque contiene un número (es decir, no es un espacio vacío), se realiza el siguiente procedimiento::
+3.  **Bloque sin procesar**: Si el bloque contiene un número (es decir, no es un espacio vacío), se realiza el siguiente procedimiento:
 	1. Se procesa el bloque en la posición, es decir que:
 		* Marca el bloque como visitado agregándolo a la lista de lastUpdatedPositions.
 		* Calcula la posición de mergeo y las posiciones que pueden mergearse junto al bloque actual (ver sección [Proceso de mergeo](#proceso-de-mergeo)).
@@ -239,11 +240,11 @@ El fin del juego ocurre cuando la grilla está completamente llena y **no es pos
 
 1. **Se extrae la última fila de la grilla.**
 2. Se analiza el contenido de esa fila bajo los siguientes criterios:
-* **Si hay al menos una celda vacía** (es decir, si se encuentra el carácter `'-'`), entonces **la grilla no está llena** y el predicado **falla**.
-* **Si toda la fila está ocupada**, pero **existe al menos un número igual al bloque que se quiere lanzar**, todavía es posible hacer un disparo (por combinación), por lo tanto, la consulta también **falla**. 
-* El predicado **solo tiene éxito** si:
-	* **Toda la última fila está ocupada**, **y**
-	* **Ninguna celda contiene un valor igual al bloque a lanzar.**
+  * **Si hay al menos una celda vacía** (es decir, si se encuentra el carácter `'-'`), entonces **la grilla no está llena** y el predicado **falla**.
+  * **Si toda la fila está ocupada**, pero **existe al menos un número igual al bloque que se quiere lanzar**, todavía es posible hacer un disparo (por combinación), por lo tanto, la consulta también **falla**. 
+  * El predicado **solo tiene éxito** si:
+	  * **Toda la última fila está ocupada**, **y**
+	  * **Ninguna celda contiene un valor igual al bloque a lanzar.**
 En ese caso, significa que **no hay espacio ni posibilidad de combinación**, por lo que el juego debe finalizar. [Ver ejemplo](#caso-fin-del-juego)
 
 ---
@@ -260,7 +261,9 @@ En ese caso, significa que **no hay espacio ni posibilidad de combinación**, po
 ![Alt Text](https://i.postimg.cc/D0CbpKDB/caso-3.gif)
 ##### Caso mergeo en última posición actualizada
 ![Alt Text](https://i.postimg.cc/P5qdBWWq/caso-6.gif)
+
 Como se puede observar en este caso, la fusión de los dos ochos no ocurre en la posición en la que se disparo, sino que se lleva a cabo en la última posición actualizada, es decir, la más reciente mergeada.
+
 ##### Caso mergeo en posición actual
 ![Alt Text](https://i.postimg.cc/j2nbh71S/caso-4.gif)
 ##### Caso colisiónes en paralelo
