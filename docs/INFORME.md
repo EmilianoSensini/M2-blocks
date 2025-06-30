@@ -17,7 +17,9 @@ Algunos predicados dinámicos usados:
 * `gridNumColumns/1`: Es la cantidad de columnas de la grilla. Se inicializa en el predicado `init/2` y mantiene un valor constante durante la ejecución. De esta forma evitamos pasarlo como parámetro en todos los predicados.
 * `gridLength/1`: Representa el tamaño de la grilla (cantidad total de celdas). Se inicializa al pasar la grilla en `init/2`, y luego se mantiene constante. Tener este valor almacenado como predicado dinámico nos permite evitar calcularlo repetidamente, mejorando así la eficiencia.
 * `maxGridNumber/1`: Corresponde al número del bloque más grande presente en la grilla. Se actualiza durante el juego conforme se generan merges.
-Todos estos predicados se inicializan en un método `initGame/2` dentro del archivo proylcc. Además de estos, hay otros predicados dinámicos que se utilizan en niveles más bajos de programación, los cuales se detallarán en sus secciones correspondientes cuando sea necesario.
+Todos estos predicados se inicializan en un método `initGame/2` dentro del archivo proylcc.
+
+Además de estos, hay otros predicados dinámicos que se utilizan en niveles más bajos de programación, los cuales se detallarán en sus secciones correspondientes cuando sea necesario.
 > [!IMPORTANT]
 >  * La programacion del juego **no esta atada a base dos**, esta generalizada a cualquier base. Es posible ver esto en el modo alternativo que presentamos.
 >  
@@ -29,6 +31,7 @@ Todos estos predicados se inicializan en un método `initGame/2` dentro del arch
 ---
 ## Estructura de efecto
 El concepto de "efecto" es fundamental para comprender el flujo de desarrollo del proyecto. El método principal `shoot/3`, dado un bloque y una columna, no solo actualiza el estado lógico del juego, sino que también devuelve una lista de "efectos". Pero, ¿qué es exactamente un efecto y cómo está conformado?
+
 Un efecto es una instantánea que encapsula los componentes del juego necesarios para que el _frontend_ pueda mostrar la evolución del estado del juego en un ciclo. Una lista secuencial de estos estados puede interpretarse como una animación, permitiendo al cliente visualizar los cambios progresivos dentro del juego tras cada acción.
 Un efecto se define con siete parámetros, de los cuales los primeros cuatro se utilizan principalmente para la lógica del juego y los últimos tres son cruciales para la realización de las animaciones en el _frontend_. La estructura del término `effect` es la siguiente:
 `effect(Grid, Payload, Combo, ActualMaxMerge, CurrentColumnsToApplyGravity, CurrentColumnPosition, MergedPositions)`
@@ -42,7 +45,8 @@ Un efecto se define con siete parámetros, de los cuales los primeros cuatro se 
 ---
 ## Lógica de generación de bloque para lanzar
 
-Es fundamental tener en cuenta la base en la que se esta jugando, a partir de ahora, la base del juego se denotará como **b**.
+> [!NOTE]
+> Es fundamental tener en cuenta la base en la que se esta jugando, a partir de ahora, la base del juego se denotará como **b**.
 
 El metodo principal es `randomBlock/1`, el cual en base al número mas grande de la grilla generara un número random.
 * Si la grilla está vacía, es decir, al comienzo del juego, el número generado será siempre $b^1$ (por defecto 2 si la base es 2).
@@ -137,7 +141,7 @@ A partir de las posiciones que fueron mergeadas, se extraen las **columnas afect
 ---
 
 ### Aplicación de gravedad
-La aplicación de gravedad es una parte esencial de la lógica del juego. Funciona como una **gravedad invertida**, en la que los bloques se mueven hacia arriba, lo que puede generar nuevos mergeos y, en consecuencia, **cadenas de colisiones**.
+La aplicación de gravedad es una parte esencial de la lógica del juego. Funciona como una **gravedad invertida**, en la que los bloques se mueven hacia arriba, lo que puede generar nuevos mergeos y, en consecuencia, **cadenas de colisiones**. [Ver ejemplo](#caso-mergeo-en-cadena) 
 > [!NOTE]  
 >  Para favorecer la eficiencia, la gravedad se aplica **solo a las columnas donde se eliminaron bloques**, en lugar de afectar a toda la grilla. Se optó por trabajar a nivel de columnas (y no de posiciones individuales), ya que si varios bloques fueran eliminados de una misma columna, el rendimiento se vería comprometido. Esta mejora de eficiencia puede no ser evidente en grillas pequeñas, pero en grillas con muchas columnas la diferencia es considerable.
 
@@ -175,7 +179,6 @@ Este procesamiento por columna se realiza de forma recursiva, bloque por bloque,
 	1. Se procesa el bloque en la posición, es decir que:
 		* Marca el bloque como visitado agregándolo a la lista de lastUpdatedPositions.
 		* Calcula la posición de mergeo y las posiciones que pueden mergearse junto al bloque actual (ver sección [Proceso de mergeo](#proceso-de-mergeo)).
-		* Se realiza el mergeo en esa posicion y con todas las posiciones a mergear, 
 		* Realiza el merge y retorna el valor del merge y los puntos ganados. Si no hay bloques para fusionar, ambos valores son cero.
 	2. Luego se continúa recursivamente con el siguiente bloque en la misma columna.
 	3. Se acumulan los puntos del bloque actual con los del resto de la columna.
@@ -186,6 +189,7 @@ Este procesamiento por columna se realiza de forma recursiva, bloque por bloque,
 
 ## **Limpieza de bloques retirados**
 Este procedimiento se ejecuta en la **etapa final del disparo**, cuando ya se han producido todas las colisiones y fusiones posibles, y no queda nada más por mergear. En este punto, se evalúa si corresponde **eliminar bloques pequeños** en función del valor máximo alcanzado durante el disparo. [Ver ejemplo](#caso-eliminación-del-más-chico)
+
 Recibe los efectos acumulados hasta el momento y retorna los efectos finales luego del posible removimiento del bloque más chico.
 
 > [!NOTE]  
@@ -504,6 +508,9 @@ Una vez finalizado el juego, se muestra una pantalla con un botón cuya funciona
 ![Caso mergeo en posición con más adyacentes](/docs/images/merge_at_block_with_most_neighbors.gif)
 ##### Caso mergeo en la posición de arriba
 ![Caso mergeo en la posición de arriba](/docs/images/merge_on_upper_position.gif)
+
+Como se puede observar en este caso, la fusión de los bloques mantiene preferencia por la posición de arriba, que sobre la última actualizada, es decir, la más reciente mergeada.
+
 ##### Caso mergeo en última posición actualizada
 ![Caso mergeo en última posición actualizada](/docs/images/merge_at_last_updated_positions.gif)
 
