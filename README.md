@@ -111,4 +111,4 @@ localmente, en la carpeta `node_modules`.
 
 ## 📄 Informe final del proyecto
 
-[Ver informe completo](documentacion/informe.md)
+[Ver informe completo](docs/INFORME.md)
