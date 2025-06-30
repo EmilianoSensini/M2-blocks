@@ -3,9 +3,9 @@
 
 ---
 **Comisión 22**:
-- Paul Agustin
-- Sensini Serier Emiliano
-- Castro Thomas
+- Paul, Agustin
+- Sensini Serier, Emiliano
+- Castro, Thomas
 ---
 
 # Consideraciones generales del proyecto
@@ -36,8 +36,6 @@ El metodo principal es `randomBlock/1`, el cual en base al número mas grande de
 *  De lo contrario, se obtiene el número máximo actual (`maxGridNumber`), y en base a ese valor, se calcula un rango permitido para generar un nuevo bloque aleatorio, y se genera un número aleatorio que es una potencia de la base dentro de ese rango.
 
 Para determinar los límites superior e inferior del rango desde el cual se puede generar un número aleatorio, se procede de la siguiente manera: conociendo la base del juego (que permanece constante a lo largo de todo el juego y se accede a través de un predicado dinámico `gameBaseNumber/1`), se extrae el exponente, y con ese exponente se puede establecer el rango de generación. Esto se lleva a cabo según la siguiente tabla.
-
----
 
 #### Tabla de reglas de generación y eliminación 
 
@@ -71,9 +69,10 @@ Una vez que el jugador tiene un bloque y selecciona una columna para lanzarlo, s
 1. **Reseteo del combo actual y el maximo merge logrado en el disparo**: El combo actual y el máximo merge logrado durante el disparo se reinician a 0. Estos atributos están implementados como predicados dinámicos, con el nombre de `currentCombo/1` y `actualMaxMerge/1`. Como ambos se actualizan durante la ejecución del disparo, es fundamental reiniciar su estado al comienzo de cada nuevo lanzamiento.
 
 2. **Insertar bloque en columna**: En esta etapa se evalúa si el bloque puede ser insertado en la columna indicada. Se realiza mediante un predicado auxiliar que contempla tres casos posibles:
-		* **La columna tiene espacio libre:** el bloque se inserta correctamente y se devuelve el efecto correspondiente a la inserción.
-		* **La columna está llena**, pero **el bloque lanzado coincide con el último bloque de la columna:** en este caso, ambos bloques se mergean. El resultado de la fusión reemplaza al último bloque de la columna. Además, se actualizan el `currentCombo` y el `actualMaxMerge`, y se devuelve el efecto correspondiente.
-		* **La columna está llena** y **el bloque no coincide con el último bloque:** el predicado auxiliar falla, lo cual es correcto, ya que el disparo no es válido en esa columna.
+
+	* **La columna tiene espacio libre:** el bloque se inserta correctamente y se devuelve el efecto correspondiente a la inserción.
+	* **La columna está llena**, pero **el bloque lanzado coincide con el último bloque de la columna:** en este caso, ambos bloques se mergean. El resultado de la fusión reemplaza al último bloque de la columna. Además, se actualizan el `currentCombo` y el `actualMaxMerge`, y se devuelve el efecto correspondiente.
+	* **La columna está llena** y **el bloque no coincide con el último bloque:** el predicado auxiliar falla, lo cual es correcto, ya que el disparo no es válido en esa columna.
 
 Una vez insertado el bloque, se analiza la posición resultante y se determinan las posibles fusiones en cadena provocadas por el disparo. Esta etapa se lleva a cabo mediante un predicado separado, que devuelve una lista de efectos asociados a cada uno de los mergeos efectuados.
 
