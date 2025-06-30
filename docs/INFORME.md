@@ -218,9 +218,10 @@ Por eso se utiliza `appendIfNotEmpty/3`, que solo concatena si la segunda lista 
 
 ## **Booster  _Hint jugada_**
 >  [!NOTE] 
->  Para utilizar el **booster hint jugada**, primero se debe presionar el botón **Enable next plays visualizer**. Luego, se puede hacer clic en cualquier columna para visualizar el resultado potencial de disparar un bloque en ella. Este procedimiento se puede repetir todas las veces que se desee. Para desactivarlo, simplemente se debe presionar el botón **Disable next plays visualizer**, tras lo cual el usuario puede continuar jugando normalmente.
->  💡**Optimización:**
->  Una vez cliqueado el botón **Enable next plays visualizer**, se calculan una sola vez las jugadas de cada columna, y el click en la columna simplemente decide qué jugada mostrar y cuál ocultar, sin que se esté computando la jugada con cada click realizado, lo que incrementa la eficiencia.
+>  * Para utilizar el **booster hint jugada**, primero se debe presionar el botón **Enable next plays visualizer**. Luego, se puede hacer click en cualquier columna para visualizar el resultado potencial de disparar un bloque en ella. Este procedimiento se puede repetir todas las veces que se desee. Para desactivarlo, simplemente se debe presionar el botón **Disable next plays visualizer**, tras lo cual el usuario puede continuar jugando normalmente.
+
+> [!IMPORTANT]  
+> 💡Optimización: Una vez cliqueado el botón Enable next plays visualizer, las jugadas posibles de cada columna se calculan una sola vez, y luego cada click simplemente decide qué jugada mostrar y cuál ocultar, sin volver a computar en cada interacción, lo que incrementa notablemente la eficiencia. Además, si el botón se desactiva o reactiva sin que cambie el estado del juego, las consultas ya realizadas se reutilizan gracias al sistema de cacheo local, evitando repeticiones innecesarias, reduciendo el tráfico y permitiendo que el usuario acceda varias veces a la misma información sin costo computacional adicional.
  
 La implementación del **booster hint jugada** es, en términos generales, sencilla: consiste en simular el disparo del bloque en cada columna, registrar el combo resultante y el valor máximo de merge alcanzado, y luego restaurar el estado del juego como si nada hubiese pasado.
 
@@ -248,7 +249,8 @@ Si el disparo no se puede realizar (por ejemplo, si la columna está llena), se 
 El juego mantiene en todo momento dos bloques aleatorios: uno que se utiliza para disparar (`shootBlock`) y otro que se presenta como el *bloque siguiente* (`nextRandomBlock`). Esta lógica anticipada permite una transición fluida entre jugadas y le da al jugador una pista visual sobre lo que se viene, si decide revelarlo haciendo uso del booster.
 
 La sección inferior de la pantalla contiene una representación visual de estos bloques, con la posibilidad de alternar la visibilidad del bloque siguiente mediante un botón (+/−). Este detalle mejora la experiencia de usuario al brindar cierto grado de planificación sin sobrecargar la interfaz.
-
+> [!IMPORTANT]
+>  El juego original opta por activar este potenciador luego de desbloquear un nuevo bloque mayor en la grilla, manteniéndolo activo durante un tiempo considerable. Nosotros decidimos **omitir dicha implementación**, ya que consideramos que dificultaría en exceso los casos de prueba. En su lugar, optamos por mantenerlo siempre activo, con la posibilidad de ocultarlo manualmente. En caso de que fuera necesario implementar el comportamiento original, se eliminaría el botón (+/-) y la funcionalidad de mostrar u ocultar se gestionaría de forma automática.
 ### Mecánica de actualización
 
 Cada vez que el jugador dispara un bloque, ocurre la siguiente secuencia:
@@ -360,15 +362,6 @@ Se empleó para las animaciones de entrada/salida de modales, bloques en movimie
 ### **Colores cíclicos para bloques**
 
 Para evitar la repetición de colores entre bloques iguales que estén cerca visualmente, se definió una gama de colores superior a la cantidad máxima de valores posibles en el tablero. Esto mejora la claridad visual y previene confusión en partidas avanzadas.
-
----
-
-### **Consultas cacheadas al backend**
-
-> [!IMPORTANT]  
-> Ciertas consultas al backend, como las que obtienen las mejores jugadas posibles, se cachean localmente para evitar repeticiones innecesarias mientras el estado del juego no cambie.
-
-Esto mejora la eficiencia y reduce el tráfico innecesario, permitiendo que el usuario consulte la misma información múltiples veces sin costo computacional adicional.
 
 ---
 
@@ -490,6 +483,7 @@ El fin del juego ocurre cuando la grilla está completamente llena y **no es pos
 	  * **Ninguna celda contiene un valor igual al bloque a lanzar.**
 En ese caso, significa que **no hay espacio ni posibilidad de combinación**, por lo que el juego debe finalizar. [Ver ejemplo](#caso-fin-del-juego)
 
+Una vez finalizado el juego, se muestra una pantalla con un botón cuya funcionalidad es reiniciar la grilla y el puntaje a su estado inicial.
 ---
 
 ### **Casos de prueba significativos**
