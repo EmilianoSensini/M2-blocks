@@ -286,20 +286,6 @@ Esta tabla resume cómo se formatean los números para que sean compactos, legib
 
 ---
 
-### **Fin de juego**
-El fin del juego ocurre cuando la grilla está completamente llena y **no es posible disparar ningún bloque**. Para verificar esta condición, se implementó el predicado `isGridFull/1`, que recibe como argumento el bloque que se desea lanzar y realiza la siguiente lógica:
-
-1. **Se extrae la última fila de la grilla.**
-2. Se analiza el contenido de esa fila bajo los siguientes criterios:
-  * **Si hay al menos una celda vacía** (es decir, si se encuentra el carácter `'-'`), entonces **la grilla no está llena** y el predicado **falla**.
-  * **Si toda la fila está ocupada**, pero **existe al menos un número igual al bloque que se quiere lanzar**, todavía es posible hacer un disparo (por combinación), por lo tanto, la consulta también **falla**. 
-  * El predicado **solo tiene éxito** si:
-	  * **Toda la última fila está ocupada**, **y**
-	  * **Ninguna celda contiene un valor igual al bloque a lanzar.**
-En ese caso, significa que **no hay espacio ni posibilidad de combinación**, por lo que el juego debe finalizar. [Ver ejemplo](#caso-fin-del-juego)
-
----
-
 ### **Avisos de combo y nuevo bloque máximo logrado**
 
 El juego cuenta con un sistema visual de notificaciones que indica al jugador si logró un combo destacado o alcanzó un nuevo bloque máximo en el tablero.
@@ -394,14 +380,76 @@ Se diseñaron modales (como el menú de pausa o los avisos de eliminación) con 
 
 ### **Animaciones de disparo, fusión y caída**
 
-La arquitectura de animaciones sigue un enfoque por servicios, encapsulando la lógica de efectos en un `AnimationService`. Esto permite:
-
-- Ejecutar efectos visuales progresivos.
-- Detectar y mostrar combos o nuevos máximos.
-- Separar claramente la lógica visual de la lógica de estado.
+Para lograr una experiencia visual atractiva y coherente, el sistema de animaciones fue diseñado siguiendo una arquitectura basada en servicios, centralizada en una clase llamada `AnimationService`. Esta clase coordina la progresión de efectos recibidos desde el backend (como fusiones o eliminaciones) y los aplica uno a uno de forma secuencial con `delays`, permitiendo que el jugador perciba claramente cada paso de la evolución del tablero.
 
 > [!NOTE]  
-> Cada animación (disparo, fusión o caída) se ejecuta en su propio ciclo con pausas temporizadas (`delay`) para mejorar la percepción visual sin afectar la lógica del juego.
+> Esta separación entre lógica de estado y lógica visual permite mantener un código limpio y modular, donde el flujo de la animación está desacoplado de los componentes visuales.
+
+---
+
+#### **Control de efectos con `AnimationService`**
+
+El método `animateEffect` de esta clase se encarga de:
+
+- Aplicar los cambios del backend al grid actual (`SET_GRID`) paso a paso.
+- Disparar actualizaciones de puntaje (`INCREMENT_SCORE`).
+- Detectar y mostrar combos o nuevos bloques máximos con avisos temporales.
+- Coordinar los efectos visuales correspondientes mediante flags como `movedUpColumns`, `mergedPositions` y `shotPosition`, que luego son utilizados para determinar qué celdas deben animarse.
+
+Cada efecto se pausa 375 ms antes de pasar al siguiente. Esto permite observar de manera clara y animada cada bloque que sube, cae o se fusiona antes de continuar con el siguiente estado del juego.
+
+> [!IMPORTANT]  
+> Se guarda una copia del `grid` previo (`lastGrid`) manualmente en una variable local dentro del ciclo, en lugar de depender de `getState().grid`, para evitar inconsistencias por los renders asincrónicos de React. Esto asegura que las comparaciones entre estados (como en la animación de caída) se hagan correctamente en el orden real de ejecución.
+
+Además, el sistema detecta cuándo el `shootMaxNumber` supera el mayor bloque logrado anteriormente. A partir del exponente alcanzado (calculado con logaritmos en la base actual), se activa un aviso visual personalizado mostrando qué bloque fue eliminado como consecuencia del nuevo merge.
+
+---
+
+#### **Identificación de celdas animadas**
+
+La animación de bloques que suben o caen se controla a través del helper `calculateAnimatedIndices`, que compara el `currentGrid` con el `previousGrid`:
+
+- Se filtran las columnas que subieron (`movedUpColumns`), excepto la del disparo.
+- En cada columna afectada, se detectan nuevas apariciones de bloques en celdas que previamente estaban vacías.
+- A partir de ahí, se marca toda la columna desde esa fila hacia abajo como animada.
+
+Este set de índices se utiliza para decidir qué bloques deben tener clases especiales como `animate-slide-up`, simulando una animación de caída.
+
+---
+
+#### **Clases de animación por tipo de efecto**
+
+A cada bloque se le asigna una clase según su rol en el ciclo de animación actual:
+
+| Rol del bloque         | Clase CSS aplicada         | Efecto visual                       |
+|------------------------|----------------------------|-------------------------------------|
+| Bloque disparado       | `animate-shot-up`          | Movimiento hacia arriba             |
+| Bloque caído           | `animate-slide-up`         | Desplazamiento suave desde arriba   |
+| Bloque fusionado       | `animate-pop`              | Expansión y desaparición temporal   |
+
+Estas clases se combinan de forma condicional en `getAnimationClass`, y permiten aplicar múltiples efectos sobre un mismo bloque si corresponde.
+
+---
+
+> [!NOTE]  
+> Las animaciones no solo cumplen una función estética, sino también informativa. Cada movimiento refuerza visualmente la lógica interna del juego, ayudando al jugador a comprender mejor las consecuencias de sus acciones.
+
+> [!TIP]  
+> El uso de `framer-motion` en los modales y popups complementa estas animaciones con transiciones suaves para elementos que aparecen o desaparecen, como los avisos de combo o el bloque eliminado.
+
+---
+
+### **Fin de juego**
+El fin del juego ocurre cuando la grilla está completamente llena y **no es posible disparar ningún bloque**. Para verificar esta condición, se implementó el predicado `isGridFull/1`, que recibe como argumento el bloque que se desea lanzar y realiza la siguiente lógica:
+
+1. **Se extrae la última fila de la grilla.**
+2. Se analiza el contenido de esa fila bajo los siguientes criterios:
+  * **Si hay al menos una celda vacía** (es decir, si se encuentra el carácter `'-'`), entonces **la grilla no está llena** y el predicado **falla**.
+  * **Si toda la fila está ocupada**, pero **existe al menos un número igual al bloque que se quiere lanzar**, todavía es posible hacer un disparo (por combinación), por lo tanto, la consulta también **falla**. 
+  * El predicado **solo tiene éxito** si:
+	  * **Toda la última fila está ocupada**, **y**
+	  * **Ninguna celda contiene un valor igual al bloque a lanzar.**
+En ese caso, significa que **no hay espacio ni posibilidad de combinación**, por lo que el juego debe finalizar. [Ver ejemplo](#caso-fin-del-juego)
 
 ---
 

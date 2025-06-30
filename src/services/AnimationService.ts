@@ -9,6 +9,8 @@ import {
   GameState 
 } from "../hooks/useGameState";
 
+const MIN_POSSIBLE_COMBO = 2;
+
 export class AnimationService {
   constructor(
     private base: number,
@@ -38,7 +40,7 @@ export class AnimationService {
         mergedPos,
       ] = effect.args;
 
-      if (currentCombo !== lastCombo && currentCombo > 2) {
+      if (currentCombo !== lastCombo && currentCombo > MIN_POSSIBLE_COMBO) {
         lastCombo = currentCombo;
         comboDetected = currentCombo;
       }
