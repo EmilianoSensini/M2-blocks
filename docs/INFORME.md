@@ -5,7 +5,7 @@
 **Comisión 22**:
 - Paul, Agustin
 - Sensini Serier, Emiliano
-- Castro, Thomas
+- Castro Lopez, Thomas
 ---
 
 # Consideraciones generales del proyecto
@@ -231,9 +231,59 @@ Si el disparo no se puede realizar (por ejemplo, si la columna está llena), se 
 
 ### **Booster  _Bloque siguiente_**
 
+El juego mantiene en todo momento dos bloques aleatorios: uno que se utiliza para disparar (`shootBlock`) y otro que se presenta como el *bloque siguiente* (`nextRandomBlock`). Esta lógica anticipada permite una transición fluida entre jugadas y le da al jugador una pista visual sobre lo que se viene, si decide revelarlo haciendo uso del booster.
+
+La sección inferior de la pantalla contiene una representación visual de estos bloques, con la posibilidad de alternar la visibilidad del bloque siguiente mediante un botón (+/−). Este detalle mejora la experiencia de usuario al brindar cierto grado de planificación sin sobrecargar la interfaz.
+
+#### Mecánica de actualización
+
+Cada vez que el jugador dispara un bloque, ocurre la siguiente secuencia:
+
+1. El bloque que estaba almacenado como *siguiente random block* se convierte en el nuevo `shootBlock`.
+2. Se solicita un nuevo bloque aleatorio al backend para reemplazar al siguiente.
+3. Se actualiza el estado del tablero según el resultado de la jugada (colisiones, merges, eliminaciones, etc.).
+
+>  [!NOTE]  
+> La consulta al backend que obtiene el nuevo *bloque siguiente* (`randomBlock/1`) se realiza **después** de aplicar los efectos del disparo, lo que garantiza que esté basado en un estado actualizado del tablero.
+
+#### Caso especial: conflicto de bloques
+
+Puede ocurrir una situación especial relacionada con el orden en que se solicitan los bloques aleatorios.  
+
+Cuando se dispara un bloque (`shootBlock`), este acciona una serie de efectos visuales en el tablero.  
+
+Al mismo tiempo, se realiza un intercambio: el bloque que hasta ese momento era el `nextRandomBlock` pasa a ocupar el rol de `shootBlock`, y se solicita un nuevo bloque para convertirse en el nuevo `nextRandomBlock`.  
+
+Sin embargo, este `nextRandomBlock` nuevo `shootBlock` —que se obtuvo **antes de disparar**— puede coincidir con un bloque que acaba de ser eliminado como consecuencia del disparo. Esto genera una inconsistencia visual y lógica: el bloque que se muestra como el siguiente en dispararse estaría, en realidad, representando un bloque que ya no existe en el tablero.  
+
+> [!IMPORTANT]  
+> Para evitar esta inconsistencia, se realiza una verificación tras el disparo.  
+> Si el `nextRandomBlock` coincide con un bloque eliminado, se intercambia por el nuevo bloque recién generado y se solicita inmediatamente **otro bloque aleatorio adicional** para completar el ciclo.  
+> Este nuevo bloque nunca representará un valor inválido, ya que se genera después de que el tablero ha sido actualizado por completo con los efectos del disparo.  
+
+Este mecanismo garantiza que los bloques que se muestran como próximos siempre estén en sincronía con el estado real del tablero, evitando errores causados por adelantar información sobre un entorno que aún no fue modificado.
+
 ---
 
 ### **Formateo de números**
+
+El formateo convierte números grandes en una representación compacta con sufijos, facilitando su lectura.
+
+| Rango de Valor                         | Sufijo | `formatCompactNumber`                | `formatScore`                      |
+|--------------------------------------|--------|------------------------------------|----------------------------------|
+| Menor a 10,000                       | —      | Número completo (sin cambios)       | Número completo (sin cambios)     |
+| 10,000 a menos de 1,000,000          | k      | Valor / 1,000, sin decimales        | Valor / 1,000, con 1 decimal      |
+| 1,000,000 a menos de 1,000,000,000   | M      | Valor / 1,000,000, 0 o 1 decimal    | Valor / 1,000,000, con 2 decimales|
+| 1,000,000,000 a menos de 1T           | B      | Valor / 1,000,000,000, 0 o 1 decimal| Valor / 1,000,000,000, con 3 decimales |
+| 1,000,000,000,000 a menos de 1Q        | T      | Valor / 1,000,000,000,000, 0 o 1 decimal | Valor / 1,000,000,000,000, con 3 decimales |
+| 1,000,000,000,000,000 a menos de 1E    | Q      | Valor / 1,000,000,000,000,000, 0 o 1 decimal | Valor / 1,000,000,000,000,000, con 3 decimales |
+| 1,000,000,000,000,000,000 y más        | e      | Valor / 1,000,000,000,000,000,000, con 2 decimales | Valor / 1,000,000,000,000,000,000, con 4 decimales |
+
+> [!NOTE]  
+> En `formatCompactNumber`, los decimales `.0` son eliminados para mostrar solo los significativos.  
+> En `formatScore`, se mantiene la precisión decimal para un detalle mayor en el puntaje.
+
+Esta tabla resume cómo se formatean los números para que sean compactos, legibles y consistentes en la interfaz del juego.
 
 ---
 
