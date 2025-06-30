@@ -455,6 +455,7 @@ Se optimizó especialmente la barra de navegación para dispositivos móviles, a
 
 Esta mejora amplía el alcance de la aplicación, permitiendo que los usuarios jueguen desde cualquier lugar y con cualquier tipo de pantalla sin perder funcionalidad ni estética.
 
+![Alt Text](https://i.postimg.cc/9Q6rcR6s/caso-13.gif)
 ---
 
 ### Adversidades enfrentadas
@@ -488,6 +489,13 @@ Una vez finalizado el juego, se muestra una pantalla con un botón cuya funciona
 ---
 
 ### **Casos de prueba significativos**
+
+### **Modo alternativo**
+![Alt Text](https://i.postimg.cc/QM445rQr/caso-2.gif)
+
+![Alt Text](https://i.postimg.cc/1XDfn9DJ/caso-14.gif)
+### Caso mergeo en cadena
+![Alt Text](https://i.postimg.cc/dtPK4RK7/caso-12.gif)
 ##### Caso mergeo en posición con más adyacentes
 ![Alt Text](https://i.postimg.cc/7hn1tzD4/caso-1.gif)
 ##### Caso mergeo en la posición de arriba
