@@ -17,7 +17,7 @@ Algunos predicados dinámicos usados:
 * `gridLength/1`: Representa el tamaño de la grilla (cantidad total de celdas). Se inicializa al pasar la grilla en `init/2`, y luego se mantiene constante. Tener este valor almacenado como predicado dinámico nos permite evitar calcularlo repetidamente, mejorando así la eficiencia.
 * `maxGridNumber/1`: Corresponde al número del bloque más grande presente en la grilla. Se actualiza durante el juego conforme se generan merges.
 Todos estos predicados se inicializan en un método `initGame/2` dentro del archivo proylcc. Además de estos, hay otros predicados dinámicos que se utilizan en niveles más bajos de programación, los cuales se detallarán en sus secciones correspondientes cuando sea necesario.
-> [!NOTE]  
+> [!IMPORTANT]
 >  * La programacion del juego **no esta atada a base dos**, esta generalizada a cualquier base. Es posible ver esto en el modo alternativo que presentamos.
 >  
 > * La lógica del juego es **ajustable a cualquier tamaño de cuadrícula y número de columnas**, siempre que sean coherentes (es decir, la longitud de la cuadrícula debe ser un múltiplo de la cantidad de columnas). Sin embargo, el front-end no está diseñado para cualquier tamaño, y en algunos casos la visualización se verá afectada.
@@ -76,10 +76,12 @@ Una vez que el jugador tiene un bloque y selecciona una columna para lanzarlo, s
 
 Una vez insertado el bloque, se analiza la posición resultante y se determinan las posibles fusiones en cadena provocadas por el disparo. Esta etapa se lleva a cabo mediante un predicado separado, que devuelve una lista de efectos asociados a cada uno de los mergeos efectuados.
 
+> [!NOTE]
 > Se explicará esta lógica en profundidad más adelante. [Ir a proceso de mergeo](#proceso-de-mergeo)
 
 3.  **Remover el mas chico de ser necesario** Esta es la etapa final del disparo. Luego de que se hayan ejecutado todos los mergeos provocados por el lanzamiento, se llama a un método auxiliar que, en base al valor del `actualMaxMerge`, elimina el o los bloques más pequeños si es necesario.
 
+> [!NOTE]
 > Al igual que el paso anterior, este mecanismo se detalla en una sección posterior del informe. [Ir a limpieza de los bloques más pequeños](#limpieza-de-bloques-retirados)
 
 ---
@@ -91,7 +93,7 @@ El mergeo es una parte fundamental del juego, y lograr que se comporte de manera
 El predicado encargado del mergeo se divide en **fases con responsabilidades bien separadas**, que en conjunto se encargan de llevar a cabo la operación completa:
 
 1. **Encontrar oportunidad de mergeo**: Este método cumple una tarea primordial: determinar **dónde** debe ocurrir el mergeo y **qué bloques** deben participar. El sistema de prioridades que sigue este análisis es interesante, ya que **no se limita a los bloques adyacentes del bloque insertado**, sino que también considera los **adyacentes de esos adyacentes**.
-> [!NOTE]  
+> [!IMPORTANT]  
 >  **Prioridad por cantidad de bloques iguales**:  
 **Siempre** tiene prioridad la posición que cuente con **mayor cantidad de bloques adyacentes con el mismo valor, esto es, siempre tiene prioridad la posición con mayor cantidad posible de merges o fusiones**.   
 [Ver ejemplo](#caso-mergeo-en-posición-con-más-adyacentes).
