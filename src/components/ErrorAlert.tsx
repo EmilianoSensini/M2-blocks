@@ -51,7 +51,7 @@ export default function ErrorAlert({ visible, message, onAccept }: ErrorAlertPro
               <div className="flex items-center space-x-2">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-8 w-8 text-red-600"
+                  className="h-8 w-8 text-[#ff1a1a]"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -63,13 +63,13 @@ export default function ErrorAlert({ visible, message, onAccept }: ErrorAlertPro
                     d="M12 9v4m0 4h.01M12 3C7.03 3 3 7.03 3 12s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9z"
                   />
                 </svg>
-                <h3 className="text-2xl font-bold text-red-600">Error</h3>
+                <h3 className="text-2xl font-bold text-[#ff1a1a]">Error</h3>
               </div>
               <p className="text-gray-300">{message}</p>
               <motion.button
                 whileTap={{ scale: 0.95 }}
                 onClick={onAccept}
-                className="mt-4 bg-red-600 hover:bg-red-700 transition px-6 py-2 rounded-full font-semibold text-white"
+                className="mt-4 bg-[#ff1a1a] hover:bg-[#ff0000] transition px-6 py-2 rounded-full font-semibold text-white"
               >
                 Accept
               </motion.button>
