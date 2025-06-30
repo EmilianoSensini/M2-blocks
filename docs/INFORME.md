@@ -102,10 +102,10 @@ Cuando existen **varias posiciones con la misma cantidad máxima de bloques veci
   1. **La posicion de arriba**: Si la posición ubicada encima del bloque insertado se encuentra entre las mejores opciones, entonces tiene la **máxima prioridad**, y el mergeo debe realizarse ahí.
 	[Ver ejemplo](#caso-mergeo-en-la-posición-de-arriba)
 		
-	2. **La última posición actualizada:** Si no se cumple el caso anterior, se prioriza la **última posición que fue actualizada** en caso de que integre la lista de mejores opciones.
+  2. **La última posición actualizada:** Si no se cumple el caso anterior, se prioriza la **última posición que fue actualizada** en caso de que integre la lista de mejores opciones.
 	[Ver ejemplo](#caso-mergeo-en-última-posición-actualizada)
 		
-	3. **La posición originalmente analizada (por defecto):** Si ninguna de las condiciones anteriores se cumple, el mergeo se realiza en la **posición del bloque insertado**.
+  3. **La posición originalmente analizada (por defecto):** Si ninguna de las condiciones anteriores se cumple, el mergeo se realiza en la **posición del bloque insertado**.
 	[Ver ejemplo](#caso-mergeo-en-posición-actual)
 
 2. **Verificar si hay posiciones para mergear**: En esta fase se analizan las posiciones obtenidas en el paso anterior:
@@ -135,8 +135,8 @@ Al igual que la mayoría de los métodos utilizados, el predicado `applyGravity/
 	1. **Reorganización de columnas**: Se extraen los bloques con valor numérico de cada columna afectada y se reordenan, moviéndolos hacia la parte superior de la grilla. Esto genera el **efecto inicial** del paso.
 	2. **Preparación del siguiente render**: Se inicializan los predicados dinámicos auxiliares:`lastUpdatedPositionsInNextRender/1` y  `columnsToApplyGravityInNextRender/1` . 
 	Estos predicados podrían evitarse, pero decidimos conservarlos como dinámicos para **reducir la cantidad de argumentos y mejorar la legibilidad** del código. Su función es acumular las posiciones y columnas afectadas por colisiones en el ciclo actual, para luego pasar a ser las "current" en el siguiente paso de gravedad.
-	4. **Chequeo de colisiones**: Se chequean las colisiones con [checkCollisions/3](#chequeo-de-colisiones), el cual sera explicado mas adelante. En resumen, este método aplica todas las colisiones posibles en las columnas pasadas por parámetro: actualiza la grilla, calcula el **puntaje acumulado**, guarda el **máximo mergeo causado** y devuelve las **posiciones mergeadas**, que luego se usan para animaciones.
-	5. **Creacion del efecto en base al puntaje acumulado**
+	3. **Chequeo de colisiones**: Se chequean las colisiones con [checkCollisions/3](#chequeo-de-colisiones), el cual sera explicado mas adelante. En resumen, este método aplica todas las colisiones posibles en las columnas pasadas por parámetro: actualiza la grilla, calcula el **puntaje acumulado**, guarda el **máximo mergeo causado** y devuelve las **posiciones mergeadas**, que luego se usan para animaciones.
+	4. **Creacion del efecto en base al puntaje acumulado**
 		* Si el **puntaje acumulado** es cero, significa que **no hubo merges**; la lista de efectos solo contiene el efecto inicial.
 		* Si el puntaje es **mayor a cero**, se incrementa el combo, se actualizan el `actualMaxMerge` y el `maxGridNumber` si corresponde, y se genera un efecto con los datos actualizados.
 			A partir de la verificación de colisiones **se genera un efecto único**, lo que indica que pudieron suceder fusiones en varios bloques y en diferentes columnas, las cuales se llevaron a cabo de manera paralela. [Ver ejemplo](#caso-colisiónes-en-paralelo)
