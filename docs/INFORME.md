@@ -9,11 +9,11 @@
 - Castro Lopez, Thomas
 ---
 
-# Consideraciones generales del proyecto
+## Consideraciones generales del proyecto
 
 Nuestro proyecto utiliza una serie de **predicados dinámicos**, los cuales consideramos útiles a lo largo del desarrollo. Algunos se emplean para reducir la cantidad de parámetros entre predicados, y otros para favorecer la eficiencia del programa.
 Algunos predicados dinámicos usados:
-* `currentGrid/1`: Es la grilla actual, y es accedida y actulaizada a lo largo de todo el codigo.
+* `currentGrid/1`: Es la grilla actual, y es accedida y actualizada lo largo de todo el codigo.
 * `gridNumColumns/1`: Es la cantidad de columnas de la grilla. Se inicializa en el predicado `init/2` y mantiene un valor constante durante la ejecución. De esta forma evitamos pasarlo como parámetro en todos los predicados.
 * `gridLength/1`: Representa el tamaño de la grilla (cantidad total de celdas). Se inicializa al pasar la grilla en `init/2`, y luego se mantiene constante. Tener este valor almacenado como predicado dinámico nos permite evitar calcularlo repetidamente, mejorando así la eficiencia.
 * `maxGridNumber/1`: Corresponde al número del bloque más grande presente en la grilla. Se actualiza durante el juego conforme se generan merges.
@@ -21,16 +21,28 @@ Todos estos predicados se inicializan en un método `initGame/2` dentro del arch
 > [!IMPORTANT]
 >  * La programacion del juego **no esta atada a base dos**, esta generalizada a cualquier base. Es posible ver esto en el modo alternativo que presentamos.
 >  
-> * La lógica del juego es **ajustable a cualquier tamaño de cuadrícula y número de columnas**, siempre que sean coherentes (es decir, la longitud de la cuadrícula debe ser un múltiplo de la cantidad de columnas). Sin embargo, el front-end no está diseñado para cualquier tamaño, y en algunos casos la visualización se verá afectada.
+> * La lógica del juego es **ajustable a cualquier tamaño de cuadrícula y número de columnas**, siempre que sean coherentes (es decir, la longitud de la cuadrícula debe ser un múltiplo de la cantidad de columnas). Sin embargo, el _frontend_ no está diseñado para cualquier tamaño, y en algunos casos la visualización se verá afectada.
 
 > [!WARNING]  
 > Si estás testeando casos de grillas en una base específica, es necesario que el modo corresponda con esa base.
 
 ---
-
+## Estructura de efecto
+El concepto de "efecto" es fundamental para comprender el flujo de desarrollo del proyecto. El método principal `shoot/3`, dado un bloque y una columna, no solo actualiza el estado lógico del juego, sino que también devuelve una lista de "efectos". Pero, ¿qué es exactamente un efecto y cómo está conformado?
+Un efecto es una instantánea que encapsula los componentes del juego necesarios para que el _frontend_ pueda mostrar la evolución del estado del juego en un ciclo. Una lista secuencial de estos estados puede interpretarse como una animación, permitiendo al cliente visualizar los cambios progresivos dentro del juego tras cada acción.
+Un efecto se define con siete parámetros, de los cuales los primeros cuatro se utilizan principalmente para la lógica del juego y los últimos tres son cruciales para la realización de las animaciones en el _frontend_. La estructura del término `effect` es la siguiente:
+`effect(Grid, Payload, Combo, ActualMaxMerge, CurrentColumnsToApplyGravity, CurrentColumnPosition, MergedPositions)`
+* **Grid**: Este parámetro es una lista que representa el estado actual de la grilla. Su longitud corresponde a la cantidad total de celdas en la grilla, y las posiciones vacías están representadas por el átomo `'-'`. Es el componente principal para renderizar el tablero de juego.
+*  **Payload** Este término, con la estructura `[newBlock(Number)]`, se utiliza para el cálculo de puntaje. `Number` representa el valor acumulado del bloque o bloques fusionados, que es utilizado para añadir puntos al marcador del jugador.
+* **Combo**: Utilizado como un acumulador, `Combo` representa el valor del combo actual logrado en el último disparo. Este valor es accesible para ser mostrado por pantalla, indicando la racha del jugador.
+*  **ActualMaxMerge** : Similar al `Combo`, este parámetro mantiene el valor del bloque más grande que se haya fusionado en el último disparo. Es crucial para mostrar avisos al jugador sobre la obtención de nuevos bloques desbloqueados.
+* **CurrentColumnsToApplyGravity**:Una lista de índices de las columnas a las que se debe aplicar la gravedad en el siguiente paso de la animación. Esto permite al *_frontend_* saber qué columnas necesitan una simulación de caída de bloques, optimizando las animaciones.
+* **CurrentColumnPosition**:indica la **posición específica en la grilla donde se produjo el evento inicial o más relevante** del ciclo actual. Típicamente, es la celda donde el bloque recién lanzado aterrizó, o la posición principal donde se inició una serie de fusiones.
+* **MergedPositions**: Este parámetro es una **lista de todas las posiciones en la grilla que han sido directa y significativamente alteradas** por la acción actual, especialmente tras una fusión.
+---
 ## Lógica de generación de bloque para lanzar
 
-Es fundamental tener en cuenta la base en la que se esta jugando: a partir de este momento, la base del juego se simbolizará con la letra **b**.
+Es fundamental tener en cuenta la base en la que se esta jugando, a partir de ahora, la base del juego se denotará como **b**.
 
 El metodo principal es `randomBlock/1`, el cual en base al número mas grande de la grilla generara un número random.
 * Si la grilla está vacía, es decir, al comienzo del juego, el número generado será siempre $b^1$ (por defecto 2 si la base es 2).
@@ -38,7 +50,7 @@ El metodo principal es `randomBlock/1`, el cual en base al número mas grande de
 
 Para determinar los límites superior e inferior del rango desde el cual se puede generar un número aleatorio, se procede de la siguiente manera: conociendo la base del juego (que permanece constante a lo largo de todo el juego y se accede a través de un predicado dinámico `gameBaseNumber/1`), se extrae el exponente, y con ese exponente se puede establecer el rango de generación. Esto se lleva a cabo según la siguiente tabla.
 
-#### Tabla de reglas de generación y eliminación 
+### Tabla de reglas de generación y eliminación 
 
 | **Máximo de la Grilla**      | **Rango de generación**         | **Observación**                    |
 |------------------------------|---------------------------------|------------------------------------|
@@ -141,7 +153,7 @@ Al igual que la mayoría de los métodos utilizados, el predicado `applyGravity/
 	4. **Creacion del efecto en base al puntaje acumulado**
 		* Si el **puntaje acumulado** es cero, significa que **no hubo merges**; la lista de efectos solo contiene el efecto inicial.
 		* Si el puntaje es **mayor a cero**, se incrementa el combo, se actualizan el `actualMaxMerge` y el `maxGridNumber` si corresponde, y se genera un efecto con los datos actualizados.
-			A partir de la verificación de colisiones **se genera un efecto único**, lo que indica que pudieron suceder fusiones en varios bloques y en diferentes columnas, las cuales se llevaron a cabo de manera paralela. [Ver ejemplo](#caso-colisiónes-en-paralelo)
+			A partir de la verificación de colisiones **se genera un efecto único**, lo que indica que pudieron suceder fusiones en varios bloques y en diferentes columnas, las cuales se llevaron a cabo de manera paralela. [Ver ejemplo](#caso-colisiones-en-paralelo)
 
 > [!IMPORTANT]
 > Al igual que en el juego original, si en una efecto se fusionarion varios bloques diferentes, **igualmente se considera como un único aumento en el combo**. Esta decisión busca reflejar fielmente el comportamiento del juego base.
@@ -152,7 +164,7 @@ Al igual que la mayoría de los métodos utilizados, el predicado `applyGravity/
 
 ---
 
-### Chequeo de colisiones 
+#### Chequeo de colisiones 
 El chequeo de colisiones se realiza de manera individual por columna. Para cada columna se recorren sus bloques verticalmente y se determina el **máximo merge** (es decir, la mayor cantidad de bloques que se fusionaron en una sola operación) y el **puntaje total** obtenido. Al final, se calcula la suma de todos los puntajes de las columnas procesadas, y el valor más alto de merge entre ellas. 
 
 Este procesamiento por columna se realiza de forma recursiva, bloque por bloque, con distintos casos posibles según la situación del bloque actual:
@@ -172,7 +184,7 @@ Este procesamiento por columna se realiza de forma recursiva, bloque por bloque,
 
 ---
 
-### **Limpieza de bloques retirados**
+## **Limpieza de bloques retirados**
 Este procedimiento se ejecuta en la **etapa final del disparo**, cuando ya se han producido todas las colisiones y fusiones posibles, y no queda nada más por mergear. En este punto, se evalúa si corresponde **eliminar bloques pequeños** en función del valor máximo alcanzado durante el disparo. [Ver ejemplo](#caso-eliminación-del-más-chico)
 Recibe los efectos acumulados hasta el momento y retorna los efectos finales luego del posible removimiento del bloque más chico.
 
@@ -192,7 +204,7 @@ El proceso detallado es el siguiente:
 4. Se obtienen todas las posiciones de la grilla que contienen números **menores o iguales** al bloque determinado por la tabla como eliminable.
 	* Si no hay posiciones a limpiar (porque ya se eliminaron antes o no están presentes), se corta la ejecución y se devuelve una lista vacía de efectos.
 	* Si hay posiciones a limpiar, se eliminan, se aplica gravedad en las columnas afectadas y se registran todos los efectos generados (limpieza, caída, nuevas colisiones).
-5. Se realiza una **llamada recursiva al mismo procedimiento**, por si la eliminación genera nuevas fusiones que habiliten otro valor máximo, lo que puede requerir eliminar otro bloque menor.  
+5. Se realiza una **llamada recursiva al mismo procedimiento**, en caso de que la eliminación genere nuevas fusiones que habiliten otro valor máximo, lo que puede requerir eliminar otro bloque menor.  
 Ver el [caso de eliminación del más chico en cadena](#caso-eliminación-del-más-chico-en-cadena). 
 6. **Concatenar los efectos generados** en este procedimiento con los efectos previos del disparo, formando la lista final de efectos.
 
@@ -204,11 +216,11 @@ Por eso se utiliza `appendIfNotEmpty/3`, que solo concatena si la segunda lista 
 
 ---
 
-### **Booster  _Hint jugada_**
+## **Booster  _Hint jugada_**
 >  [!NOTE] 
 >  Para utilizar el **booster hint jugada**, primero se debe presionar el botón **Enable next plays visualizer**. Luego, se puede hacer clic en cualquier columna para visualizar el resultado potencial de disparar un bloque en ella. Este procedimiento se puede repetir todas las veces que se desee. Para desactivarlo, simplemente se debe presionar el botón **Disable next plays visualizer**, tras lo cual el usuario puede continuar jugando normalmente.
 >  💡**Optimización:**
->  Una vez cliqueado el botón **Enable next plays visualizer**, se calcula una sola vez la jugada de cada columna, y el click en la columna simplemente decide qué jugada mostrar y cuál ocultar, sin que se esté computando la jugada con cada click realizado, lo que incrementa la eficiencia.
+>  Una vez cliqueado el botón **Enable next plays visualizer**, se calculan una sola vez las jugadas de cada columna, y el click en la columna simplemente decide qué jugada mostrar y cuál ocultar, sin que se esté computando la jugada con cada click realizado, lo que incrementa la eficiencia.
  
 La implementación del **booster hint jugada** es, en términos generales, sencilla: consiste en simular el disparo del bloque en cada columna, registrar el combo resultante y el valor máximo de merge alcanzado, y luego restaurar el estado del juego como si nada hubiese pasado.
 
@@ -231,13 +243,13 @@ Si el disparo no se puede realizar (por ejemplo, si la columna está llena), se 
 
 ---
 
-### **Booster  _Bloque siguiente_**
+## **Booster  _Bloque siguiente_**
 
 El juego mantiene en todo momento dos bloques aleatorios: uno que se utiliza para disparar (`shootBlock`) y otro que se presenta como el *bloque siguiente* (`nextRandomBlock`). Esta lógica anticipada permite una transición fluida entre jugadas y le da al jugador una pista visual sobre lo que se viene, si decide revelarlo haciendo uso del booster.
 
 La sección inferior de la pantalla contiene una representación visual de estos bloques, con la posibilidad de alternar la visibilidad del bloque siguiente mediante un botón (+/−). Este detalle mejora la experiencia de usuario al brindar cierto grado de planificación sin sobrecargar la interfaz.
 
-#### Mecánica de actualización
+### Mecánica de actualización
 
 Cada vez que el jugador dispara un bloque, ocurre la siguiente secuencia:
 
@@ -248,7 +260,7 @@ Cada vez que el jugador dispara un bloque, ocurre la siguiente secuencia:
 >  [!NOTE]  
 > La consulta al backend que obtiene el nuevo *bloque siguiente* (`randomBlock/1`) se realiza **después** de aplicar los efectos del disparo, lo que garantiza que esté basado en un estado actualizado del tablero.
 
-#### Caso especial: conflicto de bloques
+### Caso especial: conflicto de bloques
 
 Puede ocurrir una situación especial relacionada con el orden en que se solicitan los bloques aleatorios.  
 
@@ -267,7 +279,7 @@ Este mecanismo garantiza que los bloques que se muestran como próximos siempre 
 
 ---
 
-### **Formateo de números**
+## **Formateo de números**
 
 El formateo convierte números grandes en una representación compacta con sufijos, facilitando su lectura.
 
@@ -289,7 +301,7 @@ Esta tabla resume cómo se formatean los números para que sean compactos, legib
 
 ---
 
-### **Avisos de combo y nuevo bloque máximo logrado**
+## **Avisos de combo y nuevo bloque máximo logrado**
 
 El juego cuenta con un sistema visual de notificaciones que indica al jugador si logró un combo destacado o alcanzó un nuevo bloque máximo en el tablero.
 
@@ -466,7 +478,7 @@ Estos obstáculos fortalecieron el proyecto y contribuyeron a que la solución f
 
 ---
 
-### **Fin de juego**
+## **Fin de juego**
 El fin del juego ocurre cuando la grilla está completamente llena y **no es posible disparar ningún bloque**. Para verificar esta condición, se implementó el predicado `isGridFull/1`, que recibe como argumento el bloque que se desea lanzar y realiza la siguiente lógica:
 
 1. **Se extrae la última fila de la grilla.**
@@ -485,9 +497,6 @@ En ese caso, significa que **no hay espacio ni posibilidad de combinación**, po
 ![Alt Text](https://i.postimg.cc/7hn1tzD4/caso-1.gif)
 ##### Caso mergeo en la posición de arriba
 ![Alt Text](https://i.postimg.cc/dtx8PKPL/caso-3.gif)
-
-Como se puede observar en este caso, la fusión de los bloques mantiene preferencia por la posición de arriba, que sobre la última actualizada, es decir, la más reciente mergeada.
-
 ##### Caso mergeo en última posición actualizada
 ![Alt Text](https://i.postimg.cc/P5qdBWWq/caso-6.gif)
 
@@ -495,7 +504,7 @@ Como se puede observar en este caso, la fusión de los dos ochos no ocurre en la
 
 ##### Caso mergeo en posición actual
 ![Alt Text](https://i.postimg.cc/j2nbh71S/caso-4.gif)
-##### Caso colisiónes en paralelo
+##### Caso colisiones en paralelo
 ![Alt Text](https://i.postimg.cc/xCPDYNx6/caso-11.gif)
 ##### Caso eliminación del más chico
 ![Alt Text](https://i.postimg.cc/CLhfMM96/caso-7.gif)
