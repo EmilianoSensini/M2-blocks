@@ -93,18 +93,18 @@ El predicado encargado del mergeo se divide en **fases con responsabilidades bie
 1. **Encontrar oportunidad de mergeo**: Este método cumple una tarea primordial: determinar **dónde** debe ocurrir el mergeo y **qué bloques** deben participar. El sistema de prioridades que sigue este análisis es interesante, ya que **no se limita a los bloques adyacentes del bloque insertado**, sino que también considera los **adyacentes de esos adyacentes**.
 > [!NOTE]  
 >  **Prioridad por cantidad de bloques iguales**:  
-**Siempre** tiene prioridad la posición que cuente con **mayor cantidad de bloques adyacentes con el mismo valor**.   
+**Siempre** tiene prioridad la posición que cuente con **mayor cantidad de bloques adyacentes con el mismo valor, esto es, siempre tiene prioridad la posición con mayor cantidad posible de merges o fusiones**.   
 [Ver ejemplo](#caso-mergeo-en-posición-con-más-adyacentes).
 
 Cuando existen **varias posiciones con la misma cantidad máxima de bloques vecinos iguales**, se guardan en una lista como las mejores opciones, y se aplica el siguiente orden de prioridad:
 	
-  1. **La posicion de arriba**: Si la posición ubicada encima del bloque insertado se encuentra entre las mejores opciones, entonces tiene la **máxima prioridad**, y el mergeo debe realizarse ahí.
+  * **La posicion de arriba**: Si la posición ubicada encima del bloque insertado se encuentra entre las mejores opciones, entonces tiene la **máxima prioridad**, y el mergeo debe realizarse ahí.
 	[Ver ejemplo](#caso-mergeo-en-la-posición-de-arriba)
 		
-  2. **La última posición actualizada:** Si no se cumple el caso anterior, se prioriza la **última posición que fue actualizada** en caso de que integre la lista de mejores opciones.
+  * **La última posición actualizada:** Si no se cumple el caso anterior, se prioriza la **última posición que fue actualizada** en caso de que integre la lista de mejores opciones.
 	[Ver ejemplo](#caso-mergeo-en-última-posición-actualizada)
 		
-  3. **La posición originalmente analizada (por defecto):** Si ninguna de las condiciones anteriores se cumple, el mergeo se realiza en la **posición del bloque insertado**.
+  * **La posición originalmente analizada (por defecto):** Si ninguna de las condiciones anteriores se cumple, el mergeo se realiza en la **posición del bloque insertado**.
 	[Ver ejemplo](#caso-mergeo-en-posición-actual)
 
 2. **Verificar si hay posiciones para mergear**: En esta fase se analizan las posiciones obtenidas en el paso anterior:
