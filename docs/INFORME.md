@@ -307,7 +307,7 @@ Esta tabla resume cómo se formatean los números para que sean compactos, legib
 
 El juego cuenta con un sistema visual de notificaciones que indica al jugador si logró un combo destacado o alcanzó un nuevo bloque máximo en el tablero.
 
-Estos avisos se presentan de forma animada y temporal en pantalla, utilizando la librería `framer-motion` para lograr transiciones suaves, modernas y no intrusivas. Los avisos aparecen durante 1.5 segundos y luego desaparecen automáticamente, proporcionando feedback visual sin interrumpir la jugabilidad.
+Estos avisos se presentan de forma animada y temporal en pantalla, utilizando la librería `framer-motion` para lograr transiciones suaves, modernas y no intrusivas. Los avisos aparecen durante 2.5 segundos y luego desaparecen automáticamente, proporcionando feedback visual sin interrumpir la jugabilidad.
 
 La detección de un nuevo combo o bloque máximo ocurre durante la aplicación de los efectos luego de un disparo, controlados por el `AnimationService`, que se encarga de aplicar cambios al estado del juego de forma progresiva. A partir de estos efectos, se calcula el combo alcanzado y se determina si el nuevo bloque supera al mayor bloque obtenido hasta el momento. Si este último supera cierta magnitud (a partir de la potencia 10 en la base actual), se despliega también un aviso adicional de eliminación significativa.
 

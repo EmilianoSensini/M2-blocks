@@ -202,7 +202,7 @@ export default function Game() {
                   <motion.button
                     whileTap={{ scale: 0.95 }}
                     onClick={toggleNextBlockVisibility}
-                    className="w-6 h-6 flex items-center justify-center bg-[#03c800] text-white text-sm font-bold rounded-full shadow border-2 border-white"
+                    className="w-6 h-6 flex items-center justify-center bg-[#03c800] text-white text-xl font-bold rounded-full shadow border-2 border-white"
                     title={
                       showNextBlock ? "Hide next block" : "Show next block"
                     }
