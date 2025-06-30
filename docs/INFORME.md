@@ -301,6 +301,7 @@ El formateo convierte números grandes en una representación compacta con sufij
 
 Esta tabla resume cómo se formatean los números para que sean compactos, legibles y consistentes en la interfaz del juego.
 
+![Descripción de la imagen](/docs/images/number_formatting.png)
 ---
 
 ## **Avisos de combo y nuevo bloque máximo logrado**
