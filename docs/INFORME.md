@@ -140,7 +140,7 @@ Al igual que la mayoría de los métodos utilizados, el predicado `applyGravity/
 		* Si el puntaje es **mayor a cero**, se incrementa el combo, se actualizan el `actualMaxMerge` y el `maxGridNumber` si corresponde, y se genera un efecto con los datos actualizados.
 			A partir de la verificación de colisiones **se genera un efecto único**, lo que indica que pudieron suceder fusiones en varios bloques y en diferentes columnas, las cuales se llevaron a cabo de manera paralela. [Ver ejemplo](#caso-colisiónes-en-paralelo)
 
->  [!NOTE] 
+> [!IMPORTANT]
 > Al igual que en el juego original, si en una efecto se fusionarion varios bloques diferentes, **igualmente se considera como un único aumento en el combo**. Esta decisión busca reflejar fielmente el comportamiento del juego base.
 
 3.  **Preparación para el siguiente paso de gravedad**: los valores de los predicados dinámicos `lastUpdatedPositionsInNextRender/1` y `columnsToApplyGravityInNextRender/1` se convierten en los valores de los predicados `currentLastUpdatedPositions/1` y `currentColumnsToApplyGravity/1`, de modo que cuenten con los datos actualizados para la próxima aplicación de gravedad.
