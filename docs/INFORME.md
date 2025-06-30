@@ -301,7 +301,7 @@ El formateo convierte números grandes en una representación compacta con sufij
 
 Esta tabla resume cómo se formatean los números para que sean compactos, legibles y consistentes en la interfaz del juego.
 
-![Descripción de la imagen](/docs/images/number_formatting.png)
+![Ejemplo de formateo de numeros](/docs/images/number_formatting.png)
 ---
 
 ## **Avisos de combo y nuevo bloque máximo logrado**
@@ -456,7 +456,9 @@ Se optimizó especialmente la barra de navegación para dispositivos móviles, a
 
 Esta mejora amplía el alcance de la aplicación, permitiendo que los usuarios jueguen desde cualquier lugar y con cualquier tipo de pantalla sin perder funcionalidad ni estética.
 
-![Alt Text](https://i.postimg.cc/9Q6rcR6s/caso-13.gif)
+
+![Muestra responsive desing](/docs/images/responsive_design.gif)
+
 ---
 
 ### Adversidades enfrentadas
@@ -492,30 +494,31 @@ Una vez finalizado el juego, se muestra una pantalla con un botón cuya funciona
 ### **Casos de prueba significativos**
 
 ### **Modo alternativo**
-![Alt Text](https://i.postimg.cc/QM445rQr/caso-2.gif)
+![Ejemplo modo alternativo 1](/docs/images/custom_base_mode_1.gif)
 
-![Alt Text](https://i.postimg.cc/1XDfn9DJ/caso-14.gif)
+![Ejemplo modo alternativo 2](/docs/images/custom_base_mode_2.gif)
+
 ### Caso mergeo en cadena
-![Alt Text](https://i.postimg.cc/dtPK4RK7/caso-12.gif)
+![Caso mergeo en cadena](/docs/images/chain_merges_shoot.gif)
 ##### Caso mergeo en posición con más adyacentes
-![Alt Text](https://i.postimg.cc/7hn1tzD4/caso-1.gif)
+![Caso mergeo en posición con más adyacentes](/docs/images/merge_at_block_with_most_neighbors.gif)
 ##### Caso mergeo en la posición de arriba
-![Alt Text](https://i.postimg.cc/dtx8PKPL/caso-3.gif)
+![Caso mergeo en la posición de arriba](/docs/images/merge_on_upper_position.gif)
 ##### Caso mergeo en última posición actualizada
-![Alt Text](https://i.postimg.cc/P5qdBWWq/caso-6.gif)
+![Caso mergeo en última posición actualizada](/docs/images/merge_at_last_updated_positions.gif)
 
 Como se puede observar en este caso, la fusión de los dos ochos no ocurre en la posición en la que se disparo, sino que se lleva a cabo en la última posición actualizada, es decir, la más reciente mergeada.
 
 ##### Caso mergeo en posición actual
-![Alt Text](https://i.postimg.cc/j2nbh71S/caso-4.gif)
+![Caso mergeo en posición actual](/docs/images/merge_at_insert_position.gif)
 ##### Caso colisiones en paralelo
-![Alt Text](https://i.postimg.cc/xCPDYNx6/caso-11.gif)
+![Caso colisiones en paralelo](/docs/images/parallel_collisions_merge.gif)
 ##### Caso eliminación del más chico
-![Alt Text](https://i.postimg.cc/CLhfMM96/caso-7.gif)
+![Caso eliminación del más chico](/docs/images/smallest_removal.gif)
 ##### Caso eliminación del los dos más chicos
-![Alt Text](https://i.postimg.cc/y8BnHSHg/caso-9.gif)
+![Caso eliminación del los dos más chicos](/docs/images/two_smallest_removal.gif)
 ##### Caso eliminación del más chico en cadena
-![Alt Text](https://i.postimg.cc/cCZTLyNM/caso-8.gif)
+![Caso eliminación del más chico en cadena](/docs/images/chain_smallest_removal.gif)
 
 ##### Caso fin del juego
-![Alt Text](https://i.postimg.cc/ncDwP2Nb/caso-10.gif)
+![Caso fin del juego](/docs/images/end_game.gif)
