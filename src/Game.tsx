@@ -131,7 +131,7 @@ export default function Game() {
     <>
       <BackgroundMusic isMuted={isMuted || isPaused} volume={volume} />
       <section className="flex flex-col items-center bg-black min-h-screen relative">
-        <nav className="w-full flex items-center justify-between border-b border-gray-300 h-[15vh] relative px-4">
+        <nav className="w-full flex sm:flex-row flex-col sm:items-center sm:justify-between items-center justify-center gap-20 lg:gap-0 border-b border-gray-300 px-4 h-[25vh] sm:h-[15vh]">
           <button
             onClick={togglePause}
             className="text-white text-3xl font-bold px-3 py-1 rounded hover:bg-gray-700 transition"
@@ -146,11 +146,11 @@ export default function Game() {
 
           <button
             onClick={() => setShowNextPlayBooster((prev) => !prev)}
-            className="px-4 py-2 bg-[#7dff09] text-black rounded font-semibold hover:bg-[#6ee800] transition shadow-lg"
+            className="w-[240px] md:w-[240px] px-4 py-2 bg-[#7dff09] text-black rounded font-semibold hover:bg-[#6ee800] transition shadow-lg"
           >
             {showNextPlayBooster
-              ? "Disable Next Plays Visualizer"
-              : "Enable Next Plays Visualizer"}
+              ? "Disable Next Play Booster"
+              : "Enable Next Play Booster"}
           </button>
         </nav>
 
@@ -232,7 +232,7 @@ export default function Game() {
 
       <AnimatePresence>
         {nextPlayInfo && (
-          <div className="fixed top-24 w-full flex justify-center z-50 pointer-events-none">
+          <div className="fixed bottom-4 md:bottom-auto md:top-24 w-full flex justify-center z-50 pointer-events-none">
             <motion.div
               key="nextPlayInfo"
               initial={{ opacity: 0, y: -20, scale: 0.95 }}

@@ -2,12 +2,12 @@ import {
   useState 
 } from "react";
 import { 
-  motion, 
-  AnimatePresence 
+  motion
 } from "framer-motion";
 import { 
   isValidBase 
 } from "../../utils";
+import ErrorAlert from "../ErrorAlert";
 
 type BaseInputScreenProps = {
   onBack: () => void;
@@ -16,7 +16,8 @@ type BaseInputScreenProps = {
 
 export default function BaseInputScreen({ onBack, onSubmit }: BaseInputScreenProps) {
   const [input, setInput] = useState("");
-  const [error, setError] = useState(false);
+  const [errorVisible, setErrorVisible] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (/^\d*$/.test(e.target.value)) {
@@ -29,13 +30,22 @@ export default function BaseInputScreen({ onBack, onSubmit }: BaseInputScreenPro
     if (!isNaN(value) && isValidBase(value)) {
       onSubmit(value);
     } else {
-      setError(true);
-      setTimeout(() => setError(false), 2500);
+      showError("Please enter a valid base between 3 and 10.");
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") submitBase();
+  };
+
+  const showError = (msg: string) => {
+    setErrorMessage(msg);
+    setErrorVisible(true);
+  };
+
+  const handleAcceptError = () => {
+    setErrorVisible(false);
+    setErrorMessage("");
   };
 
   return (
@@ -49,7 +59,7 @@ export default function BaseInputScreen({ onBack, onSubmit }: BaseInputScreenPro
     >
       <h2 className="text-3xl font-bold mb-2">Custom Base Mode</h2>
       <p className="text-xl text-gray-300 max-w-lg mx-auto">
-        Enter a base between 2 and 10:
+        Enter a base between 3 and 10:
       </p>
 
       <div className="flex gap-2 justify-center items-center">
@@ -81,19 +91,7 @@ export default function BaseInputScreen({ onBack, onSubmit }: BaseInputScreenPro
         </button>
       </div>
 
-      <AnimatePresence>
-        {error && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.3 }}
-            className="text-sm text-red-600 mt-2"
-          >
-            Please enter a valid base between 2 and 10.
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ErrorAlert visible={errorVisible} message={errorMessage} onAccept={handleAcceptError} />
 
       <div className="flex justify-center mt-8">
         <motion.button

@@ -439,6 +439,30 @@ Estas clases se combinan de forma condicional en `getAnimationClass`, y permiten
 
 ---
 
+### Responsividad y jugabilidad en dispositivos móviles, tablets y laptops
+
+La aplicación ahora cuenta con un diseño completamente responsive, logrado principalmente mediante Tailwind CSS. El juego puede ser disfrutado cómodamente desde cualquier dispositivo, ya sea desktop, tablet o móvil. 
+
+Se optimizó especialmente la barra de navegación para dispositivos móviles, ajustando el orden, tamaño y espaciamiento de los botones de pausa, puntaje y visualizador de próximas jugadas, garantizando una experiencia clara, moderna y sin solapamientos.
+
+Esta mejora amplía el alcance de la aplicación, permitiendo que los usuarios jueguen desde cualquier lugar y con cualquier tipo de pantalla sin perder funcionalidad ni estética.
+
+---
+
+### Adversidades enfrentadas
+
+Durante el desarrollo del juego nos encontramos con varios desafíos significativos que requirieron tiempo y dedicación para superar:
+
+- **Dificultad en entender el sistema de fusiones del juego:**  
+  Este fue un reto principal que nos tomó aproximadamente un mes descifrar. Cada vez que pensábamos haber encontrado una regla o patrón para las fusiones, aparecía un caso de test que desmentía esa hipótesis. El sistema de fusiones implementado en la versión actual es el resultado de un arduo trabajo de testing y comparación con el comportamiento del juego original. Esto último también fue complicado, ya que en ocasiones pasábamos horas esperando poder reproducir un tablero específico para analizar cómo reaccionaba el juego original en esa situación.
+
+- **Limitaciones de la sandbox de Pengines:**  
+  La sandbox no soportaba adecuadamente el uso de llamadas (`calls`) para guardar y restaurar predicados dinámicos, lo cual impactó directamente en la implementación del booster de hint para la siguiente jugada. Esto nos obligó a buscar alternativas y soluciones creativas para lograr que esta funcionalidad pudiera estar disponible y funcionar correctamente en la aplicación.
+
+Estos obstáculos fortalecieron el proyecto y contribuyeron a que la solución final sea robusta y fiel a la experiencia original.
+
+---
+
 ### **Fin de juego**
 El fin del juego ocurre cuando la grilla está completamente llena y **no es posible disparar ningún bloque**. Para verificar esta condición, se implementó el predicado `isGridFull/1`, que recibe como argumento el bloque que se desea lanzar y realiza la siguiente lógica:
 
