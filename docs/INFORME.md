@@ -484,6 +484,7 @@ El fin del juego ocurre cuando la grilla está completamente llena y **no es pos
 En ese caso, significa que **no hay espacio ni posibilidad de combinación**, por lo que el juego debe finalizar. [Ver ejemplo](#caso-fin-del-juego)
 
 Una vez finalizado el juego, se muestra una pantalla con un botón cuya funcionalidad es reiniciar la grilla y el puntaje a su estado inicial.
+
 ---
 
 ### **Casos de prueba significativos**
