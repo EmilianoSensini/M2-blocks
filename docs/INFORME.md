@@ -21,7 +21,7 @@ Todos estos predicados se inicializan en un método `initGame/2` dentro del arch
 
 Además de estos, hay otros predicados dinámicos que se utilizan en niveles más bajos de programación, los cuales se detallarán en sus secciones correspondientes cuando sea necesario.
 > [!IMPORTANT]
->  * La programacion del juego **no esta atada a base dos **, esta generalizada a cualquier base. Es posible ver esto en el modo alternativo que presentamos.
+>  * La programacion del juego **no esta atada a base dos**, esta generalizada a cualquier base. Es posible ver esto en el modo alternativo que presentamos.
 >  
 > * La lógica del juego es **ajustable a cualquier tamaño de cuadrícula y número de columnas**, siempre que sean coherentes (es decir, la longitud de la cuadrícula debe ser un múltiplo de la cantidad de columnas). Sin embargo, el _frontend_ no está diseñado para cualquier tamaño, y en algunos casos la visualización se verá afectada.
 
@@ -49,7 +49,7 @@ Un efecto se define con siete parámetros, de los cuales los primeros cuatro se 
 > Es fundamental tener en cuenta la base en la que se esta jugando, a partir de ahora, la base del juego se denotará como **b**.
 
 El metodo principal es `randomBlock/1`, el cual en base al número mas grande de la grilla generara un número random.
-* Si la grilla está vacía, es decir, al comienzo del juego, el número generado será siempre $b^1$ ( por defecto 2 si la base es 2 ).
+* Si la grilla está vacía, es decir, al comienzo del juego, el número generado será siempre $b^1$ (por defecto 2 si la base es 2).
 *  De lo contrario, se obtiene el número máximo actual (`maxGridNumber`), y en base a ese valor, se calcula un rango permitido para generar un nuevo bloque aleatorio, y se genera un número aleatorio que es una potencia de la base dentro de ese rango.
 
 Para determinar los límites superior e inferior del rango desde el cual se puede generar un número aleatorio, se procede de la siguiente manera: conociendo la base del juego (que permanece constante a lo largo de todo el juego y se accede a través de un predicado dinámico `gameBaseNumber/1`), se extrae el exponente, y con ese exponente se puede establecer el rango de generación. Esto se lleva a cabo según la siguiente tabla.
