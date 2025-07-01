@@ -39,9 +39,9 @@ Un efecto se define con siete parámetros, de los cuales los primeros cuatro se 
 *  **`Payload`** Este término, con la estructura `[newBlock(Number)]`, se utiliza para el cálculo de puntaje. `Number` representa el valor acumulado del bloque o bloques fusionados, que es utilizado para añadir puntos al marcador del jugador.
 * **`Combo`**: Utilizado como un acumulador, `Combo` representa el valor del combo actual logrado en el último disparo. Este valor es accesible para ser mostrado por pantalla, indicando la racha del jugador.
 *  **`ActualMaxMerge`** : Similar al `Combo`, este parámetro mantiene el valor del bloque más grande que se haya fusionado en el último disparo. Es crucial para mostrar avisos al jugador sobre la obtención de nuevos bloques desbloqueados.
-* **`MovedUpColumns`**: Lista de índices de las columnas que se han movido desde el último efecto. Se utiliza para aplicar animaciones de movimiento en el frontend.
+* **`MovedUpColumns`**: Lista de índices de las columnas que se han movido desde el último efecto. Se utiliza para aplicar animaciones de movimiento en el _frontend_.
 * **`InsertPosition`**: Indica la posición en la que se disparó el bloque cuyo resultado generó el estado representado por este efecto.
-* **`MergedPositions`**: Lista de todas las posiciones que fueron fusionadas desde el último efecto. El frontend la utiliza para aplicar animaciones específicas a cada bloque que fue mergeado.
+* **`MergedPositions`**: Lista de todas las posiciones que fueron fusionadas desde el último efecto. El _frontend_ la utiliza para aplicar animaciones específicas a cada bloque que fue mergeado.
 ---
 ## Lógica de generación de bloque para lanzar
 
