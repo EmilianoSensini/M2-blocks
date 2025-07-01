@@ -26,11 +26,8 @@ const DialogsHandler = ({
   const lastShownAdded = useRef<number | null>(null);
   const lastShownEliminated = useRef<number | null>(null);
 
-  // Calculamos added como derivado del valor de eliminated * base
-  console.log(eliminated);
-  console.log("B: " + base);
-  const added = eliminated * base;
-  console.log("A " + added);
+  const added = max / (base ** 4);
+  
   useEffect(() => {
     if (!visible) return;
 

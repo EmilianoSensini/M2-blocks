@@ -1,7 +1,4 @@
-import { 
-  motion, 
-  Variants 
-} from "framer-motion";
+import { motion, Variants } from "framer-motion";
 import Block from "./Block";
 
 interface EliminatedBlockDialogProps {
@@ -46,7 +43,25 @@ const EliminatedBlockDialog = ({ value, onClose }: EliminatedBlockDialogProps) =
       >
         <h2 className="text-2xl font-bold mb-4">Eliminated Block</h2>
 
-        <div className="relative w-20 h-20 my-4">
+        <div className="relative w-20 h-20 my-4 flex items-center justify-center">
+          <motion.div
+            className="absolute w-full h-full rounded-xl"
+            style={{ zIndex: 0 }}
+            animate={{
+              boxShadow: [
+                "0 0 10px 3px rgba(255,255,255,0.5)",
+                "0 0 20px 6px rgba(255,255,255,0.8)",
+                "0 0 10px 3px rgba(255,255,255,0.5)",
+              ],
+            }}
+            transition={{
+              duration: 2,
+              repeat: Infinity,
+              repeatType: "loop",
+              ease: "easeInOut",
+            }}
+          />
+
           <Block value={value} position={[0, 0]} />
 
           <div className="absolute -top-2 -right-2 z-10">
