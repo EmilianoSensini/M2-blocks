@@ -34,14 +34,14 @@ El concepto de "efecto" es fundamental para comprender el flujo de desarrollo de
 
 Un efecto es una instantánea que encapsula los componentes del juego necesarios para que el _frontend_ pueda mostrar la evolución del estado del juego en un ciclo. Una lista secuencial de estos estados puede interpretarse como una animación, permitiendo al cliente visualizar los cambios progresivos dentro del juego tras cada acción.
 Un efecto se define con siete parámetros, de los cuales los primeros cuatro se utilizan principalmente para la lógica del juego y los últimos tres son cruciales para la realización de las animaciones en el _frontend_. La estructura del término `effect` es la siguiente:
-`effect(Grid, Payload, Combo, ActualMaxMerge, CurrentColumnsToApplyGravity, CurrentColumnPosition, MergedPositions)`
-* **Grid**: Este parámetro es una lista que representa el estado actual de la grilla. Su longitud corresponde a la cantidad total de celdas en la grilla, y las posiciones vacías están representadas por el átomo `'-'`. Es el componente principal para renderizar el tablero de juego.
-*  **Payload** Este término, con la estructura `[newBlock(Number)]`, se utiliza para el cálculo de puntaje. `Number` representa el valor acumulado del bloque o bloques fusionados, que es utilizado para añadir puntos al marcador del jugador.
-* **Combo**: Utilizado como un acumulador, `Combo` representa el valor del combo actual logrado en el último disparo. Este valor es accesible para ser mostrado por pantalla, indicando la racha del jugador.
-*  **ActualMaxMerge** : Similar al `Combo`, este parámetro mantiene el valor del bloque más grande que se haya fusionado en el último disparo. Es crucial para mostrar avisos al jugador sobre la obtención de nuevos bloques desbloqueados.
-* **CurrentColumnsToApplyGravity**:Una lista de índices de las columnas a las que se debe aplicar la gravedad en el siguiente paso de la animación. Esto permite al *_frontend_* saber qué columnas necesitan una simulación de caída de bloques, optimizando las animaciones.
-* **CurrentColumnPosition**:indica la **posición específica en la grilla donde se produjo el evento inicial o más relevante** del ciclo actual. Típicamente, es la celda donde el bloque recién lanzado aterrizó, o la posición principal donde se inició una serie de fusiones.
-* **MergedPositions**: Este parámetro es una **lista de todas las posiciones en la grilla que han sido directa y significativamente alteradas** por la acción actual, especialmente tras una fusión.
+`effect(Grid, Payload, Combo, ActualMaxMerge, MovedUpColumns, InsertPosition, MergedPositions)`
+* **`Grid`**: Este parámetro es una lista que representa el estado actual de la grilla. Su longitud corresponde a la cantidad total de celdas en la grilla, y las posiciones vacías están representadas por el átomo `'-'`. Es el componente principal para renderizar el tablero de juego.
+*  **`Payload`** Este término, con la estructura `[newBlock(Number)]`, se utiliza para el cálculo de puntaje. `Number` representa el valor acumulado del bloque o bloques fusionados, que es utilizado para añadir puntos al marcador del jugador.
+* **`Combo`**: Utilizado como un acumulador, `Combo` representa el valor del combo actual logrado en el último disparo. Este valor es accesible para ser mostrado por pantalla, indicando la racha del jugador.
+*  **`ActualMaxMerge`** : Similar al `Combo`, este parámetro mantiene el valor del bloque más grande que se haya fusionado en el último disparo. Es crucial para mostrar avisos al jugador sobre la obtención de nuevos bloques desbloqueados.
+* **`MovedUpColumns`**: Lista de índices de las columnas que se han movido desde el último efecto. Se utiliza para aplicar animaciones de movimiento en el frontend.
+* **`InsertPosition`**: Indica la posición en la que se disparó el bloque cuyo resultado generó el estado representado por este efecto.
+* **`MergedPositions`**: Lista de todas las posiciones que fueron fusionadas desde el último efecto. El frontend la utiliza para aplicar animaciones específicas a cada bloque que fue mergeado.
 ---
 ## Lógica de generación de bloque para lanzar
 
@@ -160,7 +160,7 @@ Al igual que la mayoría de los métodos utilizados, el predicado `applyGravity/
 			A partir de la verificación de colisiones **se genera un efecto único**, lo que indica que pudieron suceder fusiones en varios bloques y en diferentes columnas, las cuales se llevaron a cabo de manera paralela. [Ver ejemplo](#caso-colisiones-en-paralelo)
 
 > [!IMPORTANT]
-> Al igual que en el juego original, si en una efecto se fusionarion varios bloques diferentes, **igualmente se considera como un único aumento en el combo**. Esta decisión busca reflejar fielmente el comportamiento del juego base.
+> Al igual que en el juego original, si en un efecto se fusionarion varios bloques diferentes, **igualmente se considera como un único aumento en el combo**. Esta decisión busca reflejar fielmente el comportamiento del juego base.
 
 3.  **Preparación para el siguiente paso de gravedad**: los valores de los predicados dinámicos `lastUpdatedPositionsInNextRender/1` y `columnsToApplyGravityInNextRender/1` se convierten en los valores de los predicados `currentLastUpdatedPositions/1` y `currentColumnsToApplyGravity/1`, de modo que cuenten con los datos actualizados para la próxima aplicación de gravedad.
 4. Se vuelve a ejecutar `applyGravity/1` de forma recursiva para procesar los efectos restantes.
