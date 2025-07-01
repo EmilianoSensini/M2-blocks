@@ -9,12 +9,12 @@ import { AnimationService } from "./services/AnimationService";
 import Board from "./components/Board";
 import Block from "./components/Block";
 import EndGameDialog from "./components/EndGameDialog";
-import EliminatedBlockDialog from "./components/EliminatedBlockDialog";
 import ComboPopUp from "./components/ComboPopUp";
 import { formatScore } from "./utils";
 import { NextPlayVisualizer } from "./services/NextPlayVisualizer";
 import BackgroundMusic from "./components/BackgroundMusic";
 import PauseModal from "./components/PauseModal";
+import DialogsHandler from "./components/DialogsHandler";
 
 export default function Game() {
   const { state, dispatch } = useGameState();
@@ -232,11 +232,11 @@ export default function Game() {
           </div>
         </footer>
 
-        <EliminatedBlockDialog
+        <DialogsHandler
           visible={state.eliminatedPopup !== null}
-          value={state.eliminatedPopup?.VALUE ?? 0}
           max={state.eliminatedPopup?.MAX ?? 0}
-          onClose={() =>
+          eliminated={state.eliminatedPopup?.VALUE ?? 0}
+          onFinish={() =>
             dispatch({ type: "SET_ELIMINATED_POPUP", eliminatedPopup: null })
           }
         />

@@ -72,10 +72,7 @@ export class AnimationService {
             removed = this.base ** 3;
             break;
           case 13:
-            this.dispatch({
-              type: "SET_ANIMATION_STATE",
-              payload: { maxNumber: shootMaxNumber },
-            });
+            removed = this.base ** 3;
             break;
           case 14:
             removed = this.base ** 4;
@@ -85,14 +82,12 @@ export class AnimationService {
             break;
         }
 
-        if (exponent !== 13) {
-          pendingElimination = { VALUE: removed, MAX: shootMaxNumber };
-          this.dispatch({ type: "SET_REMOVED", removed });
-          this.dispatch({
-            type: "SET_ANIMATION_STATE",
-            payload: { maxNumber: shootMaxNumber },
-          });
-        }
+        pendingElimination = { VALUE: removed, MAX: shootMaxNumber };
+        this.dispatch({ type: "SET_REMOVED", removed });
+        this.dispatch({
+          type: "SET_ANIMATION_STATE",
+          payload: { maxNumber: shootMaxNumber },
+        });
       }
 
       this.dispatch({
