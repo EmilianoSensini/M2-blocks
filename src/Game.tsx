@@ -1,17 +1,39 @@
-import { useEffect, useCallback, useState, useMemo } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { useBase } from "./contexts/BaseContext";
-import { useGameState } from "./hooks/useGameState";
+import { 
+  useEffect, 
+  useCallback, 
+  useState, 
+  useMemo 
+} from "react";
+import { 
+  AnimatePresence, 
+  motion 
+} from "framer-motion";
+import { 
+  useBase 
+} from "./contexts/BaseContext";
+import { 
+  useGameState 
+} from "./hooks/useGameState";
 import PengineClient from "./services/PengineClient";
-import { GameInitializer } from "./services/GameInitializer";
-import { LaneClickHandler } from "./services/LaneClickHandler";
-import { AnimationService } from "./services/AnimationService";
+import {
+  GameInitializer 
+} from "./services/GameInitializer";
+import { 
+  LaneClickHandler 
+} from "./services/LaneClickHandler";
+import { 
+  AnimationService 
+} from "./services/AnimationService";
 import Board from "./components/Board";
 import Block from "./components/Block";
 import EndGameDialog from "./components/EndGameDialog";
 import ComboPopUp from "./components/ComboPopUp";
-import { formatScore } from "./utils";
-import { NextPlayVisualizer } from "./services/NextPlayVisualizer";
+import { 
+  formatScore 
+} from "./utils";
+import { 
+  NextPlayVisualizer 
+} from "./services/NextPlayVisualizer";
 import BackgroundMusic from "./components/BackgroundMusic";
 import PauseModal from "./components/PauseModal";
 import DialogsHandler from "./components/DialogsHandler";
@@ -19,9 +41,7 @@ import DialogsHandler from "./components/DialogsHandler";
 export default function Game() {
   const { state, dispatch } = useGameState();
   const { base } = useBase();
-  const [pengineClient, setPengineClient] = useState<PengineClient | null>(
-    null
-  );
+  const [pengineClient, setPengineClient] = useState<PengineClient | null>(null);
   const [showNextBlock, setShowNextBlock] = useState(false);
   const [showNextPlayBooster, setShowNextPlayBooster] = useState(false);
   const [, setSelectedColumnIndex] = useState<number | null>(null);

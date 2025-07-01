@@ -1,9 +1,17 @@
-import { AnimatePresence } from "framer-motion";
-import { useState, useEffect, useRef } from "react";
+import { 
+  AnimatePresence 
+} from "framer-motion";
+import { 
+  useState, 
+  useEffect, 
+  useRef 
+} from "react";
 import NewBlockUnlockedDialog from "./NewBlockUnlockedDialog";
 import NewBlockAddedDialog from "./NewBlockAddedDialog";
 import EliminatedBlockDialog from "./EliminatedBlockDialog";
-import { useBase } from "../contexts/BaseContext";
+import { 
+  useBase 
+} from "../contexts/BaseContext";
 
 interface RecordSequenceDialogProps {
   visible: boolean;
@@ -26,8 +34,21 @@ const DialogsHandler = ({
   const lastShownAdded = useRef<number | null>(null);
   const lastShownEliminated = useRef<number | null>(null);
 
-  const added = max / (base ** 4);
-  
+  const exponent = Math.round(Math.log(max) / Math.log(base));
+
+  let added: number;
+
+  switch (true) {
+    case exponent >= 10 && exponent <= 12:
+      added = max / (base ** 3);
+      break;
+    case exponent >= 13:
+      added = max / (base ** 4);
+      break;
+    default:
+      added = max / (base ** 4);
+  }  
+
   useEffect(() => {
     if (!visible) return;
 

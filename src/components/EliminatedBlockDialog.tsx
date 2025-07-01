@@ -1,4 +1,7 @@
-import { motion, Variants } from "framer-motion";
+import { 
+  motion, 
+  Variants 
+} from "framer-motion";
 import Block from "./Block";
 
 interface EliminatedBlockDialogProps {
